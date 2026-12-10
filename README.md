@@ -2,7 +2,7 @@
 
 ## Night visits — interactive 3D portfolio
 
-From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and open [the telescope](http://127.0.0.1:8000/explore/). The chart distinguishes an explorable world, external sites and project notes; the spiral galaxy is scenery. **Attic** takes you to the journal, résumé and contact radio. The classic desktop portfolio remains at `/`.
+From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` and open [the portfolio](http://127.0.0.1:8000/). Start in the attic with the journal, résumé and contact radio. Choose **Explore** to reach the telescope, or open `/explore/` directly. The original desktop remains at `/classic.html`, linked from the journal. All entry links are relative so the site can also be hosted under a project subdirectory.
 
 Share the [Doodle-do garden](http://127.0.0.1:8000/explore/?view=doodle-do), [Skills belt](http://127.0.0.1:8000/explore/?view=skills), or [attic](http://127.0.0.1:8000/explore/?view=attic) directly. A project URL restores the place, not every camera angle. Notes open as paper over the scene without moving the camera. Close a note with its **×** or **Escape**; **Back to telescope** returns to the chart. In the garden, select the moth to change its wingbeat, or the workshop door to open the pixel editor. In Skills, swipe, scroll or use the arrow keys to browse. Scenes fill the viewport; the upper-right motion control pauses ambient animation. Reduced-motion preferences are respected on arrival.
 

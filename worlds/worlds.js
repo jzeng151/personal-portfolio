@@ -489,7 +489,7 @@ const SHEETS = {
       viewer?.wake();
     };
   },
-  personal: () => sheet('Journal', 'A little about me', `<p>I’m a developer who enjoys learning, solving puzzles, listening to R&amp;B, and visiting Japan.</p><a href="${RESUME}" target="_blank" rel="noopener">Read résumé ↗</a><a href="mailto:${EMAIL}">Email Jason</a>`, 'right'),
+  personal: () => sheet('Journal', 'A little about me', `<p>I’m a developer who enjoys learning, solving puzzles, listening to R&amp;B, and visiting Japan.</p><a href="${RESUME}" target="_blank" rel="noopener">Read résumé ↗</a><a href="mailto:${EMAIL}">Email Jason</a><p><a class="inline" href="../classic.html">Visit my classic desktop portfolio</a></p>`, 'right'),
   resume: () => sheet('Résumé / on the desk', 'Résumé',
     '<p>My résumé is a one-page PDF.</p>' +
     `<a href="${RESUME}" target="_blank" rel="noopener">Open résumé (PDF) ↗</a><a href="${RESUME}" download="Jason-Zeng-resume.pdf">Download</a>`),
