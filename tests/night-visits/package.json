@@ -1,6 +1,10 @@
 {
   "name": "night-visits-browser-checks",
   "private": true,
-  "scripts": { "test": "node --test entry.cjs" },
-  "devDependencies": { "playwright": "1.65.2" }
+  "scripts": {
+    "test": "node --test --test-concurrency=1 entry.cjs navigation.cjs motion.cjs",
+    "layout": "node layout.cjs",
+    "accessibility": "node accessibility.cjs"
+  },
+  "devDependencies": { "playwright": "1.65.2", "axe-core": "4.14.1" }
 }

@@ -723,7 +723,7 @@ async function syncScene() {
   const name=kind==='atlas' || kind==='belt' ? 'space' : kind;
   if (observatory && NightVisits[{space:'buildSpace',garden:'buildGarden',study:'buildStudy'}[name]]) {showScene(kind); return;}
   observatory?.suspend(); showIllustration();
-  if (disabled || !document.documentElement.hasAttribute('data-live-scenes')) return;
+  if (disabled) return;
   try {
     if (!surface) {
       // Probe the very context Three will use, not just the presence of a WebGL global.
