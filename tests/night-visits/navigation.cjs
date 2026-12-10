@@ -7,7 +7,7 @@ const base = new URL(process.env.NIGHT_VISITS_URL || 'http://127.0.0.1:8894/expl
 let browser;
 before(async () => { browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined}); });
 after(async () => { await browser?.close(); });
-async function open(t, path, options = {}) {
+async function open(t, path = '', options = {}) {
   const { live = process.env.NIGHT_VISITS_LIVE === '1', ...contextOptions } = options;
   const context = await browser.newContext(contextOptions);
   t.after(() => context.close());
@@ -38,7 +38,7 @@ test('delayed 3D startup does not steal focus from the illustrated chart', async
     await gate.promise; await route.continue();
   });
   const requested = p.waitForRequest('**/vendor/three.min.js', {timeout:5000});
-  await p.goto(new URL('/explore/',base).href,{waitUntil:'domcontentloaded'});
+  await p.goto(base.href,{waitUntil:'domcontentloaded'});
   await requested;
   await pin(p,'planet').focus();
   await p.keyboard.press('Tab');
@@ -49,7 +49,7 @@ test('delayed 3D startup does not steal focus from the illustrated chart', async
   assert.equal(await active(p),'revis');
 });
 test('browser Back from the attic restores its telescope control; Forward restores Explore', async t => {
-  const p = await open(t, '/explore/');
+  const p = await open(t);
   await p.getByRole('button',{name:'Attic',exact:true}).click();
   assert.equal(await title(p),'The attic');
   assert.equal(await active(p),'explore');
@@ -59,8 +59,8 @@ test('browser Back from the attic restores its telescope control; Forward restor
   assert.equal(await active(p),'explore');
 });
 test('legacy house bookmark resolves to the attic without adding a redirect to history', async t => {
-  const p = await open(t, '/explore/');
-  await p.goto(new URL('/worlds/index.html?source=bookmark#house/home',base).href);
+  const p = await open(t);
+  await p.goto(new URL('../worlds/index.html?source=bookmark#house/home',base).href);
   await p.waitForURL('**/explore/**');
   assert.equal(view(p), 'attic');
   assert.equal(new URL(p.url()).searchParams.get('source'), 'bookmark');
@@ -70,7 +70,7 @@ test('legacy house bookmark resolves to the attic without adding a redirect to h
   assert.equal(await title(p), 'Through the telescope');
 });
 test('Skills is one selection; Escape returns focus to its telescope pin', async t => {
-  const p = await open(t, '/explore/', {reducedMotion:'reduce'});
+  const p = await open(t, '', {reducedMotion:'reduce'});
   await pin(p,'skills').press('Enter');
   assert.equal(view(p), 'skills');
   assert.equal(await active(p), 'belt-scroller');
@@ -81,7 +81,7 @@ test('Skills is one selection; Escape returns focus to its telescope pin', async
   assert.equal(await active(p), 'skills');
 });
 test('keyboard details and Escape make the source usable in the activation event', async t => {
-  const p = await open(t, '/explore/');
+  const p = await open(t);
   await p.evaluate(() => {
     const snapshots = window.snapshots = [];
     for (const name of ['click','keydown']) window.addEventListener(name, e => {
@@ -100,7 +100,7 @@ test('keyboard details and Escape make the source usable in the activation event
   ]);
 });
 test('pointer flight offers a focused native Cancel immediately; no stale arrival after cancel', async t => {
-  const p = await open(t, '/explore/');
+  const p = await open(t);
   await pin(p,'planet').click();
   const cancel = p.getByRole('button',{name:/cancel/i});
   assert.equal(await cancel.isVisible(), true);
@@ -112,7 +112,7 @@ test('pointer flight offers a focused native Cancel immediately; no stale arriva
   assert.equal(view(p), null);
 });
 test('named telescope exit reaches the chart even with a garden detail open', async t => {
-  const p = await open(t, '/explore/?view=doodle-do', {reducedMotion:'reduce'});
+  const p = await open(t, '?view=doodle-do', {reducedMotion:'reduce'});
   await pin(p,'remix').press('Enter');
   assert.equal(await p.getByRole('button',{name:'Close note'}).isVisible(),true);
   await p.getByRole('button',{name:/back to telescope/i}).click();
@@ -122,7 +122,7 @@ test('named telescope exit reaches the chart even with a garden detail open', as
   assert.equal(await p.getByRole('button',{name:/attic/i}).isVisible(),true);
 });
 test('workshop opens the editor directly once; Back and Escape return to the planet', async t => {
-  const p = await open(t, '/explore/?view=doodle-do');
+  const p = await open(t, '?view=doodle-do');
   const requests=[];
   await p.route('https://doodledo.xyz/**', route=>{ requests.push(route.request().url()); return route.abort(); });
   for (const exit of ['button','escape']) {
@@ -139,7 +139,7 @@ test('workshop opens the editor directly once; Back and Escape return to the pla
   assert.deepEqual(requests,['https://doodledo.xyz/canvas','https://doodledo.xyz/canvas']);
 });
 test('Escape from a garden detail and then its restored pin reaches the telescope', async t => {
-  const p = await open(t,'/explore/?view=doodle-do');
+  const p = await open(t,'?view=doodle-do');
   await pin(p,'remix').press('Enter');
   await p.keyboard.press('Escape');
   assert.equal(await active(p),'remix');
@@ -148,7 +148,7 @@ test('Escape from a garden detail and then its restored pin reaches the telescop
   assert.equal(view(p),null);
 });
 test('shared garden URL survives reload; browser Back and Forward revisit each room', async t => {
-  const p = await open(t, '/explore/?view=doodle-do', {reducedMotion:'reduce'});
+  const p = await open(t, '?view=doodle-do', {reducedMotion:'reduce'});
   assert.equal(await title(p), 'The animation garden');
   await p.reload();
   assert.equal(await title(p), 'The animation garden');
