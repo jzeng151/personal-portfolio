@@ -1,1 +1,3 @@
 # personal-portfolio
+
+Run `python -m http.server 8000 --bind 127.0.0.1` from the repository root. `/` opens the original desktop. `/explore/` opens the illustrated telescope: choose a project, visit the animation garden, or browse the Skills belt. `/explore/?view=attic` opens the journal, résumé and contact radio. No build step or remote graphics dependency is required. The embedded Doodle-do editor requires internet access.

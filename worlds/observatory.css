@@ -1,0 +1,125 @@
+/* Each scene owns the viewport; only individual controls overlay the artwork. */
+:root { --ink:#070b10; --rim:#293037; --brass:#dfbe8b; --muted:#a8b0b5; }
+html, body { overflow:hidden; overscroll-behavior-y:none; }
+.atlas-overview, .atlas-overview body { overscroll-behavior-x:none; }
+.atlas-overview #world-view { cursor:default; touch-action:pinch-zoom; }
+.atlas-overview main:not(.inspecting)::before {content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#bba78675,#bba78675) center/16px 1px no-repeat,linear-gradient(#bba78675,#bba78675) center/1px 16px no-repeat,radial-gradient(ellipse at center,transparent 55%,#01030780 100%);}
+.atlas-overview #pins {z-index:2;}
+.atlas-overview header {padding-right:max(10px,env(safe-area-inset-right));}
+#leave-telescope {min-height:44px;min-width:44px;padding:0 6px;color:var(--brass);background:none;border:0;}
+#leave-telescope:hover {text-decoration:underline;text-underline-offset:4px;}
+body:has(main.inspecting) #leave-telescope {visibility:hidden;}
+#shell {position:relative;height:100dvh;min-height:0;grid-template:minmax(0,1fr) / minmax(0,1fr);}
+.scene-description {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#shell > :is(#back,#leave-telescope,#motion,#lighting) {position:absolute;z-index:4;}
+#shell > :is(#back,#leave-telescope,#motion) {top:max(8px,env(safe-area-inset-top));color:var(--brass);background:#101412ed;border:1px solid #776c54;min-height:44px;}
+#shell > :is(#back,#leave-telescope) {left:max(8px,env(safe-area-inset-left));padding:0 12px;border-radius:4px;}
+#motion,#lighting {right:max(8px,env(safe-area-inset-right));}
+#lighting {top:max(8px,env(safe-area-inset-top));}
+.attic-home #motion {right:calc(max(8px,env(safe-area-inset-right)) + 52px);}
+#main.inspecting #panel {padding-top:max(60px,calc(env(safe-area-inset-top) + 52px));}
+.attic-home header {background:#171915;border-color:#494336;}
+.attic-home footer {color:#322b20;border-top:3px double #8b7454;background:repeating-linear-gradient(0deg,#f3e7cf11 0 1px,transparent 1px 4px),#e5d7ba;}
+.attic-home footer p {color:#50483a;}
+.attic-home #kicker {color:#67553d;}
+.attic-home.immersive .pin span {border:1px solid #a891646b;border-radius:2px;background:#201e18eb;box-shadow:0 2px 6px #160d0766;padding:5px 11px;text-shadow:none;}
+.attic-home.immersive .pin:hover span,.attic-home.immersive .pin:focus-visible span {border-color:#ead0a2;background:#34291d;}
+header,footer {padding-inline:clamp(16px,4.4vw,80px);background:var(--ink);border-color:var(--rim)}
+header {padding-top:max(9px,env(safe-area-inset-top));padding-bottom:9px;}
+.identity,.instruments,.readings {display:flex;align-items:center;gap:14px;}
+.instrument {color:var(--brass);flex:none;}
+.signature {font:normal 22px/1.1 Georgia,serif;letter-spacing:-.025em;}
+.signature span {display:block;margin-top:4px;font:11px/1.35 Consolas,monospace;letter-spacing:.11em;color:var(--brass);}
+nav {gap:5px;} nav button {min-height:44px;border:0;font:12px/1.2 'Segoe UI',sans-serif;letter-spacing:.045em;color:#a8b0b5;background:none;padding:0 14px;position:relative;}
+nav button[aria-current],nav button[aria-current]:hover {color:#f1dec0;background:none;}
+nav button[aria-current]::after {content:'';position:absolute;background:var(--brass);height:1px;bottom:4px;left:14px;right:14px;}
+#motion {border:1px solid #464442;background:transparent;border-radius:50%;width:44px;height:44px;color:var(--brass);font:15px/1 Arial;}
+footer {padding-block:clamp(12px,2.4vh,24px);padding-bottom:max(14px,env(safe-area-inset-bottom));min-height:0;}
+h1 {font:normal clamp(30px,3.5vw,54px)/1.03 Georgia,serif;letter-spacing:-.047em;margin:5px 0;}
+#kicker,#mode-label {font:11px/1.35 Consolas,monospace;letter-spacing:.11em;color:var(--brass);}
+#kicker::before {display:inline-block;content:'';width:20px;height:1px;background:currentColor;vertical-align:middle;margin-right:9px;}
+footer p {color:#aeb6b9;max-width:68ch;text-wrap:pretty;}
+.readings {align-self:stretch;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;}
+/* Keep the renderer status in the DOM without a permanent badge. */
+#mode-label {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#lighting {position:relative;color:#f4ead8;font:13px/1.3 'Segoe UI',sans-serif;}
+body:not(.attic-home) #lighting, body:not(.immersive) #shadow-option {display:none;}
+#lighting summary,.light-options {background:#1a201f;border:1px solid #665f50;border-radius:4px;}
+#lighting summary {display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;border-radius:50%;color:var(--brass);background:#101412ed;border-color:#776c54;}
+#lighting summary::-webkit-details-marker {display:none;}
+#lighting summary:focus-visible {outline:3px solid #ffd77e;outline-offset:2px;}
+.light-options {position:absolute;top:calc(100% + 4px);right:0;width:175px;padding:5px 12px;box-shadow:0 5px 18px #0006;}
+.light-options label {min-height:44px;display:flex;align-items:center;gap:6px;}
+.light-options select {font:inherit;min-height:36px;}
+.attic-home:not(.immersive) #art {transition:filter .65s;}
+.attic-home.moonlit:not(.immersive) #art {filter:brightness(.64) saturate(.76);}
+footer button,#turn button,.belt-pan button,.sheet button,.sheet a,dialog button {background:#10171e;border:1px solid #48515a;border-radius:4px;}
+#world-view {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;}
+#world-view.dragging {cursor:grabbing;}
+.immersive #stage,.immersive #plate,.immersive #pins {pointer-events:none;}
+.immersive #plate {position:absolute;inset:0;width:100%!important;height:100%!important;transform:none!important;transition:none;}
+.immersive #art,.immersive .moth,.immersive #belt .belt-stars,.immersive #belt .rock canvas {display:none;}
+.immersive .pin,#belt-labels span {position:absolute;left:0!important;top:0!important;width:max-content!important;height:auto!important;max-width:100%;min-height:44px;min-width:54px;padding:3px 9px;display:flex;align-items:center;justify-content:center;flex-flow:column;gap:0;pointer-events:auto;color:#f8f1dd;text-align:center;text-shadow:0 1px 3px #050608,0 0 8px #050608,0 1px 14px #050608;font:normal clamp(17px,1.7vw,24px)/1.12 Georgia,serif;}
+.immersive .pin span {transform:none;}
+/* Composite the lettering with its moving label instead of repainting glyphs at each fractional position. */
+.immersive .pin, .immersive #belt-labels span {will-change:transform;}
+
+.immersive #belt {background:transparent;} .immersive #belt .rock span {opacity:0;}
+#belt-labels {position:absolute;inset:0;pointer-events:none;} #belt-labels span {pointer-events:none;}
+.immersive main::after {content:'';position:absolute;inset:0;z-index:3;background:#05080c;pointer-events:none;opacity:0;transition:opacity .24s;}
+.immersive main.in-flight::after {opacity:.93;transition:opacity .44s ease-in .54s;}
+.immersive main.in-flight .pin {visibility:hidden;}
+.inspecting #pins,.inspecting #turn {visibility:hidden;}
+body:not(.immersive) #main.fast-transition #plate {transition:none;}
+#panel {z-index:4;grid-template:minmax(0,1fr) / minmax(0,1fr);}
+.sheet {position:relative;min-width:0;width:min(25rem,100%);max-height:100%;overflow:auto;justify-self:start;align-self:center;color-scheme:light;color:#30291f;border:1px solid #baab8d;border-radius:1px;padding:clamp(18px,3vw,32px);background:linear-gradient(225deg,#d7c7a6 0 12px,transparent 12.5px),repeating-linear-gradient(0deg,transparent 0 3px,#81633308 3px 4px),#f1e6cd;box-shadow:1px 3px 0 #c9ba9c,0 12px 28px #0006;}
+.sheet small {display:block;margin-right:38px;color:#67523d;}
+.sheet h2 {color:inherit;margin:6px 32px 8px 0;font:normal clamp(24px,3vw,36px)/1.08 Georgia,serif;}
+.sheet p {color:inherit;line-height:1.45;}
+.sheet :is(a,button) {color:#423728;background:transparent;border-color:#9d8b70;border-radius:2px;}
+.sheet :is(a,button):hover {color:#211b15;background:#dcccad;}
+.sheet :focus-visible {outline:3px solid #75461d;outline-offset:2px;}
+.sheet input {accent-color:#704820;max-width:100%;}
+#dismiss-sheet {position:absolute;right:8px;top:6px;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;font:26px/1 Georgia,serif;}
+#copy-status:empty {display:none;}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.still) .sheet {animation:paper-arrive 360ms cubic-bezier(.18,.7,.24,1) both;transform-origin:65% 100%;}
+}
+@keyframes paper-arrive {from {opacity:0;transform:translateY(22px) rotate(-2deg);} to {opacity:1;transform:none;}}
+.sheet.right {justify-self:end;}
+.sheet small:empty {display:none;}
+#cancel-flight {position:fixed;z-index:5;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-height:44px;padding:0 14px;background:var(--ink);border:1px solid var(--rim);border-radius:4px;color:var(--brass);}
+#cancel-flight:not([hidden]) + #shell .identity {visibility:hidden;}
+@media(min-width:701px){.sheet{align-self:center;}}
+@media(max-width:700px){.sheet,.sheet.right{justify-self:stretch;max-width:none;}}
+main[data-inspection="remix"] .sheet {justify-self:end;}
+body.still *,body.still *::after {scroll-behavior:auto!important;transition-duration:0s!important;}
+body.still .rock,body.still .rock canvas {animation:none;}
+@media(max-width:600px){.identity,.instruments{gap:6px}.instrument{width:28px;height:28px}.signature{font-size:20px}nav{gap:0}nav button{padding:0 10px}.readings{min-width:max-content}.sheet{max-height:72%;font-size:15px}#panel{padding:10px}footer{gap:8px}footer p{font-size:12px;line-height:1.35}}
+@media(max-height:490px) and (orientation:landscape){header{padding-block:2px}footer{padding-block:5px}footer h1{font-size:24px}.sheet{max-height:100%}}
+@media(prefers-reduced-motion:reduce){.immersive main::after{transition:none;}}
+
+@media(max-width:700px) and (orientation:portrait) {
+  /* Split at the seam between the pages. The plaque and its entire button
+     move together; small artwork never produces two stacked invisible boxes. */
+  .attic-home:not(.immersive) .pin:is([data-to="personal"],[data-to="resume"]) {
+    align-items:center;justify-content:center;width:max-content!important;height:44px!important;
+    min-height:44px;padding:0 4px;
+  }
+  .attic-home:not(.immersive) .pin[data-to="personal"] {top:67.5%!important;transform:translate(-60%,-100%);}
+  .attic-home:not(.immersive) .pin[data-to="resume"] {left:auto!important;right:0;transform:none;}
+  .attic-home:not(.immersive) .pin:is([data-to="personal"],[data-to="resume"]) span {transform:none;}
+  body[data-screen="planet"] footer {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-block:9px max(9px,env(safe-area-inset-bottom));}
+  body[data-screen="planet"] .readings {flex-direction:row;justify-content:flex-start;}
+  body[data-screen="planet"] footer p {margin:4px 0;}
+  body[data-screen="planet"]:not(.immersive) .pin[data-to="remix"] {top:calc(65% + 24px)!important;left:30%!important;width:max-content!important;height:44px!important;min-height:44px;align-items:center;transform:translateX(-35%);}
+  body[data-screen="planet"]:not(.immersive) .pin[data-to="editor"] {left:51%!important;top:63%!important;width:max-content!important;height:44px!important;min-height:44px;align-items:center;transform:translate(-30%,-35%);}
+
+  /* Put the paper in the sky so the moth remains visible where it was tapped. */
+  main[data-inspection="remix"] .sheet {align-self:start;max-height:100%;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;}
+  main[data-inspection="remix"] .sheet :is(small,h2,p) {grid-column:1/-1;}
+  main[data-inspection="remix"] .sheet h2 {font-size:24px;margin:2px 34px 0 0;}
+  main[data-inspection="remix"] .sheet p {margin:2px 0;}
+  main[data-inspection="remix"] .sheet label {margin:4px 0 0;}
+  main[data-inspection="remix"] .sheet button {margin:0;}
+}
