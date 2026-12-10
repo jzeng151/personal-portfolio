@@ -1,0 +1,6 @@
+{
+  "name": "night-visits-browser-checks",
+  "private": true,
+  "scripts": { "test": "node --test entry.cjs" },
+  "devDependencies": { "playwright": "1.65.2" }
+}
