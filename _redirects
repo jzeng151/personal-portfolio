@@ -1,0 +1,6 @@
+# Keep explicit .html bookmarks and support directory entry points.
+/          /index.html           200
+/explore   /explore/             301
+/explore/  /explore/index.html   200
+/worlds    /worlds/              301
+/worlds/   /worlds/index.html    200

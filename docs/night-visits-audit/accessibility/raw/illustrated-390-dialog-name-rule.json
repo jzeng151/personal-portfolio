@@ -1,0 +1,45 @@
+{
+  "testEngine": {
+    "name": "axe-core",
+    "version": "4.14.1"
+  },
+  "testRunner": {
+    "name": "axe"
+  },
+  "testEnvironment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "windowWidth": 390,
+    "windowHeight": 844,
+    "orientationAngle": 0,
+    "orientationType": "portrait-primary"
+  },
+  "timestamp": "2026-12-07T04:30:11.004Z",
+  "url": "http://127.0.0.1:8877/explore/",
+  "toolOptions": {
+    "iframes": false,
+    "runOnly": {
+      "type": "rule",
+      "values": [
+        "aria-dialog-name"
+      ]
+    },
+    "reporter": "v1"
+  },
+  "inapplicable": [
+    {
+      "id": "aria-dialog-name",
+      "impact": null,
+      "tags": [
+        "cat.aria",
+        "best-practice"
+      ],
+      "description": "Ensure every ARIA dialog and alertdialog node has an accessible name",
+      "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-dialog-name?application=axeAPI",
+      "nodes": []
+    }
+  ],
+  "passes": [],
+  "incomplete": [],
+  "violations": []
+}

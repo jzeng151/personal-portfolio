@@ -1,0 +1,2 @@
+impeccable detect: could not read linked stylesheet worlds.css (resolved to explore/worlds.css); color and custom-property rules will be incomplete
+impeccable detect: could not read linked stylesheet observatory.css (resolved to explore/observatory.css); color and custom-property rules will be incomplete

@@ -1,0 +1,236 @@
+[
+  {
+    "mode": "illustrated",
+    "width": 320,
+    "motion": "true",
+    "tap": {
+      "target": "personal",
+      "x": 233.078125,
+      "y": 275.546875,
+      "top": "resume",
+      "targetRect": {
+        "x": 180.078125,
+        "y": 251.546875,
+        "width": 54,
+        "height": 48,
+        "top": 251.546875,
+        "right": 234.078125,
+        "bottom": 299.546875,
+        "left": 180.078125
+      }
+    },
+    "result": {
+      "url": "http://127.0.0.1:8877/explore/?view=attic",
+      "sheet": "RÉSUMÉ / ON THE DESK\nRésumé\n\nMy résumé is a one-page PDF.\n\nOpen résumé (PDF) ↗Download",
+      "title": "The attic · Jason Zeng"
+    },
+    "select": [
+      [
+        "start",
+        {
+          "value": "dusk",
+          "active": "mood",
+          "exploreX": 122.125
+        }
+      ],
+      [
+        "ArrowRight",
+        {
+          "value": "moon",
+          "active": "mood",
+          "exploreX": 122.671875
+        }
+      ],
+      [
+        "ArrowDown",
+        {
+          "value": "moon",
+          "active": "mood",
+          "exploreX": 122.671875
+        }
+      ]
+    ],
+    "initialFocus": [
+      "title",
+      "BODY",
+      "motion",
+      "leave-telescope",
+      "planet"
+    ],
+    "projectDimensions": {
+      "html": [
+        0,
+        320,
+        320,
+        320
+      ],
+      "body": [
+        0,
+        320,
+        320,
+        335
+      ],
+      "#shell": [
+        0,
+        320,
+        320,
+        335
+      ],
+      "header": [
+        0,
+        335.296875,
+        335,
+        335
+      ],
+      "main": [
+        0,
+        335.296875,
+        335,
+        335
+      ],
+      "footer": [
+        0,
+        335.296875,
+        335,
+        335
+      ],
+      "[data-turn=\"1\"]": [
+        277.296875,
+        321.296875,
+        42,
+        42
+      ],
+      "#back": [
+        147.53125,
+        319.296875,
+        170,
+        170
+      ]
+    },
+    "projectFirstTab": [
+      "back",
+      "BODY",
+      "motion",
+      "editor",
+      "remix"
+    ],
+    "backFocus": "planet"
+  },
+  {
+    "mode": "illustrated",
+    "width": 390,
+    "motion": "true",
+    "tap": {
+      "target": "personal",
+      "x": 313.96875,
+      "y": 482.453125,
+      "top": "resume",
+      "targetRect": {
+        "x": 260.96875,
+        "y": 458.453125,
+        "width": 54,
+        "height": 48,
+        "top": 458.453125,
+        "right": 314.96875,
+        "bottom": 506.453125,
+        "left": 260.96875
+      }
+    },
+    "result": {
+      "url": "http://127.0.0.1:8877/explore/?view=attic",
+      "sheet": "RÉSUMÉ / ON THE DESK\nRésumé\n\nMy résumé is a one-page PDF.\n\nOpen résumé (PDF) ↗Download",
+      "title": "The attic · Jason Zeng"
+    },
+    "select": [
+      [
+        "start",
+        {
+          "value": "dusk",
+          "active": "mood",
+          "exploreX": 135.984375
+        }
+      ],
+      [
+        "ArrowRight",
+        {
+          "value": "moon",
+          "active": "mood",
+          "exploreX": 138.1484375
+        }
+      ],
+      [
+        "ArrowDown",
+        {
+          "value": "moon",
+          "active": "mood",
+          "exploreX": 138.1484375
+        }
+      ]
+    ],
+    "initialFocus": [
+      "title",
+      "BODY",
+      "motion",
+      "leave-telescope",
+      "planet"
+    ],
+    "projectDimensions": {
+      "html": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "body": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "#shell": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "header": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "main": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "footer": [
+        0,
+        390,
+        390,
+        390
+      ],
+      "[data-turn=\"1\"]": [
+        332,
+        376,
+        42,
+        42
+      ],
+      "#back": [
+        201.078125,
+        372.84375,
+        170,
+        170
+      ]
+    },
+    "projectFirstTab": [
+      "back",
+      "BODY",
+      "motion",
+      "editor",
+      "remix"
+    ],
+    "backFocus": "planet"
+  }
+]

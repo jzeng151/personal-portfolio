@@ -1,0 +1,22 @@
+.nv-place {position:absolute; inset:0; z-index:2; pointer-events:none}
+.nv-place :where(button,a,input,select,textarea,summary,dialog) {pointer-events:auto}
+.quiet .nv-place, .inspecting .nv-place,
+body.project-land.with-keepsakes #shell > #back,
+body.with-activity #shell > #visit-caption {display:none}
+body.with-activity #main:not(.inspecting)::before {
+  background:linear-gradient(#0907174d,transparent 17%,transparent 90%,#09071744);
+}
+/* Keep the lens controls above the scene but clear of the instruments. */
+body.with-keepsakes:not(.immersive)[data-screen=popengine] #turn {
+  top:max(6px,env(safe-area-inset-top)); bottom:auto; right:auto;
+  left:max(6px,env(safe-area-inset-left)); transform:none;
+}
+body.with-activity #main .passage {top:max(6px,env(safe-area-inset-top));}
+@media(max-width:750px) and (min-height:491px) {
+  body.with-activity #main .passage {left:max(6px,env(safe-area-inset-left)); transform:none}
+  body.with-activity #main .bearing {min-width:0;max-width:calc(100vw - 209px)}
+}
+@media(max-height:490px) and (max-width:570px) {
+  body.with-activity #main .passage {left:6px; transform:none}
+  body.with-activity #main .bearing {min-width:0;max-width:calc(100vw - 209px)}
+}

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 480" preserveAspectRatio="none">
+  <!-- The two empty stage sockets share a curb on the drafting model. -->
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#494062"/><stop offset=".16" stop-color="#c36c64"/><stop offset=".32" stop-color="#ffba74"/><stop offset=".5" stop-color="#ffe9a1"/></linearGradient>
+    <radialGradient id="lamp"><stop stop-color="#fff6af"/><stop offset=".12" stop-color="#ffdc69" stop-opacity=".9"/><stop offset="1" stop-color="#ff9234" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffe290"/><stop offset=".52" stop-color="#eb935e"/><stop offset="1" stop-color="#822c2a"/></linearGradient>
+    <linearGradient id="road" x2="0" y2="1"><stop stop-color="#443647"/><stop offset="1" stop-color="#211d28"/></linearGradient>
+    <linearGradient id="pave" x2="0" y2="1"><stop stop-color="#d1976c"/><stop offset="1" stop-color="#906152"/></linearGradient>
+    <pattern id="brick" patternUnits="userSpaceOnUse" width="33" height="17">
+      <rect width="33" height="17" fill="#813930"/><path d="M0 0h33M0 9h33M6 0v9m14 0v8" stroke="#d48354" opacity=".42" stroke-width="1.25"/><path d="M6 4.5h18" stroke="#ad5040" stroke-width="5" opacity=".5"/>
+    </pattern>
+    <pattern id="skyline" patternUnits="userSpaceOnUse" width="20" height="17"><path d="M2 1h4v7H2zm11 0h4v7h-4" fill="#ffb962" opacity=".34"/><path d="M2 11h4v5H2" fill="#494266" opacity=".65"/></pattern>
+    <pattern id="metal" patternUnits="userSpaceOnUse" width="9" height="9"><rect width="9" height="9" fill="#4b2732"/><path d="M0 0h9M0 4h9" stroke="#bc7759"/><path d="M0 7h9" stroke="#211d29" stroke-width="2"/></pattern>
+    <pattern id="windows" patternUnits="userSpaceOnUse" width="46" height="55">
+      <rect x="9" y="6" width="28" height="42" fill="#3b2733"/><rect x="13" y="9" width="20" height="36" fill="url(#glass)"/><path d="M23 8v37M12 25h22" stroke="#2c1d2a" stroke-width="2"/>
+      <path d="M7 5h32M7 49h32" stroke="#f3a566" stroke-width="4"/>
+    </pattern>
+    <pattern id="roof" patternUnits="userSpaceOnUse" width="13" height="18" patternTransform="skewX(-26)"><rect width="13" height="18" fill="#5b2c31"/><rect width="4" height="18" fill="#8d4240"/></pattern>
+    <g id="lampPost">
+      <path d="M0 0v-103" stroke="#2a1e29" stroke-width="6"/><path d="M2 0v-97" stroke="#ad7038" stroke-width="1.5"/>
+      <path d="M-10 0h20L6-10l-3-2v-11h-6v11l-3 2zM-6-93h12l6-22-12-11-12 11z" fill="#2c2330"/>
+      <path d="M-4-96h8l4-17H-8z" fill="#fff2a3"/><circle r="40" cy="-104" fill="url(#lamp)"/>
+    </g>
+    <g id="tree">
+      <ellipse rx="35" ry="9" fill="#1f1923" opacity=".45"/>
+      <path d="M-5 0l2-69h5L5 0zM0-20l-25-40 5-2L0-32l15-31 5 3z" fill="#46262d"/>
+      <path d="M0-36Q-15-25-24-41Q-51-45-37-71Q-43-93-20-95Q0-136 20-95Q43-93 37-71Q51-45 24-41Q15-25 0-36Z" fill="#638248" stroke="#ffdd9a" stroke-width="3"/>
+      <path d="M0-110Q18-97 19-75Q25-43 0-33ZM0-37L-22-59M0-70L-17-81" fill="#1e5747" stroke="#ffdd9a" stroke-width="2"/>
+      <path d="M-13 0H14" stroke="#ffe3ae" stroke-width="5"/>
+    </g>
+    <g id="socket">
+      <path d="M107 266h221l22 76H79z" fill="#e4bf91" stroke="#fff0be" stroke-width="7"/>
+      <path d="M112 270h211l20 67H87z" fill="none" stroke="#5c3840" stroke-dasharray="11 6" stroke-width="3"/>
+      <path d="M143 310h148l-5-17H148z" fill="#2c1d2a" stroke="#955636" stroke-width="4"/>
+      <path d="M143 313h148M86 325v13h16m228 0h14v-13" fill="none" stroke="#fff4c9" stroke-width="4"/>
+    </g>
+    <path id="city" d="M0 0h70v16h42v40h28V33h43v37h124V6h28v37h24v63h28V50h33v19h19V35h5V16h6V4h3v12h5v19h6v50h24V51h17V32h28v32h19V10h39v74h90V48h74V20h23V0h4v20h21v31h31V10h56v184H0z"/>
+    <g id="taxi"><ellipse cy="5" rx="47" ry="8" fill="#190f1d" opacity=".66"/><rect x="-43" y="-17" width="86" height="21" rx="6" fill="#d88823"/><path d="M-29-14l11-15h29l14 15" stroke="#ffbe38" stroke-width="4" fill="#293544"/><path d="M-5-28v14m-36 0h82" stroke="#ffcc58" stroke-width="3"/><path d="M-13-31h14" stroke="#fff2bc" stroke-width="5"/><rect x="-6" y="-9" width="15" height="6" fill="#222030"/><circle cx="-26" cy="2" r="8" fill="#151321" stroke="#b6906a" stroke-width="2"/><circle cx="26" cy="2" r="8" fill="#151321" stroke="#b6906a" stroke-width="2"/><circle cx="41" cy="-9" r="4" fill="#ffed9e"/></g>
+  </defs>
+  <rect width="900" height="480" fill="url(#dusk)"/>
+  <circle cx="394" cy="86" r="101" fill="url(#lamp)"/><circle cx="394" cy="86" r="36" fill="#fff2b5"/>
+  <path d="M106 27l109-3 64 5 31-3 76 4-109 4zM429 50l95-9 36 4 62-5-22 9z" fill="#ffb677" opacity=".47"/>
+  <use xlink:href="#city" fill="#584052" opacity=".8"/><use xlink:href="#city" fill="url(#skyline)"/>
+  <path d="M0 188h900v200H0z" fill="url(#pave)"/>
+  <path d="M0 382h900v98H0zM428 175h49l59 220H366z" fill="url(#road)"/>
+  <path d="M0 390h900M428 175l-59 211m108-211 57 211" stroke="#ebba81" stroke-width="3" fill="none"/>
+  <path d="M0 434h900M452 175v201" stroke="#e2a349" stroke-width="4" stroke-dasharray="26 24"/>
+  <path d="M0 342h900M0 372h900" stroke="#60443a" opacity=".55"/>
+  <path d="M0 43h100v237H0zM90 82h171v166H90zM266 52h114v221H266z" fill="url(#brick)"/>
+  <path d="M0 59h94v161H0zM98 111h165v123H98zM274 57h97v168h-97z" fill="url(#windows)"/>
+  <path d="M0 41h98v42h174V51h115" stroke="#43202a" fill="none" stroke-width="14"/><path d="M0 35h104M93 77h175m-7-31h125" stroke="#ffb96e" stroke-width="3"/>
+  <path d="M124 79V37l55 42V37l-55 42m0-22h55" fill="none" stroke="#311e2a" stroke-width="4"/>
+  <path d="M120 51V14L152 0l32 14v37z" fill="#8a4834"/><path d="M121 13h62M121 21h62m-62 21h62" stroke="#36232d" stroke-width="5"/>
+  <path d="M0 227h380v55H0" fill="#382333"/><path d="M0 234h366v25H0" stroke="#dc5842" stroke-width="7" fill="url(#glass)"/>
+  <path d="M85 112v185m275-185v185" fill="none" stroke="#36202b" stroke-width="6"/>
+  <path d="M550 299H497V86l159-65 182 68v210z" fill="#4b2433"/>
+  <path d="M497 86l143-67h53l173 71z" fill="url(#roof)"/>
+  <path d="M526 92l164-73 176 73v207H526z" fill="url(#brick)"/>
+  <path d="M516 92l174-74 183 74" stroke="#311e28" stroke-width="14" fill="none"/><path d="M510 89l180-76 188 76" stroke="#cf7d4e" stroke-width="4" fill="none"/>
+  <path d="M605 73l85-39 93 39z" fill="url(#glass)" stroke="#311e28" stroke-width="4"/>
+  <path d="M654 53v22m19-30v29m17-37v37m18-30v30m18-21v21" stroke="#311e28" stroke-width="5"/>
+  <path d="M534 111h25v165h-25zM829 111h34v160h-34z" fill="url(#windows)"/>
+  <path d="M558 119h262v182H558z" fill="url(#metal)" stroke="#301f26" stroke-width="9"/>
+  <path d="M550 88h278v30H550z" fill="#291b27" stroke="#edac66" stroke-width="3"/>
+  <text x="689" y="110" fill="#ffe4ae" font-family="Georgia,serif" font-size="21" font-weight="bold" letter-spacing="3" text-anchor="middle">FREIGHT HALL</text>
+  <g fill="none"><path d="M-12 59Q134 142 270 73M270 73Q411 208 529 93M266 72Q399 267 527 117M519 89L692 20l184 71" stroke="#36252e" stroke-width="3"/><path d="M-12 62Q134 145 270 76M270 76Q411 211 529 96M266 75Q399 270 527 120M519 93L692 24l184 71" stroke="#ffe790" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".3 14"/></g>
+  <use xlink:href="#tree" transform="translate(401 254) scale(.65)"/><use xlink:href="#tree" transform="translate(505 258) scale(.7)"/>
+  <use xlink:href="#tree" transform="translate(21 327) scale(1.4)"/><use xlink:href="#tree" transform="translate(883 334) scale(1.45)"/>
+  <use xlink:href="#lampPost" x="59" y="367"/><use xlink:href="#lampPost" x="377" y="314"/><use xlink:href="#lampPost" x="519" y="313"/><use xlink:href="#lampPost" x="849" y="358"/>
+  <path d="M77 88h291v28H77z" fill="#183948" stroke="#ffcc79" stroke-width="3"/>
+  <text x="222" y="109" fill="#ffe4ae" font-family="Georgia,serif" font-size="21" font-weight="bold" letter-spacing="3" text-anchor="middle">STREET</text>
+  <use xlink:href="#socket"/><use xlink:href="#socket" x="472"/>
+  <use xlink:href="#taxi" x="55" y="432"/><use xlink:href="#taxi" transform="translate(845 429) scale(-.8 .8)"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 102" shape-rendering="crispEdges">
+  <!-- A close bough for tall crops where the left bank falls outside the lens. -->
+  <defs>
+    <g id="spray">
+      <path fill="#483474" d="M2 0h5v9h2v9H6v10H3v-7H1v-8H0V4h2z"/>
+      <path fill="#8056b3" d="M2 3h4v4H4v3h4v6H6v8H3v-6H2v-7H1V6h1z"/>
+      <path fill="#be80e1" d="M5 4h2v4H5zM2 10h3v3H2zM6 13h2v2H6zM3 19h2v4H3zM4 28h2v2H4z"/>
+      <path fill="#f3baff" d="M6 8h1v1H6zM5 16h2v3H5zM5 24h1v2H5z"/>
+    </g>
+    <radialGradient id="glow"><stop stop-color="#ffbc668f"/><stop offset="1" stop-color="#ff9a4900"/></radialGradient>
+  </defs>
+  <path fill="#14152c" d="M0 1h4v8h4v7h4v7h12v-3h10v4h-8v4H14v10H9v12H6v13H4v29H0z"/>
+  <path fill="#3e2740" d="M0 21h8v5h5v7H8v10H6v6H3v10H0V40h3V29H0z"/>
+  <path fill="#733c4a" d="M11 28h2v8h-2zM7 37h2v7H7zM4 49h2v5H4zM1 56h2v17H1z"/>
+  <path fill="#10374a" d="M0 9h13v5h8v-2h10v4h9v4h6v7H32v4h-9v-3H11v-4H5v-4H0z"/>
+  <path fill="#214f56" d="M1 11h7v4H1zM11 16h7v4h-7zM24 15h6v5h-6zM34 18h5v3h-5zM39 22h6v2h-6z"/>
+  <use href="#spray" transform="translate(31 25) scale(.8 1.24)"/>
+  <use href="#spray" transform="translate(39 24) scale(.75 .8)"/>
+  <use href="#spray" transform="translate(24 27) scale(.72 .91)"/>
+  <use href="#spray" transform="translate(7 23) scale(1 1.37)"/>
+  <use href="#spray" transform="translate(14 22) scale(.86 1.12)"/>
+  <use href="#spray" transform="translate(-2 19) scale(1 .82)"/>
+  <circle cx="23" cy="65" r="19" fill="url(#glow)"/>
+  <path fill="#362340" d="M22 25h1v31h4v3h2v11h-2v3h-9v-3h-2V59h2v-3h4z"/>
+  <path fill="#ff9865" d="M18 59h9v11h-9zM17 61h11v7H17zM21 73h3v4h-3z"/>
+  <path fill="#ffe49a" d="M19 60h7v9h-7zM18 62h9v5h-9zM19 57h7v1h-7z"/>
+  <path fill="#fff4ca" d="M21 61h3v7h-3z"/>
+</svg>

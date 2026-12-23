@@ -1,0 +1,13 @@
+{
+  "name": "jason-zeng-portfolio",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "jzeng.dev", "custom_domain": true }],
+  "build": { "command": "node scripts/build-site.cjs" },
+  "assets": {
+    "directory": "./.wrangler/site",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

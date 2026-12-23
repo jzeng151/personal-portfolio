@@ -1,0 +1,296 @@
+const {test, before, after} = require('node:test');
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const url = new URL('?view=doodle-do', process.env.NIGHT_VISITS_URL || 'http://127.0.0.1:8843/explore/').href;
+let browser;
+before(async () => {
+  browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL, args:['--enable-unsafe-swiftshader']});
+});
+after(() => browser?.close());
+const button = (page, name) => page.getByRole('button', {name, exact:true});
+const art = canvas => canvas.evaluate(c => c.toDataURL());
+async function garden(t, {live = false, phone = false} = {}) {
+  const page = await browser.newPage({hasTouch:phone, reducedMotion:'reduce',
+    viewport:phone ? {width:360,height:780} : {width:1280,height:800}});
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  t.after(async () => {await page.close(); assert.deepEqual(errors, []);});
+  if (!live) await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.startsWith('webgl') ? null : get.call(this, type, ...args);
+    };
+  });
+  await page.goto(url);
+  await button(page, 'Read the Doodle-Do book').waitFor();
+  return page;
+}
+
+test('the easel holds one frame still while the monitor plays; clear and undo affect only that frame', async t => {
+  const page = await garden(t);
+  const easel = button(page, 'Paint at the easel');
+  await easel.focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByLabel('Drawing sheet', {exact:true});
+  const monitor = page.getByLabel('Animation preview', {exact:true});
+  const first = await art(sheet);
+  await button(page, 'Frame 2').click();
+  const second = await art(sheet);
+  assert.notEqual(second, first);
+  await button(page, 'Play preview').click();
+  await page.waitForFunction(ref => document.querySelector('canvas[aria-label="Animation preview"]').toDataURL() !== ref, await art(monitor));
+  assert.equal(await art(sheet), second);
+  await button(page, 'Pause preview').click();
+  await sheet.click({position:{x:4,y:4}});
+  const edited = await art(sheet);
+  assert.notEqual(edited, second);
+  await button(page, 'Clear frame').click();
+  assert.equal(await sheet.evaluate(c => c.getContext('2d').getImageData(0,0,16,16).data.every(v=>v===0)), true);
+  await button(page, 'Frame 1').click();
+  assert.equal(await art(sheet), first);
+  await button(page, 'Undo').click();
+  assert.equal(await art(sheet), edited);
+  await button(page, 'Garden').click();
+  await page.reload();
+  await easel.click();
+  assert.equal(await art(sheet), edited);
+});
+
+const cottage = page => button(page, 'Enter the cottage: Doodle-Do editor');
+const app = page => page.frameLocator('iframe[title="Doodle-Do editor"]:visible');
+const frames = page => app(page).getByRole('group',{name:'Frames',exact:true}).getByRole('button');
+const leave = page => button(page,'Back to garden').click();
+
+test('the cottage opens the real editor, carries a copy and keeps both versions through conflict and reload', async t => {
+  const page = await garden(t);
+  const edit = button(page,'Paint at the easel');
+  await cottage(page).click();
+  await button(app(page),'Add frame').waitFor();
+  assert.equal(await app(page).getByLabel('Document name').inputValue(),'Untitled');
+  assert.equal(await frames(page).count(),2); // Doodle-Do's new 32×32 document
+  await leave(page);
+  await edit.click();
+  await button(page,'Frame 3').click();
+  const sheet = page.getByLabel('Drawing sheet',{exact:true});
+  await sheet.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  const copy = await art(sheet);
+  await page.keyboard.press('Escape');
+  await cottage(page).click();
+  await button(app(page),'Add frame').waitFor();
+  assert.equal(await frames(page).count(),4);
+  assert.equal(await art(frames(page).nth(2).locator('canvas')),copy);
+  assert.ok(await page.getByText(/easel copy.*edits stay in the cottage/i).isVisible(), 'the handoff explains the separate draft in place');
+  assert.equal(await frames(page).nth(2).getAttribute('aria-pressed'),'true');
+  await button(app(page),'Add frame').click();
+  await frames(page).nth(4).waitFor();
+  const duration = app(page).getByLabel('Frame duration in milliseconds');
+  await duration.fill('850');
+  await duration.press('Tab');
+  await leave(page);
+  const door = page.locator('button[aria-label^="Enter the cottage"] canvas');
+  await page.waitForFunction(() => document.querySelector('button[aria-label^="Enter the cottage"] canvas').getContext('2d').getImageData(0,0,128,128).data.every(v=>v===0));
+  const blank = await art(door);
+  await page.locator('#motion').click();
+  const held = await door.evaluate(async c => {
+    const start = performance.now();
+    const pixelData = () => c.getContext('2d').getImageData(0,0,128,128).data;
+    while (!pixelData().some(Boolean) && performance.now()-start < 2500) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    return performance.now()-start;
+  });
+  assert.ok(held>550 && held<2300, `blank frame should hold for the custom duration, saw ${held} ms`);
+  await page.locator('#motion').click();
+  await page.reload();
+  await cottage(page).click();
+  await frames(page).nth(4).waitFor();
+  assert.equal(await duration.inputValue(),'850');
+  const heldFrame = await art(frames(page).nth(3).locator('canvas')); // Add inserts directly after frame 3
+  await leave(page);
+  await edit.click();
+  assert.equal(await art(sheet),copy);
+  await sheet.click({position:{x:5,y:5}});
+  const changed = await art(sheet);
+  await button(page,'Garden').click();
+  assert.notEqual(await art(door),blank);
+  await cottage(page).click();
+  const editorPreview = page.getByLabel('Editor frame 4 of 5, 850 ms',{exact:true});
+  await editorPreview.waitFor();
+  assert.equal(await art(editorPreview),heldFrame);
+  await button(page,'Next editor frame').click();
+  await page.getByLabel('Editor frame 5 of 5, 125 ms',{exact:true}).waitFor();
+  assert.equal(await art(page.getByLabel('Easel frame 3 of 4, 125 ms',{exact:true})),changed);
+  await button(page,'Cancel').click();
+  await page.reload();
+  await cottage(page).click();
+  await editorPreview.waitFor();
+  await button(page,'Resume editor project').click();
+  assert.equal(await frames(page).count(),5);
+  await leave(page);
+  await cottage(page).click();
+  await button(page,'Use easel drawing').click();
+  await button(app(page),'Add frame').waitFor();
+  assert.equal(await frames(page).count(),4);
+  await leave(page);
+  await edit.click();
+  assert.equal(await art(sheet),changed);
+});
+
+test('phone: touch the easel, the island and the 3D cottage itself; Escape returns from the full editor', async t => {
+  const page = await garden(t,{live:true,phone:true});
+  await page.locator('body.immersive .passage').waitFor({timeout:15000});
+  const easel = button(page,'Paint at the easel');
+  const book = button(page,'Read the Doodle-Do book');
+  const chart = button(page,'Return to star chart');
+  for (const target of [easel,book,chart,cottage(page)]) {
+    const b = await target.boundingBox();
+    assert.ok(b && b.x>=0 && b.y>=0 && b.x+b.width<=360 && b.y+b.height<=780);
+  }
+  await easel.tap();
+  await button(page,'Mint').tap();
+  const sheet = page.getByLabel('Drawing sheet',{exact:true});
+  await sheet.tap({position:{x:6,y:6}});
+  const mint = await art(sheet);
+  assert.deepEqual(await sheet.evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,1,1).data)), [99,201,165,255]);
+  await button(page,'Garden').tap();
+  await book.tap();
+  await page.getByRole('dialog',{name:'Project books'}).waitFor();
+  await page.keyboard.press('Escape');
+  const door = await cottage(page).boundingBox();
+  await page.touchscreen.tap(door.x+door.width/2,door.y-door.height); // gable, outside the door control
+  await frames(page).nth(3).waitFor();
+  assert.equal(await art(frames(page).first().locator('canvas')),mint);
+  await button(app(page),'Add frame').tap();
+  await page.keyboard.press('Escape');
+  await button(page,'Back to garden').waitFor({state:'hidden'});
+  await chart.tap();
+  const star=page.locator('#pins [data-to=planet]');
+  await star.press('Enter');
+  await cottage(page).tap();
+  await frames(page).nth(4).waitFor();
+  await leave(page);
+  await easel.tap();
+  assert.equal(await art(sheet),mint);
+});
+
+test('viewing Compare is not a conflicting edit, and a failed editor load cannot erase work', async t => {
+  const page = await garden(t);
+  const paint = button(page,'Paint at the easel');
+  await paint.click();
+  await button(page,'Clear frame').click();
+  await button(page,'Garden').click();
+  await cottage(page).click();
+  await button(app(page),'Compare').click();
+  await leave(page);
+  await paint.click();
+  await button(page,'Frame 2').click();
+  await button(page,'Clear frame').click();
+  await button(page,'Garden').click();
+  await cottage(page).click();
+  await button(app(page),'Add frame').click(); // no work in either version in Compare
+  await leave(page);
+  await paint.click();
+  await button(page,'Frame 4').click();
+  await button(page,'Clear frame').click();
+  await button(page,'Garden').click();
+  await page.route('**/visits/planet-editor.js',route=>route.abort(),{times:1});
+  await cottage(page).click();
+  await button(page,'Use easel drawing').click();
+  await page.getByText(/editor could not load/).waitFor();
+  await leave(page);
+  await cottage(page).click();
+  await button(page,'Resume editor project').click();
+  assert.equal(await frames(page).count(),5);
+});
+
+test('the garden needs neither the old remix script nor the full editor on arrival', async t => {
+  const page = await garden(t);
+  await button(page,'Paint at the easel').click();
+  const scripts = await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+  assert.deepEqual(scripts.filter(path=>/\/(remix|planet-editor)\.js$/.test(path)),[]);
+  await button(page,'Clear frame').click();
+  await button(page,'Undo').click();
+  assert.ok(await button(page,'Clear frame').isEnabled());
+});
+
+test('a blank fifth cel stays selected, with a legible strip of the other frames in the handoff',async t=>{
+  const p=await garden(t,{live:true,phone:true});
+  await p.locator('body.immersive .planet-live').waitFor();
+  const easel=button(p,'Paint at the easel');
+  await easel.tap();
+  await button(p,'Frame 4').tap();
+  await p.getByLabel('Drawing sheet',{exact:true}).press('Space');
+  await button(p,'Copy to cottage').tap();
+  await button(app(p),'Add frame').tap();
+  const last=frames(p).nth(4);
+  assert.equal(await last.getAttribute('aria-pressed'),'true');
+  const blank=await art(last.locator('canvas'));
+  await leave(p);
+  assert.match(await cottage(p).getAttribute('aria-description'),/Cottage.*5 of 5.*blank/i);
+  await easel.tap();
+  await button(p,'Clear frame').tap();
+  await button(p,'Garden').tap();
+  await p.reload();
+  await p.locator('body.immersive .planet-live').waitFor();
+  await cottage(p).tap();
+  const proof=button(p,'Next editor frame');
+  const selected=p.getByLabel('Editor frame 5 of 5, 125 ms',{exact:true});
+  assert.equal(await art(selected),blank);
+  assert.match(await proof.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.innerText),/blank/i);
+  assert.ok(await proof.locator('canvas[aria-hidden=true]').evaluateAll(cels=>cels.some(c=>
+    c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean))),'other frames give the project a recognizable preview');
+  for(const [width,height] of [[842,390],[320,568]]){
+    await p.setViewportSize({width,height});
+    const cancel=await button(p,'Cancel').boundingBox();
+    assert.ok(cancel.y+cancel.height<=height,`Cancel should fit below the previews at ${width}px`);
+  }
+  await proof.tap();
+  await p.getByLabel('Editor frame 1 of 5, 125 ms',{exact:true}).waitFor();
+  await button(p,'Resume editor project').tap();
+  assert.equal(await last.getAttribute('aria-pressed'),'true','flipping proofs does not select a different editor frame');
+  assert.equal(await art(last.locator('canvas')),blank);
+});
+
+test('bringing a copy into reach cannot move the paper under the first stroke',async t=>{
+  const p=await garden(t,{phone:true});
+  await p.setViewportSize({width:320,height:568});
+  await button(p,'Paint at the easel').tap();
+  const paper=p.getByLabel('Drawing sheet',{exact:true});
+  const start=await paper.boundingBox();
+  await paper.tap({position:{x:4,y:4}});
+  assert.deepEqual(await paper.boundingBox(),start);
+  assert.ok(await button(p,'Copy to cottage').isEnabled());
+});
+
+test('two touched drawings are still the same two drawings after cancel and resume',async t=>{
+  const p=await garden(t,{phone:true});
+  const paper=p.getByLabel('Drawing sheet',{exact:true});
+  await button(p,'Paint at the easel').tap();
+  await button(p,'Mint').tap();
+  await paper.tap({position:{x:7,y:7}});
+  const initial=await art(paper);
+  await button(p,'Garden').tap();
+  await cottage(p).tap();
+  await app(p).locator('canvas.editor').tap({position:{x:35,y:10}});
+  const project=await art(frames(p).first().locator('canvas'));
+  assert.notEqual(project,initial);
+  await leave(p);
+  await button(p,'Paint at the easel').tap();
+  await button(p,'Wisteria').tap();
+  await paper.tap({position:{x:9,y:9}});
+  const revised=await art(paper);
+  await button(p,'Garden').tap();
+  await cottage(p).tap();
+  assert.equal(await art(p.getByLabel('Editor frame 1 of 4, 125 ms',{exact:true})),project);
+  assert.equal(await art(p.getByLabel('Easel frame 1 of 4, 125 ms',{exact:true})),revised);
+  await button(p,'Cancel').tap();
+  await cottage(p).tap();
+  await button(p,'Resume editor project').tap();
+  assert.equal(await art(frames(p).first().locator('canvas')),project);
+  await leave(p);
+  await button(p,'Paint at the easel').tap();
+  assert.equal(await art(paper),revised);
+});

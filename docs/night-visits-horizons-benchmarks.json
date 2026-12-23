@@ -1,0 +1,396 @@
+{
+  "browser": "159.0.4402.55",
+  "details": {
+    "adapter": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "width": 1280,
+    "height": 800,
+    "aa": true,
+    "timer": true,
+    "quality": "high"
+  },
+  "rounds": 3,
+  "samples": 60,
+  "summary": {
+    "square": {
+      "original": {
+        "calls": {
+          "median": 192,
+          "p95": 192
+        },
+        "triangles": {
+          "median": 626399,
+          "p95": 626399
+        },
+        "cpu": {
+          "median": 1.8,
+          "p95": 2.2
+        },
+        "gpu": {
+          "median": 2.006,
+          "p95": 4.2025
+        }
+      },
+      "uncached": {
+        "calls": {
+          "median": 155,
+          "p95": 155
+        },
+        "triangles": {
+          "median": 507208,
+          "p95": 507208
+        },
+        "cpu": {
+          "median": 1.6,
+          "p95": 2.1
+        },
+        "gpu": {
+          "median": 1.0547,
+          "p95": 2.2948
+        }
+      },
+      "studio": {
+        "calls": {
+          "median": 60,
+          "p95": 60
+        },
+        "triangles": {
+          "median": 139821,
+          "p95": 139821
+        },
+        "cpu": {
+          "median": 1.1,
+          "p95": 1.4
+        },
+        "gpu": {
+          "median": 0.8714,
+          "p95": 0.9277
+        }
+      }
+    },
+    "toymaker": {
+      "original": {
+        "calls": {
+          "median": 150,
+          "p95": 150
+        },
+        "triangles": {
+          "median": 610126,
+          "p95": 610126
+        },
+        "cpu": {
+          "median": 1.6,
+          "p95": 1.9
+        },
+        "gpu": {
+          "median": 1.9169,
+          "p95": 4.2568
+        }
+      },
+      "uncached": {
+        "calls": {
+          "median": 167,
+          "p95": 167
+        },
+        "triangles": {
+          "median": 647612,
+          "p95": 647612
+        },
+        "cpu": {
+          "median": 1.7,
+          "p95": 2.1
+        },
+        "gpu": {
+          "median": 1.8985,
+          "p95": 3.0669
+        }
+      },
+      "studio": {
+        "calls": {
+          "median": 92,
+          "p95": 92
+        },
+        "triangles": {
+          "median": 293826,
+          "p95": 293826
+        },
+        "cpu": {
+          "median": 1.3,
+          "p95": 1.7
+        },
+        "gpu": {
+          "median": 1.0824,
+          "p95": 4.9193
+        }
+      }
+    },
+    "turn": {
+      "original": {
+        "calls": {
+          "median": 184,
+          "p95": 193
+        },
+        "triangles": {
+          "median": 625215,
+          "p95": 626401
+        },
+        "cpu": {
+          "median": 1.8,
+          "p95": 2.1
+        },
+        "gpu": {
+          "median": 2.0419,
+          "p95": 3.8461
+        }
+      },
+      "uncached": {
+        "calls": {
+          "median": 153,
+          "p95": 200
+        },
+        "triangles": {
+          "median": 507204,
+          "p95": 662589
+        },
+        "cpu": {
+          "median": 1.6,
+          "p95": 1.9
+        },
+        "gpu": {
+          "median": 1.4121,
+          "p95": 2.603
+        }
+      },
+      "studio": {
+        "calls": {
+          "median": 153,
+          "p95": 200
+        },
+        "triangles": {
+          "median": 507204,
+          "p95": 662589
+        },
+        "cpu": {
+          "median": 1.6,
+          "p95": 2
+        },
+        "gpu": {
+          "median": 0.98,
+          "p95": 2.476
+        }
+      }
+    },
+    "pausedWipe": {
+      "original": {
+        "calls": {
+          "median": 143,
+          "p95": 143
+        },
+        "triangles": {
+          "median": 470219,
+          "p95": 470219
+        },
+        "cpu": {
+          "median": 1,
+          "p95": 1.2
+        },
+        "gpu": {
+          "median": 0.9277,
+          "p95": 2.8815
+        }
+      },
+      "uncached": {
+        "calls": {
+          "median": 155,
+          "p95": 155
+        },
+        "triangles": {
+          "median": 507208,
+          "p95": 507208
+        },
+        "cpu": {
+          "median": 1.1,
+          "p95": 1.3
+        },
+        "gpu": {
+          "median": 0.8581,
+          "p95": 1.8872
+        }
+      },
+      "studio": {
+        "calls": {
+          "median": 2,
+          "p95": 2
+        },
+        "triangles": {
+          "median": 2,
+          "p95": 2
+        },
+        "cpu": {
+          "median": 0.2,
+          "p95": 0.3
+        },
+        "gpu": {
+          "median": 0.2109,
+          "p95": 0.254
+        }
+      }
+    },
+    "liveWipe": {
+      "original": {
+        "calls": {
+          "median": 192,
+          "p95": 192
+        },
+        "triangles": {
+          "median": 626399,
+          "p95": 626399
+        },
+        "cpu": {
+          "median": 1.7,
+          "p95": 2.1
+        },
+        "gpu": {
+          "median": 1.9917,
+          "p95": 3.0423
+        }
+      },
+      "uncached": {
+        "calls": {
+          "median": 155,
+          "p95": 208
+        },
+        "triangles": {
+          "median": 507208,
+          "p95": 663773
+        },
+        "cpu": {
+          "median": 1.5,
+          "p95": 1.9
+        },
+        "gpu": {
+          "median": 1.3332,
+          "p95": 3.6444
+        }
+      },
+      "studio": {
+        "calls": {
+          "median": 60,
+          "p95": 113
+        },
+        "triangles": {
+          "median": 139821,
+          "p95": 296386
+        },
+        "cpu": {
+          "median": 1.1,
+          "p95": 1.5
+        },
+        "gpu": {
+          "median": 0.9032,
+          "p95": 3.6506
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "round": 0,
+      "mode": "original",
+      "medians": {
+        "square": 1.8555,
+        "toymaker": 2.0603,
+        "turn": 2.3767,
+        "pausedWipe": 0.938,
+        "liveWipe": 1.9425
+      }
+    },
+    {
+      "round": 0,
+      "mode": "uncached",
+      "medians": {
+        "square": 0.9073,
+        "toymaker": 1.7531,
+        "turn": 1.3711,
+        "pausedWipe": 0.8612,
+        "liveWipe": 1.0527
+      }
+    },
+    {
+      "round": 0,
+      "mode": "studio",
+      "medians": {
+        "square": 0.8919,
+        "toymaker": 1.0824,
+        "turn": 0.9288,
+        "pausedWipe": 0.2048,
+        "liveWipe": 0.9196
+      }
+    },
+    {
+      "round": 1,
+      "mode": "uncached",
+      "medians": {
+        "square": 0.9288,
+        "toymaker": 1.8545,
+        "turn": 1.3281,
+        "pausedWipe": 0.8499,
+        "liveWipe": 1.4746
+      }
+    },
+    {
+      "round": 1,
+      "mode": "studio",
+      "medians": {
+        "square": 0.8755,
+        "toymaker": 1.0721,
+        "turn": 1.0394,
+        "pausedWipe": 0.215,
+        "liveWipe": 0.8878
+      }
+    },
+    {
+      "round": 1,
+      "mode": "original",
+      "medians": {
+        "square": 2.1586,
+        "toymaker": 2.1955,
+        "turn": 1.8842,
+        "pausedWipe": 0.9155,
+        "liveWipe": 1.9763
+      }
+    },
+    {
+      "round": 2,
+      "mode": "studio",
+      "medians": {
+        "square": 0.8335,
+        "toymaker": 1.0865,
+        "turn": 1.1151,
+        "pausedWipe": 0.213,
+        "liveWipe": 0.897
+      }
+    },
+    {
+      "round": 2,
+      "mode": "original",
+      "medians": {
+        "square": 2.0941,
+        "toymaker": 1.7889,
+        "turn": 1.9476,
+        "pausedWipe": 0.9247,
+        "liveWipe": 2.089
+      }
+    },
+    {
+      "round": 2,
+      "mode": "uncached",
+      "medians": {
+        "square": 1.2247,
+        "toymaker": 1.9978,
+        "turn": 1.5759,
+        "pausedWipe": 0.8602,
+        "liveWipe": 1.3425
+      }
+    }
+  ]
+}

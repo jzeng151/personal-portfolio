@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 83" shape-rendering="crispEdges">
+ <defs>
+   <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ed995e"/><stop offset=".36" stop-color="#bb6546"/><stop offset="1" stop-color="#723543"/></linearGradient>
+ </defs>
+ <path fill="#231730" d="M29 1h8v6h3v8H26V7h3zM12 53h7l-5 29H7zM45 53h8l5 28h-8zM30 46h6v29h-6z"/>
+ <path fill="url(#wood)" d="M30 2h6v8h-6zM14 58h4l-5 23H9zM47 58h5l4 22h-4zM31 57h4v16h-4zM14 68h36v4H14z"/>
+ <path fill="#eda466" d="M15 60h1l-4 20h-2zM48 59h2l4 18h-2zM15 68h35v1H15z"/>
+ <path fill="#31182a" d="M4 7h57v54H4z"/><path fill="#955241" d="M5 8h55v52H5z"/><path fill="#efbb72" d="M6 8h53v1H6zM5 9h1v48H5z"/>
+ <path fill="#ffedbf" d="M7 10h51v48H7z"/><path fill="#fff6db" d="M8 11h49v44H8z"/>
+ <path fill="#522a30" d="M26 6h14v6H26z"/><path fill="#e9ae61" d="M27 7h12v3H27z"/><path fill="#fff1a3" d="M28 7h9v1h-9zM32 4h2v2h-2z"/>
+ <path fill="#25152d" d="M1 57h63v6H1z"/><path fill="url(#wood)" d="M2 58h61v4H2z"/><path fill="#ffbe6d" d="M2 58h61v1H2z"/>
+ <path stroke="#553144" stroke-width="2" d="m57 53-4-14m5 12 3-15m-2 16 5-10"/>
+ <path fill="#ca5552" d="M51 36h3v6h-3z"/><path fill="#9f6fb4" d="M60 33h3v6h-3z"/>
+ <path fill="#14263a" d="M51 46h13v3h-1v9H52v-9h-1z"/><path fill="#42887c" d="M53 48h9v9h-9z"/><path fill="#6fceaa" d="M54 49h2v7h-2z"/><path fill="#f7af63" d="M52 47h11v1H52z"/>
+ <path fill="#db4e5a" d="M9 55h5v3H9z"/><path fill="#efb863" d="M15 55h5v3h-5z"/><path fill="#6bb78f" d="M21 55h5v3h-5z"/><path fill="#9b7fe0" d="M27 55h5v3h-5z"/>
+</svg>
