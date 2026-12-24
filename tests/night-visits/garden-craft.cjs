@@ -29,10 +29,16 @@ const center = async target => {
   assert.ok(b && b.width && b.height, 'target has a footprint');
   return {x:b.x+b.width/2, y:b.y+b.height/2};
 };
-async function crops(page,clip,count=1) {
+async function crops(page,clip,count=1,deltaY=0) {
   const frames=[];
   for(let i=0;i<count;i++) {
-    if(i)await page.waitForTimeout(600);
+    if(deltaY){
+      await page.evaluate(async step=>{
+        if(step)document.getElementById('world-view').dispatchEvent(
+          new WheelEvent('wheel',{deltaY:step,bubbles:true,cancelable:true}));
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      },i?deltaY:0);
+    }else if(i)await page.waitForTimeout(600);
     frames.push((await page.screenshot({clip})).toString('base64'));
   }
   return page.evaluateHandle(async shots=>Promise.all(shots.map(async shot=>{
@@ -265,49 +271,180 @@ test('the walking stones are gray granite, not the same green as the pads',async
     assert.ok(stone>.65,`only ${stone} of the tread at ${y} reads gray`);
   }
 });
-test('the lotus and pad inks break on a shared pixel grid',async t=>{
-  const page=await garden(t,1366,768,false,{quality:'high'});
-  // Inside each plant count boundaries between tones of the same material,
-  // excluding the water. Fine triangular facets cross every scanline.
+for(const quality of ['high','low'])test(`the lotus and pad keep sharp blocks of ink throughout a scroll (${quality})`,async t=>{
+  const page=await garden(t,1366,768,false,{quality});
+  const petals=[0xb95392,0xe473ae,0xff98bc,0xffd4c5,0x783685,0xfffbd6];
+  // Test the paint itself, not its alignment with the monitor. The block
+  // edges must move with the plant, not snap back to every third scanline.
   for(const [name,x,y,width,height,tones] of [
-    ['petals',310,669,88,53,[0xb95392,0xe473ae,0xff98bc,0xffd4c5,0x783685,0xfffbd6]],
+    ['petals',310,669,88,53,petals],
+    ['right lotus',970,669,86,56,petals],
     ['pads',280,726,135,42,[0x22536b,0x168282,0x2eac92,0x67d2ad,0xd1f3ae,0x4ae6d6]]
   ]){
-    const shots=await crops(page,{x,y,width,height});
-    const cuts=await shots.evaluate(([{data,width}],tones)=>{
-      const rows=[0,0,0],rgb=i=>data[i]<<16|data[i+1]<<8|data[i+2];
-      for(let i=width*4;i<data.length;i+=4){
-        const a=rgb(i),b=rgb(i-width*4);
-        if(a!==b && tones.includes(a) && tones.includes(b))rows[Math.floor(i/4/width)%3]++;
+    await page.keyboard.press('r');
+    const shots=await crops(page,{x,y,width,height},8,1);
+    const counts=await shots.evaluate((frames,tones)=>frames.map(({data,width,height})=>{
+      const ink=new Set(tones),rgb=i=>data[i]<<16|data[i+1]<<8|data[i+2];
+      // Count 2×2 solid interiors and two-pixel steps between ink colours,
+      // allowing one partially covered display pixel along each boundary.
+      const row=4*width;
+      let blocks=0,horizontal=0,vertical=0;
+      for(let y=0;y<height-2;y++)for(let x=0;x<width-2;x++){
+        const i=y*row+4*x,c=rgb(i);
+        if(!ink.has(c))continue;
+        const right=rgb(i+4),down=rgb(i+row),a=rgb(i+2*row),b=rgb(i+8);
+        if(c===right && c===down && c===rgb(i+row+4))blocks++;
+        if(c===right && c!==a && ink.has(a) && a===rgb(i+2*row+4))horizontal++;
+        if(c===down && c!==b && ink.has(b) && b===rgb(i+8+row))vertical++;
       }
-      return rows;
-    },tones);
-    const total=cuts.reduce((a,b)=>a+b,0);
-    assert.ok(total>45 && Math.max(...cuts)>.8*total,`${name}: ${cuts} paint transitions`);
+      return {blocks,horizontal,vertical};
+    }),tones);
+    await shots.dispose();
+    for(const [frame,{blocks,horizontal,vertical}] of counts.entries()){
+      const sharp=quality==='high'
+        ? blocks>width*height*.12 && Math.min(horizontal,vertical)>60
+        : blocks>width*height*.05 && Math.min(horizontal,vertical)>12 && horizontal+vertical>44;
+      assert.ok(sharp,
+        `${name} frame ${frame}: ${blocks} solid blocks, ${horizontal} horizontal and ${vertical} vertical steps`);
+    }
   }
 });
-test('plant detail does not flash on and off during small forward scrolls',async t=>{
+// One oversized tile can keep a crisp edge yet turn a whole floret into
+// a handful of squares. Count distinct strokes along both axes up close.
+async function checkInk(page,name,x,y,width,height,minimum,vertical=minimum){
+  const shots=await crops(page,{x,y,width,height});
+  const [columns,rows]=await shots.evaluate(([{data,width,height}])=>{
+    const edge=(i,j)=>Math.max(Math.abs(data[i]-data[j]),Math.abs(data[i+1]-data[j+1]),
+      Math.abs(data[i+2]-data[j+2]))>42;
+    let across=0,down=0;
+    for(let i=0;i<data.length;i+=4){
+      if((i/4)%width && edge(i,i-4))across++;
+      if(i>=width*4 && edge(i,i-width*4))down++;
+    }
+    return [across/((width-1)*height),down/(width*(height-1))];
+  });
+  await shots.dispose();
+  assert.ok(columns>minimum && rows>vertical,`${name} lost its interior detail (${columns}, ${rows})`);
+}
+test('looking down during the first step keeps the front lotus and veins distinct',async t=>{
+  const page=await garden(t,1280,720,false,{quality:'high'});
+  await page.keyboard.press('h');
+  await page.mouse.move(655,431);await page.mouse.down();
+  await page.locator('#world-view').dispatchEvent('wheel',{deltaY:280});
+  await page.mouse.move(200,129,{steps:8});
+  await checkInk(page,'front lotus',751,551,92,65,.08);
+  await checkInk(page,'front pad',750,640,96,52,.07);
+  await page.mouse.up();
+});
+test('the side lotuses keep separate petals as they pass the book and easel',async t=>{
+  const page=await garden(t,1280,800,false,{quality:'high'});
+  await page.locator('#world-view').dispatchEvent('wheel',{deltaY:370});
+  await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
+  // At the edges these flowers are wider than when turned into the centre.
+  // Check the strokes separating the stacked petals, then look at the bank.
+  await checkInk(page,'book lotus',1155,708,119,74,.06,.105);
+  await checkInk(page,'easel lotus',125,677,110,57,.07,.105);
+  await page.mouse.move(825,630);await page.mouse.down();
+  await page.mouse.move(460,630,{steps:12});
+  await checkInk(page,'turned lotus',640,655,71,52,.12);
+  await checkInk(page,'wisteria bed',778,540,221,75,.10,.13);
+  await page.mouse.up();
+});
+test('the near bed, petals and lily pad retain their fine ink on approach',async t=>{
+  const page=await garden(t,1280,800,false,{quality:'high'});
+  await page.keyboard.press('w');
+  await page.mouse.move(765,572);await page.mouse.down();
+  await page.mouse.move(485,572,{steps:20});
+  await checkInk(page,'petals',1001,586,78,34,.09);
+  await checkInk(page,'leaf veins',1001,644,80,23,.08);
+  await page.mouse.up();
+  await page.keyboard.press('w');
+  await checkInk(page,'Firefly bend flowers',42,650,136,109,.06);
+  await page.keyboard.press('w');
+  await checkInk(page,'workshop bed',22,584,202,140,.06);
+});
+for(const asset of ['planet.js','planet.css'])test(`late or missing ${asset} cannot blur the live garden`,async t=>{
+  const pattern=`**/visits/${asset}`;
+  const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1.25,reducedMotion:'reduce'});
+  t.after(()=>page.close());
+  let resume;
+  const pending=new Promise(r=>resume=r);
+  await page.route(pattern,async route=>{await pending;await route.abort();});
+  const canvas=page.locator('body.immersive #world-view');
+  try{
+    await Promise.all([page.waitForRequest(pattern),
+      page.goto(`${url}&quality=low`,{waitUntil:'domcontentloaded'})]);
+    await canvas.waitFor();
+    await page.keyboard.press('w');
+    await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
+    assert.equal(await canvas.evaluate(c=>getComputedStyle(c).imageRendering),'pixelated');
+  }finally{resume();}
+  await page.waitForLoadState();
+  assert.equal(await canvas.evaluate(c=>getComputedStyle(c).imageRendering),'pixelated');
+  await page.goto(`${url}&quality=low&controls=classic`);
+  await canvas.waitFor();
+  assert.equal(await canvas.evaluate(c=>getComputedStyle(c).imageRendering),'auto');
+});
+test('the garden does not smear its pixel edges when the backing store is scaled',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'low'});
+  const canvas=page.locator('#world-view');
+  for(const key of ['w','a','d','r']){
+    await page.keyboard.press(key);
+    const [backing,display,filter]=await canvas.evaluate(c=>[c.width,c.clientWidth,getComputedStyle(c).imageRendering]);
+    assert.ok(backing<display,`expected Low to exercise magnification, got ${backing}/${display}`);
+    assert.equal(filter,'pixelated');
+  }
+});
+for(const [name,step,x,y,width,height] of [
+  ['lotus',0,302,664,94,66],['island bed',1,249,400,203,82]
+])test(`the ${name} keeps its paint as it travels across the screen`,async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
+  if(step)await page.keyboard.press('w');
+  // Align consecutive crops first: translating a whole flower should not
+  // change the brush marks inside it. Leave a margin for each candidate shift.
+  const pad=6;
+  const samples=await crops(page,{x:x-pad,y:y-pad,width:width+2*pad,height:height+2*pad},10,3);
+  const result=await samples.evaluate((frames,pad)=>{
+    const [{width:w,height:h}]=frames;
+    let residual=0,motion=0;
+    for(let i=1;i<frames.length;i++){
+      const a=frames[i-1].data,b=frames[i].data;
+      let best=Infinity,changes,shift;
+      for(let dy=-pad;dy<=pad;dy++)for(let dx=-pad;dx<=pad;dx++){
+        let sum=0,count=0;
+        const offset=4*(dy*w+dx);
+        for(let y=pad;y<h-pad;y++)for(let j=4*(y*w+pad);j<4*(y*w+w-pad);j+=4){
+          const k=j+offset,delta=Math.max(Math.abs(a[j]-b[k]),Math.abs(a[j+1]-b[k+1]),Math.abs(a[j+2]-b[k+2]));
+          sum+=delta;
+          if(delta>56)count++;
+        }
+        if(sum<best){best=sum;changes=count;shift=Math.hypot(dx,dy);}
+      }
+      residual+=changes;motion+=shift;
+    }
+    return {motion,changed:residual/((w-2*pad)*(h-2*pad)*(frames.length-1))};
+  },pad);
+  await samples.dispose();
+  assert.ok(result.motion>4,`${name} did not travel: ${result.motion}`);
+  assert.ok(result.changed<.08,`${name} repainted ${result.changed} of the moving crop`);
+});
+for(const quality of ['high','low'])test(`plant detail does not flash on and off during small forward scrolls (${quality})`,async t=>{
+  const page=await garden(t,1366,768,false,{quality});
   // Freeze the animation clock, not the lens. A moving edge normally crosses
   // a pixel once. Count big changes that reverse on the very next wheel step.
-  for(const [steps,name,limit,clip] of [
+  const clips=quality==='low' ? [
+    [0,'right lotus',.002,{x:970,y:669,width:90,height:60}]
+  ] : [
     [0,'near lotus',.006,{x:300,y:664,width:101,height:73}],
     [0,'lily pad',.012,{x:270,y:728,width:137,height:39}],
     [1,'island leaves',.002,{x:222,y:398,width:247,height:96}]
-  ]){
+  ];
+  for(const [steps,name,limit,clip] of clips){
     await page.keyboard.press('r');
     if(steps)await page.keyboard.press('w');
-    const samples=[];
-    for(let i=0;i<12;i++){
-      await page.evaluate(async advance=>{
-        if(advance)document.getElementById('world-view').dispatchEvent(
-          new WheelEvent('wheel',{deltaY:1,bubbles:true,cancelable:true}));
-        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      },i>0);
-      samples.push(await crops(page,clip));
-    }
-    const {flashes,moved}=await page.evaluate(shots=>{
-      const frames=shots.map(([image])=>image.data);
+    const samples=await crops(page,clip,12,1);
+    const {flashes,moved}=await samples.evaluate(shots=>{
+      const frames=shots.map(image=>image.data);
       let flashes=0,moved=0;
       for(let i=0;i<frames[0].length;i+=4){
         for(let j=1;j<frames.length-1;j++){
@@ -320,16 +457,20 @@ test('plant detail does not flash on and off during small forward scrolls',async
       }
       const area=frames[0].length/4;
       return {flashes:flashes/(area*(frames.length-2)),moved:moved/area};
-    },samples);
-    for(const sample of samples)await sample.dispose();
+    });
+    await samples.dispose();
     assert.ok(moved>.08,`${name}: no visible travel (${moved})`);
     assert.ok(flashes<limit,`${name}: ${flashes} flashes per pixel per step`);
   }
 });
 test('reflections have broad connected areas rather than rows of bright dashes',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
-  for(const [x,y] of [[713,465],[868,562],[347,510]]){
-    const shots=await crops(page,{x,y,width:70,height:80});
+  // The gap on the left is framed by two flowers and a pad. Sample the
+  // water between and below them, not the sharp outlines of the petals.
+  for(const [x,y,width,height] of [
+    [713,465,70,80],[868,562,70,80],[378,540,37,32],[433,599,120,18],[521,528,40,65]
+  ]){
+    const shots=await crops(page,{x,y,width,height});
     const breaks=await shots.evaluate(([{data,width}])=>{
       const step=width*4;
       let n=0;

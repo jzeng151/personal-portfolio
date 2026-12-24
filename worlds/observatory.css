@@ -70,6 +70,8 @@ body:not(.attic-home) #lighting, body:not(.immersive) #shadow-option {display:no
 footer button,#turn button,.sheet button,.sheet a,dialog button {background:#10171e;border:1px solid #48515a;border-radius:4px;}
 #world-view {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;}
 #world-view.dragging {cursor:grabbing;}
+/* Keep the live pond crisp even before the optional easel tools load. */
+body[data-screen=planet].with-keepsakes #world-view {image-rendering:pixelated}
 .cinema #art:not([src]) {visibility:hidden}
 #arrival:not([hidden]) {display:flex;align-items:center;gap:9px;position:absolute;z-index:3;left:50%;top:max(18px,3dvh,env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;min-height:44px;padding:0 12px;border-radius:4px;background:#0b111de6;color:#fff6e6;font:500 13px/1.3 'DM Sans',sans-serif;pointer-events:none}
 
