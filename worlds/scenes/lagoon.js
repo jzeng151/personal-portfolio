@@ -98,33 +98,27 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     void main(){
       vec2 uv=projected.xy/projected.w*vec2(-.5,.5)+.5;
       ${visit ? `
-      // The mirror is stationary. A second, world-locked grid paints short
-      // glints without moving the window, the drawing or its reflection.
-      vec3 image=texture2D(reflection,uv).rgb;
-      // Sample a lattice on the actual pond, not the screen. The changing
-      // highlights never offset the reflected drawing, even during a turn.
-      vec2 cell=floor(vec2(.993*p.x+.118*p.z,.993*p.z-.118*p.x)*vec2(23.,19.));
-      float row=hash(vec2(cell.y,7.));
-      float band=hash(vec2(floor(cell.x/8.+row),cell.y));
-      float fleck=hash(vec2(floor(cell.x/3.),cell.y));
-      float gleam=noise2(vec2(cell.x*.14,cell.y)+clock*vec2(.62,.21));
-      bool warm=image.r>max(.43,image.b+.22);
-      bool green=image.g>image.r+.09;
-      vec3 col=band>.58 ? vec3(34.,83.,107.) : vec3(48.,48.,101.);
-      if(image.g<.065 && band<.66)col=vec3(34.,24.,63.);
-      if(green && band>.46)col=vec3(22.,130.,130.);
-      if(band>.88 && fleck>.32)col=vec3(46.,172.,146.);
-      if(gleam>.74 && fleck>.47)col=vec3(46.,172.,146.);
-      // Broad pink sky and cloud shapes recede into the blue; keep the
-      // little lit panes crisp and gold against the timber in between.
-      bool pane=image.g>.65 && image.b<.74;
-      if(warm && band>(pane ? .27 : .56))col=band>.91 ? vec3(255.,229.,134.) :
-        band>.78 ? vec3(238.,169.,102.) : band>.49 ? vec3(185.,83.,146.) : vec3(115.,55.,70.);
-      if(warm && band>.62 && gleam>.68)col=vec3(255.,212.,197.);
-      if(min(image.r,min(image.g,image.b))>.81)col=vec3(116.,209.,207.);
-      // Thin out distant marks by distance from the first shore, never
-      // by camera depth. A pan must not switch an entire ribbon on or off.
-      if(band<.68*smoothstep(21.,29.,length(p.xz-vec2(0.,19.))))col=vec3(34.,83.,107.);
+      // Sample the live mirror once. Ripples change the light on the water,
+      // never the position of a reflected window or drawing.
+      vec3 paint=sqrt(texture2D(reflection,uv).rgb);
+      vec2 q=vec2(.993*p.x+.118*p.z,.993*p.z-.118*p.x);
+      float farBank=smoothstep(14.,35.,length(p.xz-vec2(0.,19.)));
+      vec3 col=vec3(9.,40.,72.)+paint*vec3(112.,108.,115.);
+      // Let the blue show through even the brightest band of sunset.
+      float amber=smoothstep(.73,.96,paint.r)*smoothstep(.77,.97,paint.g)
+        *(1.-smoothstep(.85,.98,paint.b));
+      col=mix(col,vec3(211.,158.,111.),amber*.72);
+      col=mix(col,vec3(30.,85.,109.),farBank*.86);
+      // Interlocking pools of light at fixed positions on the pond. Only a
+      // few short crests catch the sun; the darks stay connected underneath.
+      vec2 tile=floor(q*vec2(29.,24.))/vec2(29.,24.);
+      float t=clock*.42;
+      float swell=noise2(tile*vec2(.87,2.8)+vec2(t*.3,t*.24));
+      float wind=noise2(tile*vec2(2.4,6.4)-vec2(.34*t,.24*t));
+      float wavelet=sin(tile.y*19.+swell*6.+1.3*t+tile.x*1.4);
+      float crest=step(.82,wavelet)*smoothstep(.58,.86,wind);
+      float light=floor((.65*swell+.35*wind)*6.)-2.5;
+      col+=(light*vec3(3.,6.,6.)+crest*vec3(51.,71.,57.))*(1.-farBank);
       gl_FragColor=vec4(col/255.,1.);
       ` : `
       // A short, symmetric brush softens vertical seams without bending them.
@@ -165,9 +159,9 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     }`,{uniforms:{clock,reflection:{value:mirror.texture},piles:{value:posts.slice(0,4).flat()}}});
   const pond=add(new T.Mesh(flat,water));pond.rotation.x=-PI/2;pond.scale.set(140,140,1);pond.renderOrder=1;
   const reflect=NightQuality.reflection(T,mirror);
-  let mirrorKey;
+  let mirrorKey,printing=false;
   scene.onBeforeRender=(renderer,stage,camera)=>{
-    if(camera===lens || !reflect(camera,clock.value,mirrorKey))return;
+    if(printing || camera===lens || !reflect(camera,clock.value,mirrorKey))return;
     lens.projectionMatrix.copy(camera.projectionMatrix);
     lens.position.copy(camera.position).reflect(up);
     lens.up.copy(up).applyQuaternion(camera.quaternion).reflect(up);
@@ -1259,7 +1253,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     // face. Close the silhouette and just the exposed depth changes, never
     // build a box per pixel. The steps between parts can be seen from either
     // side, and the same surfaces catch the ray and reflect in the pond.
-    function relief(face,name,w,h,foot,back,depth,edge){
+    function relief(face,name,w,h,foot,back,depth,edge,stone=false){
       const {width,height}=images[name],pixel=sampler(name);
       const dx=w/width,dy=h/height,rows=[];
       for(let y=0;y<height;y++){
@@ -1287,9 +1281,18 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
           const left=prev?.z??back,right=next?.z??back;
           const above=rows[y-1]?.[x].z??back,below=rows[y+1]?.[x].z??back;
           if(z>left)face([l,b,left],[l,b,z],[l,t,z],[l,t,left],edge || bark);
-          if(z>right)face([r,b,z],[r,b,right],[r,t,right],[r,t,z],edge || plum);
+          if(z>right)face([r,b,z],[r,b,right],[r,t,right],[r,t,z],stone?0x44475b:edge || plum);
           if(z>above)face([l,t,z],[r,t,z],[r,t,above],[l,t,above],edge || (tone===black?plum:oak));
-          if(z>below)face([l,b,below],[r,b,below],[r,b,z],[l,b,z],edge || black);
+          if(z>below){
+            if(stone){
+              // Sun catches the chipped rim; the bottom stays dark where
+              // the water meets the stone. Both follow the actual footprint.
+              const split=x<5 || (x+3*y)%13<2?-.35:-.21;
+              face([l,b,below],[r,b,below],[r,b,-.8],[l,b,-.8],0x33354a);
+              face([l,b,-.8],[r,b,-.8],[r,b,split],[l,b,split],edge);
+              face([l,b,split],[r,b,split],[r,b,z],[l,b,z],0x626372);
+            }else face([l,b,below],[r,b,below],[r,b,z],[l,b,z],edge || black);
+          }
         }
       }
     }
@@ -1337,8 +1340,85 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       const height=base.elements[13]/base.getMaxScaleOnAxis();
       const pose=new T.Matrix4().makeRotationX(-PI/2).scale(new T.Vector3(w,d,height)).premultiply(base);
       const grass=name==='grass' || name==='earth';
-      solid(name,pose,(_,face)=>relief(face,name,1,1,-.5,-1,()=>0,grass?pine:navy));
+      solid(name,pose,(_,face)=>relief(face,name,1,1,-.5,-1,()=>0,grass?pine:0x494c60,!grass));
     }
+    const silk=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+    // Print just the planted silhouettes at the drawing's pixel pitch.
+    // Project their real 3D surfaces into a small colour + depth buffer so
+    // petals can pass behind stones without pixelating the editor or props.
+    const plants=[],plantLayer=1,printLayer=2;
+    // Layer 0 is the normal world, 1 the source geometry, 2 the print.
+    // The reflected lens sees the geometry but never the print.
+    const bufferSize=new T.Vector2(),lastView=new T.Matrix4(),lastLens=new T.Matrix4();
+    let plantPlate,printMesh;
+    function plant(mesh){
+      mesh.material=silk;
+      plants.push(mesh);
+    }
+    function prepareSheet(renderer){
+      plantPlate=new T.WebGLRenderTarget(1,1,{
+        colorSpace:renderer.capabilities.isWebGL2?T.SRGBColorSpace:T.NoColorSpace,
+        depthTexture:new T.DepthTexture(1,1),minFilter:T.NearestFilter,magFilter:T.NearestFilter
+      });
+      const material=new T.ShaderMaterial({
+        uniforms:{pigment:{value:plantPlate.texture},depthMap:{value:plantPlate.depthTexture},unit:{value:new T.Vector2()}},
+        extensions:{fragDepth:true},
+        vertexShader:`varying vec2 at;
+          void main(){at=uv;gl_Position=vec4(position.xy*2.,0.,1.);}`,
+        fragmentShader:`varying vec2 at;
+          uniform sampler2D pigment,depthMap;
+          uniform vec2 unit;
+          void main(){
+            float z=texture2D(depthMap,at).r;
+            vec3 ink;
+            if(z==1.){
+              // A single dark pixel just outside a leaf, at that leaf's
+              // depth. Do not cover the veins or thin flower stems.
+              vec2 dx=vec2(unit.x,0.),dy=vec2(0.,unit.y);
+              z=min(min(texture2D(depthMap,at+dx).r,texture2D(depthMap,at-dx).r),
+                    min(texture2D(depthMap,at+dy).r,texture2D(depthMap,at-dy).r));
+              if(z==1.)discard;
+              ink=vec3(.016,.009,.05);
+            }else ink=texture2D(pigment,at).rgb;
+            gl_FragDepthEXT=z;
+            gl_FragColor=vec4(ink,1.);
+            #include <colorspace_fragment>
+          }`
+      });
+      printMesh=add(new T.Mesh(flat,material));
+      printMesh.layers.set(printLayer);printMesh.frustumCulled=false;printMesh.raycast=()=>{};
+      lens.layers.enable(plantLayer);
+    }
+    function draw(renderer,stage,camera){
+      if(!renderer.capabilities.isWebGL2 && !(renderer.extensions.has('WEBGL_depth_texture') && renderer.extensions.has('EXT_frag_depth'))){
+        renderer.render(stage,camera);return;
+      }
+      if(!plantPlate)prepareSheet(renderer);
+      renderer.getDrawingBufferSize(bufferSize);
+      const pitch=max(2,Math.round(min(bufferSize.x,bufferSize.y)/265));
+      const w=max(1,Math.round(bufferSize.x/pitch)),h=max(1,Math.round(bufferSize.y/pitch));
+      const original=renderer.getRenderTarget(),mask=camera.layers.mask;
+      camera.updateMatrixWorld();
+      for(const mesh of plants)mesh.layers.set(plantLayer);
+      try{
+        // These stems only need another print when the lens or size changes.
+        if(w!==plantPlate.width || h!==plantPlate.height || !lastView.equals(camera.matrixWorld) || !lastLens.equals(camera.projectionMatrix)){
+          plantPlate.setSize(w,h);printMesh.material.uniforms.unit.value.set(1/w,1/h);
+          camera.layers.set(plantLayer);renderer.setRenderTarget(plantPlate);
+          printing=true;
+          renderer.render(stage,camera);
+          printing=false;
+          lastView.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
+        }
+        renderer.setRenderTarget(original);camera.layers.mask=mask;camera.layers.enable(printLayer);
+        renderer.render(stage,camera);
+      }finally{
+        printing=false;renderer.setRenderTarget(original);camera.layers.mask=mask;
+        // Keep the original volumes available for world-space ray picks.
+        for(const mesh of plants)mesh.layers.set(0);
+      }
+    }
+
     const cottage=[];
     cottage.push(solid('timber workshop',houseFrame,(loft,face)=>{
       // Pattern measurements in the 79 × 60 front elevation. The animated
@@ -1401,27 +1481,76 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     footing('grass',local(houseFrame,0,.29,-2.25),9.9,7.2);
     for(const side of [-1,1])hedge(houseFrame,side*3.07,.29,.64,3.06,side*.32);
 
-    // Drape the small flecks of new growth around each elliptical mound.
-    // The top and far side are closed too, so the bank has a reflection.
+    // A bed is a line of rooted fans. Alternate tall, pointed back leaves
+    // with shorter sprays that turn down over the lip of the bank.
     function hedge(base,x,y,z,width,yaw=0,small=false){
       const bed=local(base,x,y,z,width/100,yaw);
-      solid(small?'border':'hedge',bed,(loft,face)=>{
-        const h=small ? .63 : 1;
-        if(!small)loft([[-4,45,0,3,13],[.4,48,0,3,15],[1.8,46,0,3,14]],16,j=>j===2?sea:pine,.6);
-        for(const [u,v,r,rise] of [[-34,-3,16,11],[-12,0,17,14],[9,-3,19,17],[32,-4,17,12],[-26,9,15,7],[1,11,17,9],[27,8,14,8]]){
-          const rings=[[-2,.77],[.22*rise,1],[.68*rise,.94],[.92*rise,.61],[rise,.26],[rise+.2,0]];
-          const point=(i,j)=>{
-            const [lift,w]=rings[j],a=tau*i/14;
-            const rad=w*r*(1+.085*sin(5*a+u)+.06*cos(4*a+v));
-            return [u+rad*sin(a),h*(lift+w*1.46*cos(3*a+v)),v+rad*.76*cos(a)];
-          };
-          for(let i=0;i<14;i++)for(let j=1;j<rings.length;j++){
-            face(point(i,j-1),point(i+1,j-1),point(i+1,j),point(i,j),pine,
-              ['hedge',i/28,j/5,(i+1)/28,(j-1)/5]);
+      const shape=small?'edging':width>10?'woodland':x>0?'east bed':'west bed';
+      plant(solid(shape,bed,(loft,face)=>{
+        const seed=shape==='woodland'?7:x>0?11:17;
+        const top=small ? .47 : shape==='woodland' ? .85 : 1;
+        // A low, continuous mass of dark leaves underneath the new growth.
+        loft([[-3,41,0,1,10],[1,45,0,1,13],[5*top,41,0,1,10],[9*top,32,0,0,6]],12,
+          (j,i)=>j<2?navy:i%3?pine:sea);
+        function blade(x,z,a,h,s,r,shade,light){
+          const dx=sin(a),dz=cos(a);
+          const point=(u,y,t)=>[x+s*u*dx+r*t*dz,y*top,z+s*u*dz-r*t*dx];
+          const root=point(0,0,0),tip=point(1,h,0);
+          const fold=point(.41,.67*h+1.1,0),rib=point(.77,.94*h+.4,0);
+          for(const sign of [-1,1]){
+            const shoulder=point(.39,.52*h,sign),edge=point(.78,.88*h,.64*sign);
+            const ink=sign>0?light:shade;
+            face(root,shoulder,fold,null,shade);
+            face(shoulder,edge,rib,fold,ink);
+            face(edge,tip,rib,null,sign>0 && light===mint?inks[9]:ink);
           }
-          loft([[-2,r*.77,u,v,r*.59],[-1,r*.78,u,v,r*.6]],10,pine);
         }
-      });
+        function floret(u,v,h,i,size=1){
+          const stem=h*top,lean=1.9*sin(17*i);
+          loft([[1,.86*size,u,v],[stem,.7*size,u+lean,v]],4,pine);
+          const x=u+lean,bright=i%3===0?cream:i%3===1?pink:inks[21];
+          const shade=i%3===0?gold:i%3===1?rose:lilac;
+          for(let k=0;k<5;k++){
+            const a=k*tau/5+i,dx=sin(a),dy=cos(a);
+            const petal=(r,t)=>[x+size*(r*dx+t*dy),stem+size*(r*dy-t*dx)*.85,
+              v-size*(.43*r*dy+.33*t*dx)];
+            face(petal(0,0),petal(1.7,-1.4),petal(3.4,-.65),petal(3.4,.64),dy>0?bright:shade);
+            face(petal(3.4,.64),petal(1.8,1.36),petal(0,0),null,bright);
+          }
+          loft([[stem-1.1*size,.8*size,x,v+.68*size],[stem+.86*size,1.12*size,x,v+.9*size]],5,gold);
+        }
+        if(small){
+          // The narrow ledges beside the easel and keepsakes need fewer,
+          // larger leaves. Keep the inner ends below the frame selector.
+          for(const u of [-34,-12,10,32]){
+            const h=29+6*cos(u*.16);
+            for(let i=0;i<6;i++){
+              blade(u,1,i*tau/6+u,h+6*sin(i+u),12,6.4,i%2?pine:sea,i%3?inks[6]:mint);
+            }
+          }
+          floret(-21,9,30,1,1.95);floret(19,8,37,3,2.1);
+          return;
+        }
+        for(let i=0;i<15;i++){
+          const front=i>=8,u=front?(i-11)*12:(i-3.5)*11;
+          const v=(front?9:-5)+2.7*cos(i*5+seed);
+          const height=(front?9:19)+4*cos(1.8*i+seed)-abs(u)*.083;
+          for(let j=0;j<8;j++){
+            const a=j*tau/8+i*13+seed;
+            const h=height*(.78+.28*sin(9*i+5*j+seed))+(j%3===0?4:0);
+            const lit=(j+3*i+seed)%5;
+            blade(u,v,a,h,7+4*sin(5*j+i),3.15+1.18*cos(a*3),
+              lit===0?navy:lit<3?pine:sea,lit===0?pine:lit<3?sea:lit===3?inks[6]:mint);
+          }
+          if(front){
+            // Two-tone leaves spill over the dark base instead of ending
+            // all the foliage on the same flat line.
+            blade(u,v+.8,.62,5.5+2*sin(i),9,3.8,pine,inks[6]);
+            blade(u,v+.8,-.48,4+2*cos(i),9,3.3,sea,mint);
+          }
+          if(i%3!==0 && (shape!=='woodland' || i%2))floret(u,v+4,height+3.8,i+seed);
+        }
+      }));
     }
 
     // The wisteria study's nine volumes: four leaf masses, heartwood and
@@ -1502,7 +1631,6 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     }
     // The lotus study in its original units, tessellated once per growth
     // stage. Two-sided curved blades wrap around a cup of raised stamens.
-    const silk=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
     function lotus(face,stage){
       const petal=1,leaf=2,wood=3,gold=4,drop=5;
       const ab=new T.Vector3(),ad=new T.Vector3(),sun=new T.Vector3(-.57,.8,-.2).normalize();
@@ -1525,14 +1653,14 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       }
       function light(kind,ink,n){
         if(kind===petal){
-          if(n<-.38)return ink===11?20:ink===21?19:18;
+          if(n<-.38)return ink===11?20:ink===21?19:ink===18?17:18;
           if(n<.08)return ink===11?21:max(18,ink-1);
           if(n>.73&&ink!==18)return ink===11||ink>=21?11:ink+1;
         }
         if(kind===leaf){
           if(n<-.18)return 4;
           if(n<.34)return ink>=7?6:5;
-          if(n>.8)return ink===7?9:ink===6?7:ink;
+          if(n>.8 && ink===5)return 6;
         }
         if(kind===gold)return ink===12&&n>.66?13:ink;
         if(kind===wood)return n>.35?7:n>0?5:4;
@@ -1540,6 +1668,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
         return ink;
       }
       function stalk(x,z,dx,dz,h,r){
+        r*=stage==='bud'?2:1.55;
         sheet(wood,6,3,(u,v)=>[x+dx*v*(2-v)+r*cos(tau*u),-.4+v*(h+.5),z+dz*v+r*sin(tau*u)],()=>5);
       }
       function roundel(kind,x,y,z,r,h,ink){
@@ -1548,17 +1677,17 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       function pad(x,z,r,h,tilt,spin){
         if(h>2)stalk(x+2,z-1,-2,1,h,.84);
         const tip=(u,v)=>{
-          const a=u*tau+spin,dist=v*r*(1+.033*sin(5*a+spin)+.055*cos(3*a-1)),rx=dist*sin(a),rz=dist*cos(a);
+          const a=u*(tau-.24)+spin,dist=v*r*(1+.033*sin(5*a+spin)+.055*cos(3*a-1)),rx=dist*sin(a),rz=dist*cos(a);
           const lift=v*v*r*(.075+.03*cos(6*a+spin)+.023*cos(3*a)+.016*cos(11*a));
           return [x+rx,max(.48,h+lift+tilt*(rx*.48-rz*.81)),z+rz*.92];
         };
-        sheet(leaf,36,5,tip,(u,v)=>v>.89?7:v<.10?9:sin(tau*u*10+.1)>.60?5:6);
-        for(let j=0;j<10;j++){
+        sheet(leaf,40,6,tip,(u,v)=>v>.91?7:v<.1?9:sin(tau*u*8+.1)>.75?5:6);
+        for(let j=0;j<8;j++){
           const reach=.61+.22*cos(j*17);
           sheet(leaf,1,4,(u,v)=>{
-            const p=tip(j/10+.014*sin(PI*v)+(u-.5)*.019*(1-v*.59),.07+reach*v);
-            p[1]+=.42;return p;
-          },(_,v)=>v<.20?9:7);
+            const p=tip(j/8+.038+.014*sin(PI*v)+(u-.5)*.046*(1-v*.52),.07+reach*v);
+            p[1]+=.64;return p;
+          },(_,v)=>v<.38?9:7);
         }
         for(const [u,v,size] of [[.27,.59,1.6],[.24,.48,.72]]){
           const [a,b,c]=tip(u,v);roundel(drop,a,b+.6,c,size,size*.86,8);
@@ -1580,9 +1709,9 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
             },(u,v)=>{
               const t=abs(2*u-1);
               if(v<.18)return 18;
-              if(v>.9)return 18;
+              if(v>.9)return 19;
               if(t>.82)return v>.47?19:18;
-              if(abs(u-.5)<.1 && v>.37 && v<.78)return 20;
+              if(abs(u-.5)<.1 && v>.37 && v<.78)return inner?21:19;
               return v>.59||t>.67?20:inner?11:21;
             });
           }
@@ -1620,12 +1749,12 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       }
       if(stage==='bud')bud(-3,0,28,25);
       else if(stage!=='leaf')flower(stage==='half'?20:22,stage==='half' ? .43 : 0);
-      pad(-23,18,30,1.2,.04,.6);
+      pad(-22,16,31,1.2,.04,.48);
       pad(24,-14,25,3.4,.12,1.4);
     }
     function lily(base,x,z,width,stage='open'){
       const flower=local(base,x,0,z,width/100,.37*sin(x*3+z));
-      solid('lotus '+stage,flower,(_,face)=>lotus(face,stage)).material=silk;
+      plant(solid('lotus '+stage,flower,(_,face)=>lotus(face,stage)));
     }
     for(const side of [-1,1]){
       // Scatter the pads along the outside of the bend. Leave the two
@@ -1693,7 +1822,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
         hedge(base,side*1.25,0,.38,.94,-side*.58,true);
         const pad=new T.Vector3(1.3*side,0,1.15).applyMatrix4(base);
         pad.y=0;
-        lily(frame(pad,yaw),0,0,.57*scale,side<0?'half':'bud');
+        lily(frame(pad,yaw),0,0,.57*scale,side<0 && !grass?'half':'bud');
       }
       return base;
     }
@@ -1891,7 +2020,8 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       // and the frame restored on pause must still refresh it at a fixed pose.
       mirrorKey=pondDoor ? `${drawn}:${motion ? pondDoor.published : pondDoor.version}` : lastTint;
     }
-    return {...view,update,keepsakes,fork,
+    return {...view,update,draw,keepsakes,fork,
+      dispose(){plantPlate?.dispose();view.dispose();},
       pick(ray){
         if(walker?.visible && ray.intersectObject(walker,false).length)return true;
         const hit=ray.intersectObjects(scene.children,true).find(NVPerch.solid);

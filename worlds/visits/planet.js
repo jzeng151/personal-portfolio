@@ -27,8 +27,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
   const canvas = label => `<canvas width="16" height="16" ${label ? `aria-label="${label}"` : 'aria-hidden="true"'}></canvas>`;
   const stone = sign => `<svg class="planet-stone" aria-hidden="true" viewBox="0 0 64 40" shape-rendering="crispEdges">
-    <path fill="#22183f" d="M2 13 45 3l17 9v14L24 39 2 31z"/><path fill="#304a70" d="M3 12 44 3l17 9v9L25 35 3 28z"/>
-    <path fill="#168282" d="M3 12 41 2l9 1 11 9-2 5-33 12-9-1-14-8z"/><path fill="#67d2ad" d="m4 20 15 7h8l30-10-30 12h-9z"/>
+    <path fill="#22183f" d="M2 13 45 3l17 9v14L24 39 2 31z"/><path fill="#494c60" d="M3 12 44 3l17 9v9L25 35 3 28z"/>
+    <path fill="#787986" d="M3 12 41 2l9 1 11 9-2 5-33 12-9-1-14-8z"/><path fill="#b8b8bc" d="m4 20 15 7h8l30-10-30 12h-9z"/>
     ${sign === 'brush' ? `<path fill="#22183f" d="m11 21 6-7h7L49 5l2 2-23 12-7 4z"/><path fill="#ffe586" d="M27 15 49 6 29 17z"/><path fill="#67d2ad" d="m15 20 4-4 4 1-2 4z"/><path stroke="#fffbd6" stroke-width="3" d="m24 15 2 4"/>` : `<path fill="none" stroke="#22183f" stroke-width="2" d="m11 17 15-7 9 9 14-9"/><path fill="#ffe586" stroke="#fffbd6" d="m11 13 1 3 4 1-4 1-1 3-1-3-4-1 4-1zM26 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM35 14l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM49 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>`}
   </svg>`;
 

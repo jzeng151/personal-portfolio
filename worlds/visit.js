@@ -9,11 +9,10 @@ const Nightfall = (() => {
     ['sky',0x105e2dbc,119680],['sun',0x44420592,1806],['mountains',0x28b9da27,12267],
     ['hills',0x3d7d861e,8636],['pines',0xf58774e3,5417],['workshop',0x857a24de,3430],
     ['facade',0x378e7ac6,3430],['tiles',0x5107fd83,2645],['wall',0x4a657093,1595],
-    ['steps',0x2e96d96b,248],['easel',0x358bd45f,1303],['slate',0x7d7d7711,320],
-    ['pearl',0x77f6c005,321],['stone',0xce8285fc,320],['brush',0xe390b5fe,320],
-    ['stars',0x2a94500f,320],['grass',0x768c8fd2,3578],['earth',0xbf1aaf29,3578],
-    ['tree',0xcfcd37ba,49408],['grove',0x9ea28ce9,9984],['pigment',0x4d3d2abd,950400],
-    ['hedge',0x7a2d2a7c,6400]
+    ['steps',0x2e96d96b,248],['easel',0x358bd45f,1303],['slate',0x2ed4c812,320],
+    ['pearl',0xe0f53aa7,321],['stone',0x2d08a1ae,320],['brush',0xdbd554d7,320],
+    ['stars',0x8dd1235c,320],['grass',0x768c8fd2,3578],['earth',0xbf1aaf29,3578],
+    ['tree',0xcfcd37ba,49408],['grove',0x9ea28ce9,9984],['pigment',0x4d3d2abd,950400]
   ];
   function pondChecksum(src) {
     if (typeof src!=='string' || !src.startsWith('data:image/png;base64,')) return;

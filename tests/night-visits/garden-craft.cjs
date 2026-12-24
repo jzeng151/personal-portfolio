@@ -227,6 +227,80 @@ test('the left shore leaves all four thumbnail papers visible at the fork',async
     assert.ok(paper>.48,`thumbnail at ${x} obscured: ${paper}`);
   }
 });
+test('the workshop and island have separate high and low flowers among the leaves',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  await page.keyboard.press('w');
+  await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
+  for(const [x,y,width,height] of [[598,394,110,58],[952,390,144,60],[232,411,242,82]]){
+    const shots=await crops(page,{x,y,width,height});
+    const {flowers,leaves,spread}=await shots.evaluate(([{data,width,height}])=>{
+      const petals=new Set([0xfffbd6,0xffd4c5,0xff98bc,0xffe586,0xe473ae]);
+      const green=new Set([0x168282,0x2eac92,0x67d2ad]);
+      let flowers=0,leaves=0,first=height,last=0;
+      for(let i=0;i<data.length;i+=4){
+        const rgb=data[i]<<16|data[i+1]<<8|data[i+2];
+        if(green.has(rgb))leaves++;
+        if(!petals.has(rgb))continue;
+        const row=Math.floor(i/4/width);
+        first=Math.min(first,row);last=Math.max(last,row);flowers++;
+      }
+      return {flowers,leaves,spread:last-first};
+    });
+    assert.ok(flowers>width*height*.03 && leaves>width*height*.13 && spread>height*.55,
+      `bed at ${x}: ${flowers} flower pixels over ${spread} rows, ${leaves} leaf pixels`);
+  }
+});
+test('the walking stones are gray granite, not the same green as the pads',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  for(const y of [611,653,711]){
+    const shots=await crops(page,{x:655,y,width:72,height:8});
+    const stone=await shots.evaluate(([{data}])=>{
+      let n=0;
+      for(let i=0;i<data.length;i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2];
+        if(Math.min(r,g,b)>116 && Math.max(r,g,b)-Math.min(r,g,b)<22)n++;
+      }
+      return n*4/data.length;
+    });
+    assert.ok(stone>.65,`only ${stone} of the tread at ${y} reads gray`);
+  }
+});
+test('the lotus and pad inks break on a shared pixel grid',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  // Inside each plant count boundaries between tones of the same material,
+  // excluding the water. Fine triangular facets cross every scanline.
+  for(const [name,x,y,width,height,tones] of [
+    ['petals',310,669,88,53,[0xb95392,0xe473ae,0xff98bc,0xffd4c5,0x783685,0xfffbd6]],
+    ['pads',280,726,135,42,[0x22536b,0x168282,0x2eac92,0x67d2ad,0xd1f3ae,0x4ae6d6]]
+  ]){
+    const shots=await crops(page,{x,y,width,height});
+    const cuts=await shots.evaluate(([{data,width}],tones)=>{
+      const rows=[0,0,0],rgb=i=>data[i]<<16|data[i+1]<<8|data[i+2];
+      for(let i=width*4;i<data.length;i+=4){
+        const a=rgb(i),b=rgb(i-width*4);
+        if(a!==b && tones.includes(a) && tones.includes(b))rows[Math.floor(i/4/width)%3]++;
+      }
+      return rows;
+    },tones);
+    const total=cuts.reduce((a,b)=>a+b,0);
+    assert.ok(total>45 && Math.max(...cuts)>.8*total,`${name}: ${cuts} paint transitions`);
+  }
+});
+test('reflections have broad connected areas rather than rows of bright dashes',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  for(const [x,y] of [[713,465],[868,562],[347,510]]){
+    const shots=await crops(page,{x,y,width:70,height:80});
+    const breaks=await shots.evaluate(([{data,width}])=>{
+      const step=width*4;
+      let n=0;
+      for(let i=step;i<data.length;i+=4){
+        if([0,1,2].some(c=>Math.abs(data[i+c]-data[i+c-step])>30))n++;
+      }
+      return n*4/(data.length-step);
+    });
+    assert.ok(breaks<.24,`hard changes on ${breaks} of adjacent rows at ${x},${y}`);
+  }
+});
 test('the open water below the workshop groups the reflection into horizontal strokes',async t=>{
   const page=await garden(t,1366,768);
   const {runs,largest}=await sample(page,{x:708,y:463,width:90,height:92});

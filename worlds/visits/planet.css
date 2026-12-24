@@ -50,7 +50,7 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
 .planet-fork {position:absolute;left:var(--pond-left);right:calc(100% - var(--pond-right));top:79%;height:clamp(16px,3.4vw,60px);transform:rotate(2deg);transform-origin:left center;pointer-events:none}
 .planet-fork::before,.planet-fork::after {
   content:'';position:absolute;inset:0 31% 0 6%;
-  background:round left center/25% 100% url("data:image/svg+xml,%3Csvg viewBox='0 0 25 11' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%2322183f' d='M5 0h14v1h3v2h1v5h-2v2H4V9H2V7H1V3h2V1h2z'/%3E%3Cpath fill='%23304a70' d='M3 5h19v2h-2v2H5V8H3z'/%3E%3Cpath fill='%2367d2ad' d='M5 1h14v1h2v2h1v2h-3v1H5V6H3V5H2V3h2V2h1z'/%3E%3Cpath fill='%23d1f3ae' d='M5 1h11v1H5zM4 2h4v1H4z'/%3E%3C/svg%3E");
+  background:round left center/25% 100% url("data:image/svg+xml,%3Csvg viewBox='0 0 25 11' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%2329273e' d='M5 0h14v1h3v2h1v5h-2v2H4V9H2V7H1V3h2V1h2z'/%3E%3Cpath fill='%23494c60' d='M3 5h19v2h-2v2H5V8H3z'/%3E%3Cpath fill='%23b8b8bc' d='M5 1h14v1h2v2h1v2h-3v1H5V6H3V5H2V3h2V2h1z'/%3E%3Cpath fill='%23dedbd2' d='M5 1h11v1H5zM4 2h4v1H4z'/%3E%3C/svg%3E");
 }
 .planet-fork::after {left:71%;right:7%;background-size:50% 100%;transform:rotate(-3deg)}
 .planet-stone,.planet-islet .nv-perch > [data-chart] .planet-stone {
