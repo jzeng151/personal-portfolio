@@ -386,7 +386,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       if (Nightfall.restoreControls()) return;
       const action=place.controlAt?.(ray);
       if (action) {handled=true;NVVisits.press(action);return;}
-      if (place.pick(ray)) pick('remix');
+      if (place.pick(ray)) {handled=true;pick('remix');}
       return;
     }
     for (const h of ray.intersectObjects(scene.children,true)) {

@@ -5,18 +5,21 @@ const PROJECT_WORLDS = {
     name:'Doodle-Do', place:'The animation garden', builder:'buildGarden', repo:'doodle-do',
     art:'garden', scene:'lagoon', action:'Remix an animation', focus:[602,273], hit:[630,246,154,126],
     illustratedHit(x,y) {
-      if (y<123 || y>345) return false;
-      // Trace both slopes on the 1024 × 576 print. The near ridge ends
-      // at the point where the long right edge changes pitch.
-      if (y<156) {
-        const t=(y-123)/(156-123);
-        return x>=613+(585-613)*t && x<=614+(665-614)*t;
-      }
-      if (y<236) {
-        const t=(y-156)/(236-156);
-        return x>=585+(508-585)*t && x<=665+(756-665)*t;
-      }
-      return y<=320 ? x>=531 && x<=751 : x>=560 && x<=651;
+      // Inclusive ink spans on the 320 × 180 drawing, scaled to the 1024 × 576 plate.
+      // Keep the sky between the stair-stepped eaves and the ridge untappable.
+      const col=Math.floor(x/3.2), row=Math.floor(y/3.2);
+      if (!(row>=38 && row<=106)) return false;
+      if (row>=100) return Math.abs(col-193) <= [13,14,15,16,17,17,16][row-100]; // steps
+      if (row>=74) return col>=160 && col<=234; // facade and side pane
+      const [left,right]=[
+        [191,193],[191,193],[189,194],[188,196],[187,198],[186,200],
+        [185,201],[184,203],[183,205],[182,206],[182,207],[181,209],
+        [180,210],[179,211],[178,212],[177,214],[176,215],[175,216],
+        [174,217],[173,218],[172,220],[171,221],[170,222],[169,223],
+        [167,225],[166,226],[165,227],[163,228],[162,230],[160,231],
+        [158,232],[157,233],[157,234],[157,235],[157,236],[158,235],
+      ][row-38];
+      return col>=left && col<=right;
     },
     description:'Wisteria hangs over a reflecting pool. Try painting a frame at the easel or step into the cottage to edit the animation.',
     problem:['Pixel animation in a browser','Draw a sprite, add a frame and watch it move as you work. The loop beside the canvas lets you check timing without exporting a GIF. Try the walking chicken from the editor’s own example file.'],

@@ -9,9 +9,9 @@ before(async () => {
 after(() => browser?.close());
 const button = (page, name) => page.getByRole('button', {name, exact:true});
 const art = canvas => canvas.evaluate(c => c.toDataURL());
-async function garden(t, {live = false, phone = false} = {}) {
+async function garden(t, {live = false, phone = false, viewport} = {}) {
   const page = await browser.newPage({hasTouch:phone, reducedMotion:'reduce',
-    viewport:phone ? {width:360,height:780} : {width:1280,height:800}});
+    viewport:viewport ?? (phone ? {width:360,height:780} : {width:1280,height:800})});
   page.setDefaultTimeout(7000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -175,6 +175,36 @@ test('phone: touch the easel, the island and the 3D cottage itself; Escape retur
   await easel.tap();
   assert.equal(await art(sheet),mint);
 });
+
+// These points on the workshop become controls inside the cached editor.
+// Test bare paint as well as the live mesh: they handle touch independently.
+for (const [width,height,x,y,control,live=true] of [
+  [344,882,172,328,'Pick'], [390,844,195,293,'Select'], [667,375,333,125,'Export'],
+  [380,740,74,285,'Eraser',false], [320,568,212,332,'Select',false]
+]) {
+  test(`reopening the cottage from the ${live?'sign':'illustration'} does not tap ${control} (${width}×${height})`, async t => {
+    const page = await garden(t,{live,phone:true,viewport:{width,height}});
+    if (live) {
+      await page.locator('body.immersive .planet-cottage.planet-live').waitFor();
+      for (const key of 'www') await page.keyboard.press(key);
+    } else await page.locator('body[data-graphics-error] #art[src]').evaluate(img=>img.decode());
+    const editor = app(page);
+    const active = control==='Export' ? editor.getByRole('group',{name:'Export',exact:true})
+      : editor.getByRole('button',{name:control,exact:true,pressed:true});
+    for (const visit of ['open','reopen']) {
+      if (visit==='reopen') await button(page,'Back to garden').tap();
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      if (live) assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,y]),'world-view');
+      else assert.ok(await page.evaluate(([x,y])=>!document.elementFromPoint(x,y).closest('button'),[x,y]));
+      await page.touchscreen.tap(x,y);
+      await button(editor,'Add frame').waitFor();
+      assert.equal(await active.isVisible(),false,`${visit} must not activate ${control}`);
+      assert.equal(await button(editor,'Pencil').getAttribute('aria-pressed'),'true');
+    }
+    await page.touchscreen.tap(x,y);
+    assert.ok(await active.isVisible(),`a separate tap at the same spot activates ${control}`);
+  });
+}
 
 test('viewing Compare is not a conflicting edit, and a failed editor load cannot erase work', async t => {
   const page = await garden(t);

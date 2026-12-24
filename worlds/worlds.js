@@ -478,7 +478,16 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return;
   const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y; swipe=null;
-  if (illustratedWorld() && Math.hypot(dx,dy)<6 && !Nightfall.restoreControls()) Nightfall.hit(e.clientX,e.clientY);
+  if (illustratedWorld() && Math.hypot(dx,dy)<6 && !Nightfall.restoreControls() && Nightfall.hit(e.clientX,e.clientY)) {
+    // A touch on the painted cottage can expose the cached editor before
+    // the compatibility click. Consume this release, not the next tap.
+    if (screen==='planet' && e.pointerType==='touch' && e.isPrimary) {
+      stage.addEventListener('touchend',end=>{
+        if (end.cancelable && !end.touches.length) end.preventDefault();
+      },{once:true,passive:false});
+    }
+    selectObject('remix');
+  }
   if (illustratedWorld() && Math.abs(dx)>20 && Math.abs(dx)>Math.abs(dy)) turn(dx>0 ? -3 : 3);
   presentScene();
 });
@@ -602,6 +611,10 @@ function loadScript(src, {ready,refresh=false}={}) {
   }));
   return scripts.get(src);
 }
+function invalidateScript(src,request) {
+  // A late image error from an earlier visit must not evict a repaired bundle.
+  return scripts.get(src)===request && scripts.delete(src);
+}
 function arrival(loading) {
   const status=el('arrival');
   document.body.classList.toggle('opening',loading);
@@ -623,13 +636,17 @@ function fallback(error, reason='assets') {
   arrival(false);
   // A poster is never a dependency of a procedural scene. Fetch it only if needed.
   const world=Nightfall.world, token=generation;
+  if (!world || art.hasAttribute('src')) return window.NVLanding?.finish();
   const print=world?.art==='office' && window.NightStudio && !NightStudio.original ? 'studio-office' : world?.art;
-  if (world && !art.hasAttribute('src')) loadScript(`assets/night/${print}.js`).then(()=>{
-    if (token===generation && !viewer) Nightfall.illustrate();
+  // The garden script can load even when img-src blocks its embedded still.
+  const poster=print==='garden' ? Nightfall.load(print,['still']) : loadScript(`assets/night/${print}.js`);
+  poster.then(images=>{
+    if (token!==generation || viewer) return;
+    if (print==='garden') art.src=images.still.src;
+    else Nightfall.illustrate();
   }).catch(()=>{
     if (token===generation && !viewer) art.src=`assets/${screen==='planet'?'garden':screen}.webp`;
   }).finally(()=>{if (token===generation) window.NVLanding?.finish();});
-  else window.NVLanding?.finish();
 }
 function rendererFailed(error) {
   const lost=surface?.context.isContextLost();
@@ -699,15 +716,16 @@ function loadMidtown() {
   ]);
 }
 function loadWorld(id,world,preload=false){
-  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office' : null;
   // Match NVVisits.open even during a flight, before the controls are mounted.
   const shelf=window.NVVisits && window.NVLoft && !window.NightStudio &&
     new URL(location.href).searchParams.get('controls')!=='classic';
+  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office' :
+    shelf && world.art==='garden' ? 'wisteria' : null;
   // The sunset comparison still needs the old painted horizon when toggled.
   const officeLayers=shelf ? ['image'] : ['sky','image'];
   // Flights warm the script cache, not a second permanent set of decoded images.
-  const content=texture && (homeImages.get(texture) || (preload ? loadScript(`assets/night/${texture}.js`)
-    : Nightfall.load(texture,texture==='office'?officeLayers:undefined)));
+  const content=texture && (homeImages.get(texture) ||
+    Nightfall.load(texture,texture==='office'?officeLayers:undefined,preload));
   return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScript(`scenes/${projectSceneFile(id)}.js`),
     texture==='office' && (shelf || window.NightStudio) && loadMidtown(),
     loadScript('roam.js'),world.model && loadScript(`scenes/${world.model}.js`)]).then(([images])=>images);

@@ -6,13 +6,20 @@
   --pond-book:clamp(130px,min(21vw,29dvh),286px);
   --pond-gold:#ffce84; --pond-dark:#27172e;
 }
+/* Nightfall's landscape and portrait crops scale the same 320 × 180 print.
+   The moving 16 × 16 cel and the sign live in the door control, not the ink. */
+body[data-screen=planet][data-graphics-error] #art {image-rendering:pixelated}
+.nv-place[data-place=planet]:not(.planet-spatial) {--pond-dot:calc(max(100vw / 320,100dvh / 180) / .91)}
+@media (aspect-ratio < 1) {
+  .nv-place[data-place=planet]:not(.planet-spatial) {--pond-dot:calc(100dvh / 180 / .97)}
+}
 /* Match the enamel and brass of the garden without changing the finder’s
    touch boxes, focus rings, or the controls in the other destinations. */
 body[data-screen=planet] #main .passage.finder {
   border-radius:0 0 4px 4px;
-  background:linear-gradient(90deg,#c47644 0 10%,#ffde8a 10% 36%,#e89b55 36% 78%,#fcca79 78%);
+  background:linear-gradient(90deg,#ca8a45 0 10%,#ffe586 10% 36%,#eea966 36% 78%,#ffe586 78%);
 }
-body[data-screen=planet] .passage.finder::before {border-radius:0 0 3px 3px;background:#211a39;box-shadow:inset 0 -4px #392549}
+body[data-screen=planet] .passage.finder::before {border-radius:0 0 3px 3px;background:#22183f;box-shadow:inset 0 -4px #462340}
 body[data-screen=planet] .finder .guide-clasp {background:#582737;border-radius:0 0 3px 0}
 body[data-screen=planet] .finder .bearing::before {background:#14233a;border-color:#ffca6a;box-shadow:inset 0 0 0 3px #383253}
 body[data-screen=planet] .finder .bearing::after {
@@ -20,7 +27,7 @@ body[data-screen=planet] .finder .bearing::after {
   clip-path:polygon(33% 0,67% 0,67% 26%,100% 26%,100% 74%,67% 74%,67% 100%,33% 100%,33% 74%,0 74%,0 26%,33% 26%);
 }
 body.with-keepsakes[data-screen=planet]:has(.finder) #shell > :is(#motion,#quiet,#mute-room) {
-  background:#211a39;border-radius:0;box-shadow:inset 0 -3px #392549,0 2px #fcca79;
+  background:#22183f;border-radius:0;box-shadow:inset 0 -3px #462340,0 2px #ffe586;
 }
 .nv-place[data-place=planet] canvas {display:block;image-rendering:pixelated}
 /* Do not paint the illustrated bank while the camera is still arriving. */
@@ -33,19 +40,19 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
 .planet-easel::before,.planet-islet::before {
   content:''; position:absolute; left:50%; bottom:0; z-index:-1; width:158%; aspect-ratio:136/45;
   background:url(planet-bank.svg) center bottom/contain no-repeat; transform:translate(-50%,56%);
-  pointer-events:none; filter:drop-shadow(0 7px 3px #150b2a55);
+  pointer-events:none;
 }
 .planet-easel::before {width:186%;transform:translate(-50%,52%) scaleX(-1)}
-.planet-islet::after,.planet-easel::after {content:'';z-index:-1;position:absolute;inset:-12%;background:radial-gradient(ellipse closest-side,#ffb45b54,transparent);pointer-events:none}
-.planet-stand {display:block;position:absolute;inset:0;transform:rotate(-4deg);background:url(planet-easel.svg) center/contain no-repeat;filter:drop-shadow(0 0 9px #ffbd5c99)}
-.planet-stand canvas {position:absolute;left:15%;top:14%;width:68%;height:auto}
+.planet-stand {display:block;position:absolute;inset:0;background:url(planet-easel.svg) center/contain no-repeat}
+.planet-stand canvas {position:absolute;left:27.5%;top:30%;width:40%;height:auto}
 .planet-easel:is(:hover,:focus-visible) .planet-stand {filter:drop-shadow(0 0 12px #ffcb77)}
 .planet-easel:focus-visible {outline:3px solid #ffdc85;outline-offset:5px;box-shadow:0 0 0 5px #19112e}
-.planet-fork {position:absolute;left:var(--pond-left);right:calc(100% - var(--pond-right));top:77%;height:clamp(16px,3.7vw,62px);transform:rotate(4deg);transform-origin:left center;pointer-events:none}
+.planet-fork {position:absolute;left:var(--pond-left);right:calc(100% - var(--pond-right));top:79%;height:clamp(16px,3.4vw,60px);transform:rotate(2deg);transform-origin:left center;pointer-events:none}
 .planet-fork::before,.planet-fork::after {
-  content:'';position:absolute;inset:0 31% 0 6%;opacity:.94;background:round center/24% 100% url("data:image/svg+xml,%3Csvg viewBox='0 0 80 40' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath fill='%23172138' d='M2 6l56-4 17 10v20l-53 6L2 27z'/%3E%3Cpath fill='%23344268' d='M2 8l73 4v14l-53 6L2 25z'/%3E%3Cpath fill='%2367769c' d='M2 6L58 1l17 11v6L22 24 2 17z'/%3E%3Cpath fill='%238a93b2' d='M3 15l20 6 51-5v2l-52 6zM18 9h5v2h-5zM51 13h8v1h-8z'/%3E%3C/svg%3E");
+  content:'';position:absolute;inset:0 31% 0 6%;
+  background:round left center/25% 100% url("data:image/svg+xml,%3Csvg viewBox='0 0 25 11' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%2322183f' d='M5 0h14v1h3v2h1v5h-2v2H4V9H2V7H1V3h2V1h2z'/%3E%3Cpath fill='%23304a70' d='M3 5h19v2h-2v2H5V8H3z'/%3E%3Cpath fill='%2367d2ad' d='M5 1h14v1h2v2h1v2h-3v1H5V6H3V5H2V3h2V2h1z'/%3E%3Cpath fill='%23d1f3ae' d='M5 1h11v1H5zM4 2h4v1H4z'/%3E%3C/svg%3E");
 }
-.planet-fork::after {left:71%;right:7%;background-size:49% 100%;transform:rotate(-6deg)}
+.planet-fork::after {left:71%;right:7%;background-size:50% 100%;transform:rotate(-3deg)}
 .planet-stone,.planet-islet .nv-perch > [data-chart] .planet-stone {
   position:absolute;display:block;width:clamp(44px,min(8vw,12dvh),120px);height:auto;
   top:99%;left:112%;pointer-events:auto;filter:drop-shadow(0 4px 1px #130e28b3);
@@ -59,17 +66,25 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
   border:1px solid #ffbf72;outline:2px solid #391526;box-shadow:0 3px #2b1429;
   padding:1px 7px;
 }
-.planet-sign::before,.planet-sign::after {content:'✦';font-size:.6em;vertical-align:middle;margin:0 3px}
+.planet-sign::before,.planet-sign::after {color:#ffb851;content:'✦';font-size:.6em;vertical-align:middle;margin:0 3px}
+.planet-cottage:not(.planet-live,.planet-offpath) {min-width:calc(16 * var(--pond-dot))}
+.planet-cottage:not(.planet-live,.planet-offpath) .planet-sign {
+  bottom:108%;min-width:calc(46 * var(--pond-dot));padding:0 4px;
+  font-size:max(11px,calc(5 * var(--pond-dot)));line-height:1.55;
+  color:#ffeab2;background:#462340;text-shadow:none;outline:none;
+  border:var(--pond-dot) solid #22183f;box-shadow:inset 0 var(--pond-dot) #a24b51;
+}
 /* The WebGL sign is painted on the timber itself. Leave picking its face
    to the cottage raycast so a turned view has no invisible hit over the sky. */
 .planet-live :is(.planet-sign,.planet-reel),.planet-live.planet-offpath::before {display:none}
 .planet-cottage canvas {width:100%;height:100%;background:#352347;border:2px solid #e8ae67;box-shadow:0 0 3px 2px #331b29,0 0 12px #ffbb5a}
+.planet-cottage:not(.planet-live,.planet-offpath) canvas {background:none;border:0;box-shadow:none}
 .planet-cottage.planet-live canvas {display:none}
 .planet-cottage:focus-visible,.planet-cottage:not(.planet-live):hover {outline:2px solid #ffe8a7;outline-offset:3px;box-shadow:0 0 20px #fdb75c}
 .planet-offpath::before {position:absolute;content:'';inset:-48% -27% -21%;z-index:-1;background:linear-gradient(#fbac69,#904340 40%,#542737 41%);clip-path:polygon(50% 0,100% 33%,92% 33%,92% 100%,8% 100%,8% 33%,0 33%)}
 @media(max-aspect-ratio:4/5) {
   .nv-place[data-place=planet] {--pond-easel:clamp(82px,25vw,166px);--pond-left:23%;--pond-right:75%;--pond-book:clamp(120px,34vw,192px)}
-  .nv-place[data-place=planet]:not(.planet-spatial)::before {content:'';position:absolute;top:25%;left:0;width:min(23vw,13dvh);aspect-ratio:48/102;background:url(planet-vine.svg) center/contain no-repeat;pointer-events:none}
+  .nv-place[data-place=planet]:not(.planet-spatial)::before {content:'';position:absolute;top:0;left:0;width:min(22vw,12dvh);aspect-ratio:1/2;background:url(planet-vine.svg) center/contain no-repeat;pointer-events:none}
   .planet-easel {bottom:27%} .planet-islet {bottom:17%}
   .planet-fork {top:74%;transform:rotate(20deg);height:4.7vw}
   .planet-stone {left:88%;top:106%}

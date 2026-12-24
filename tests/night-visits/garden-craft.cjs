@@ -51,7 +51,8 @@ async function sample(page,clip) {
     for(let i=0;i<data.length;i+=4){
       const r=data[i],g=data[i+1],b=data[i+2],peak=Math.max(r,g,b);
       if(r>175 && g>135 && b>100)paper++;
-      if(r>228 && g>135 && b<158)amber++;
+      // Count the cream paper between the lantern's amber ribs, too.
+      if((r>228 && g>135 && b<158) || (r===255 && g===251 && b===214))amber++;
       if(i/4%image.width && Math.max(Math.abs(r-data[i-4]),Math.abs(g-data[i-3]),Math.abs(b-data[i-2]))<5)neighbors++;
       if(peak)sum+=(peak-Math.min(r,g,b))/peak;
       const rgb=(r<<16)|(g<<8)|b;
@@ -62,13 +63,161 @@ async function sample(page,clip) {
       paper:paper/pixels,runs:neighbors/(pixels-image.height),amber:amber/pixels};
   });
 }
+// Sunlit Paint, with the two hand-lettered sign inks. Don't constrain
+// the shared observatory models or the visitor’s own drawings.
+const pondInks = [
+  0x22183f,0x303065,0x304a70,0x22536b,0x168282,0x2eac92,0x67d2ad,0x4ae6d6,
+  0xd1f3ae,0xffe586,0xfffbd6,0xca8a45,0xeea966,0x733746,0xa24b51,0x462340,
+  0x783685,0xb95392,0xe473ae,0xff98bc,0xffd4c5,0x595291,
+  0xffeab2,0xffb851
+];
+test('sunlight reaches the sky, flowering canopy and lotus beds',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  for(const [name,x,y,width,height,tones,min] of [
+    ['sun',515,0,300,163,[0xfffbd6],3500],
+    ['leaf light',50,25,400,230,[0xffe586,0xd1f3ae],600],
+    ['trailing blooms',52,135,405,235,[0xff98bc,0xe473ae,0xb95392],1400],
+    ['lotus petals',0,644,1366,124,[0xff98bc,0xe473ae,0xffd4c5],1200]
+  ]){
+    const shots=await crops(page,{x,y,width,height});
+    const area=await shots.evaluate(([{data}],tones)=>{
+      let n=0;
+      for(let i=0;i<data.length;i+=4)if(tones.includes(data[i]<<16|data[i+1]<<8|data[i+2]))n++;
+      return n;
+    },tones);
+    assert.ok(area>min,`${name}: only ${area} painted pixels`);
+  }
+});
+test('the pond uses the chicken’s ink weight on the wisteria and workshop',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  for(const clip of [{x:100,y:65,width:377,height:268},{x:592,y:184,width:240,height:225}]) {
+    const shots=await crops(page,clip);
+    const {coverage,lines,median}=await shots.evaluate(([{width,data}],palette)=>{
+      const colours=new Set(palette),spans=[];
+      let painted=0,run=0;
+      for(let i=0;i<data.length;i+=4){
+        const rgb=data[i]<<16|data[i+1]<<8|data[i+2];
+        if(colours.has(rgb))painted++;
+        if(rgb!==palette[0] || i/4%width===0){
+          if(run)spans.push(run);
+          run=0;
+        }
+        if(rgb===palette[0])run++;
+      }
+      spans.sort((a,b)=>a-b);
+      return {coverage:painted*4/data.length,lines:spans.length,median:spans[spans.length>>1]};
+    },pondInks);
+    // A logical pixel spans about four display pixels here. Allow perspective,
+    // diagonal line crossings and antialiasing at the outer mesh boundary.
+    assert.ok(coverage>.85,`only ${coverage} of the crop uses the pond palette`);
+    assert.ok(lines>300 && median>=2 && median<=6,`${lines} ink runs, median width ${median}`);
+  }
+});
+async function crossSections(t,cuts){
+  const page=await garden(t,1366,768);
+  return page.evaluate(async cuts=>{
+    const T=window.THREE, scene=new T.Scene();
+    const place=NightVisits.buildGarden(T,scene,{aspect:1366/768,keepsakes:true,images:await Nightfall.load('wisteria')});
+    scene.updateMatrixWorld();
+    // Probe the same slice from opposite sides in world metres. A flat
+    // painting gives the same intersection twice, even if it faces the lens.
+    function span(x,y,z,r,axis){
+      let width=2*r;
+      for(const sign of [-1,1]){
+        const origin=new T.Vector3(x,y,z),direction=new T.Vector3();
+        origin[axis]+=sign*r;direction[axis]=-sign;
+        const hit=new T.Raycaster(origin,direction,0,2*r).intersectObjects(scene.children,true).find(NVPerch.solid);
+        if(!hit)return 0;
+        width-=hit.distance;
+      }
+      return width;
+    }
+    const result=cuts.map(cut=>['x','z'].map(axis=>span(...cut,axis)));
+    place.dispose();return result;
+  },cuts);
+}
+test('the flanking wisteria trunks and silk lantern have round sections, not painted fronts',async t=>{
+  const sections=await crossSections(t,[[-4.82,1.54,9.32,1],[7.58,1.66,10.33,1],[-3.48,2.35,9.68,.45]]);
+  for(const [width,depth] of sections)assert.ok(Math.min(width,depth)>.28 && depth>width*.5,JSON.stringify(sections));
+});
+test('the first lotus blooms above the water in both directions, and the flowerbed has a back',async t=>{
+  const [lily,bed]=await crossSections(t,[[2.454,.214,14.367,.32],[-5.28,.27,10.28,.7]]);
+  assert.ok(Math.min(...lily)>.16,`bloom: ${lily}`);
+  assert.ok(bed[1]>.34,`hedge: ${bed}`);
+});
+test('a stepping stone has a continuous rim from just under the tread to the pond',async t=>{
+  const cuts=await crossSections(t,[.04,.125,.194].map(y=>[.55,y,14.33,.83]));
+  for(const [width,depth] of cuts)assert.ok(width>.85 && depth>.48,JSON.stringify(cuts));
+});
+test('the two mountain ranges have sloping ground below the ridgelines',async t=>{
+  const page=await garden(t,1366,768);
+  const slopes=await page.evaluate(async()=>{
+    const T=window.THREE,scene=new T.Scene(),images=await Nightfall.load('wisteria');
+    const place=NightVisits.buildGarden(T,scene,{aspect:1366/768,keepsakes:true,images});
+    scene.updateMatrixWorld();
+    const ranges=['mountains','hills'].map(name=>{
+      const range=scene.children.find(o=>o.material?.map?.image===images[name]);
+      const distance=y=>new T.Raycaster(new T.Vector3(0,y,19),new T.Vector3(0,0,-1))
+        .intersectObject(range,false)[0].distance;
+      return distance(5)-distance(.25);
+    });
+    place.dispose();return ranges;
+  });
+  assert.ok(slopes.every(d=>d>3),`run to the foothills: ${slopes}`);
+});
+test('the easel board has a back and the cottage sign and window boxes stand proud of the door',async t=>{
+  const page=await garden(t,1366,768);
+  const depths=await page.evaluate(async()=>{
+    const T=window.THREE,scene=new T.Scene();
+    const place=NightVisits.buildGarden(T,scene,{aspect:1366/768,keepsakes:true,images:await Nightfall.load('wisteria')});
+    scene.updateMatrixWorld();
+    const distance=(from,to)=>{
+      const aim=to.clone().sub(from);
+      const ray=new T.Raycaster(from,aim.clone().normalize(),0,aim.length());
+      return ray.intersectObjects(scene.children,true).find(NVPerch.solid)?.distance ?? aim.length();
+    };
+    const [a,b,c]=place.fork.easel;
+    const side=b.clone().sub(a),normal=side.clone().cross(c.clone().sub(a)).normalize().multiplyScalar(.3);
+    const centre=a.clone().lerp(c,.6).addScaledVector(side,.72);
+    const f=centre.clone().add(normal),r=centre.clone().sub(normal);
+    const board=f.distanceTo(r)-distance(f,r)-distance(r,f);
+    const right=new T.Vector3(Math.cos(.465),0,Math.sin(.465));
+    const toward=new T.Vector3(-right.z,0,right.x);
+    const relief=(x,y)=>{
+      const target=place.doorPoint.clone().addScaledVector(right,x);target.y=y;
+      return 1-distance(target.clone().add(toward),target.clone().sub(toward));
+    };
+    // Look along each end wall. The side sills should project farther out
+    // than the timber below them, even on the normally hidden west side.
+    const sides=[-1,1].map(k=>{
+      const end=(y)=>{
+        const target=place.doorPoint.clone().addScaledVector(toward,-1.56);target.y=y;
+        return distance(target.clone().addScaledVector(right,4*k),target);
+      };
+      return end(1.1)-end(1.49);
+    });
+    const result={board,sign:relief(0,3.64),sill:relief(-1.98,1.62),sides};
+    place.dispose();return result;
+  });
+  assert.ok(depths.board>.05 && depths.sign>.09 && depths.sill>.12,JSON.stringify(depths));
+  assert.ok(depths.sides.every(d=>d>.07),JSON.stringify(depths));
+});
 test('the ridges beside the cottage use distinct, saturated bands instead of a smooth gradient',async t=>{
   const page=await garden(t,1366,768);
-  // Between the wisteria and the eaves, below the moon. Allow blended edges
+  // Between the wisteria and the eaves, below the sun. Allow blended edges
   // on smaller WebGL buffers without pinning the art to particular hex codes.
-  const {saturation,top12,largest,runs}=await sample(page,{x:480,y:233,width:98,height:68});
+  const {saturation,top12,largest,runs}=await sample(page,{x:490,y:235,width:74,height:92});
   assert.ok(top12>.45 && largest<.65 && runs>.62,`expected clusters of several tones: ${top12}, ${largest}, ${runs}`);
   assert.ok(saturation>.43,`washed-out ridges: ${saturation}`);
+});
+test('the door still shows the chicken if the optional easel tools are unavailable',async t=>{
+  const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+  t.after(()=>page.close());
+  await page.route('**/visits/planet.js',route=>route.abort());
+  await page.goto(url);
+  await page.locator('body.immersive .passage').waitFor();
+  const {paper}=await sample(page,{x:690,y:343,width:34,height:32});
+  assert.ok(paper>.14,`expected the white chicken, got ${paper}`);
 });
 test('the left shore leaves all four thumbnail papers visible at the fork',async t=>{
   const page=await garden(t,1366,768);
@@ -88,9 +237,9 @@ test('at Water lilies the windows stay put while light plays over their reflecti
   await page.keyboard.press('w');
   await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
   await page.locator('#motion').click();
-  // Both the lit right window and the dark timber alongside it. The drawing
-  // itself can change, so allow a few pixels to change by a full shade.
-  const frames=await crops(page,{x:775,y:514,width:180,height:110},3);
+  // Keep the lit right window and adjacent timber inside the crop. Avoid
+  // the moving print below the door, just to the left of the window.
+  const frames=await crops(page,{x:874,y:580,width:180,height:110},3);
   const {warm,held,moving}=await frames.evaluate(shots=>{
     const images=shots.map(shot=>shot.data);
     let warm=0,held=0,moving=0;
@@ -177,8 +326,8 @@ test('the left roofline slopes up to the ridge without tall square steps',async 
 });
 test('the paper lantern under the left tree has a wide middle and narrow shoulders',async t=>{
   const page=await garden(t,1366,768);
-  const band=y=>sample(page,{x:269,y,width:63,height:8});
-  const middle=await band(288),shoulder=await band(268);
+  const band=y=>sample(page,{x:208,y,width:63,height:8});
+  const middle=await band(340),shoulder=await band(316);
   assert.ok(middle.amber>.54 && middle.amber>shoulder.amber+.13,
     `paper lantern: ${middle.amber} across the middle, ${shoulder.amber} at the top`);
 });
@@ -210,6 +359,122 @@ async function checkSunset(page) {
 test('the illustrated pond keeps the pink sunset beside the workshop',async t=>{
   await checkSunset(await garden(t,1366,768,true));
 });
+for (const failure of ['blocked inline images','an empty garden.js']) {
+  test(`the illustrated pond uses the same-site WebP with ${failure}`,async t=>{
+    const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    t.after(()=>page.close());
+    const restricted=failure==='blocked inline images';
+    if (restricted) {
+      await page.route(url,async route=>{
+        const response=await route.fetch();
+        await route.fulfill({response,headers:{...response.headers(),'content-security-policy':"img-src 'self'"}});
+      });
+    } else {
+      await page.route('**/assets/night/wisteria.js',route=>route.abort(),{times:1});
+      await page.route('**/assets/night/garden.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:''}));
+    }
+    let posters=0;
+    page.on('request',r=>{if (r.url().endsWith('/assets/garden.webp')) posters++;});
+    await page.goto(url);
+    const retry=page.locator('body[data-graphics-error] #retry-3d');
+    await retry.waitFor({timeout:7000});
+    await page.locator('#art[src$="assets/garden.webp"]').waitFor({timeout:5000});
+    await checkSunset(page);
+    await button(page,'Paint at the easel').click();
+    await button(page,'Clear frame').click();
+    await button(page,'Garden').click();
+    await retry.click();
+    if (restricted) {
+      await retry.waitFor({timeout:7000});
+      await checkSunset(page);
+    } else await page.locator('body.immersive .planet-cottage.planet-live').waitFor({timeout:7000});
+    assert.match(await page.locator('.planet-cottage').getAttribute('aria-description'),/Easel frame 1 of 4.*blank/);
+    assert.equal(posters,1,'keep the usable poster across edits and Retry');
+  });
+}
+// One changed base64 character, with the header intact. Edge still fires load.
+const emptyWorkshop=[55,'4','5'], faintWorkshop=[215,'N','H'];
+async function damageWorkshop(route,[offset,from,to]=emptyWorkshop) {
+  const response=await route.fetch(), script=await response.text();
+  const body=script.replace(/(workshop: 'data:image\/png;base64,)([^']+)/,(_,prefix,png)=>{
+    assert.equal(png[offset],from);
+    return prefix+png.slice(0,offset)+to+png.slice(offset+1);
+  });
+  assert.ok(body!==script,'damaged the workshop PNG');
+  await route.fulfill({response,body});
+}
+async function recoverWorkshop(t,...failures) {
+  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true});
+  t.after(()=>page.close());
+  let requests=0;
+  await page.route(u=>u.pathname.endsWith('/assets/night/wisteria.js'),route=>{
+    const failure=failures[requests++];
+    if (failure==='blank') return route.fulfill({status:200,contentType:'application/javascript',body:''});
+    return failure ? damageWorkshop(route,failure) : route.continue();
+  });
+  await page.goto(url);
+  for (let attempt=1;attempt<=failures.length;attempt++) {
+    await page.waitForSelector('body.immersive #world-view, #retry-3d:visible',{timeout:7000});
+    assert.equal(requests,attempt);
+    assert.equal(await page.locator('#mode-label').textContent(),'Illustrated view');
+    await checkSunset(page);
+    if (attempt===1) {
+      await button(page,'Paint at the easel').click();
+      await button(page,'Clear frame').click();
+      await button(page,'Garden').click();
+    }
+    assert.match(await page.locator('.planet-cottage').getAttribute('aria-description'),/Easel frame 1 of 4.*blank/);
+    await page.locator('#retry-3d').tap();
+  }
+  await page.locator('body.immersive .planet-cottage.planet-live').waitFor();
+  assert.equal(requests,failures.length+1);
+  assert.match(await page.locator('.planet-cottage').getAttribute('aria-description'),/Easel frame 1 of 4.*blank/);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await page.touchscreen.tap(210,342);
+  await button(page.frameLocator('iframe:visible'),'Add frame').waitFor({timeout:7000});
+}
+test('the pond illustration keeps an edit through a blank script and a damaged workshop PNG',
+  t=>recoverWorkshop(t,'blank',emptyWorkshop));
+test('the pond illustration keeps an edit through a blank script and a partial workshop PNG',
+  t=>recoverWorkshop(t,'blank',faintWorkshop));
+// Faint ink below the alpha cutoff, then 5 and 10 surviving pixels of 3,430.
+for (const damage of [faintWorkshop,[225,'T','X'],[247,'q','5']]) {
+  test(`a partial workshop PNG at offset ${damage[0]} keeps Retry 3D available until repaired`,
+    t=>recoverWorkshop(t,damage));
+}
+// Same silhouette, but Edge paints 100 pixels the wrong colour.
+test('a damaged workshop PNG with full coverage still needs a fresh download',
+  t=>recoverWorkshop(t,[2331,'s','A']));
+for(const failure of ['blank script','missing workshop','undecodable workshop','damaged workshop PNG']) {
+  test(`Retry 3D recovers from ${failure} without waiting for the easel tools`,async t=>{
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    t.after(()=>page.close());
+    let requests=0,release;
+    const tools=new Promise(resolve=>{release=resolve;});
+    await page.route('**/visits/planet.js',async route=>{await tools;await route.continue();});
+    await page.route(u=>u.pathname.endsWith('/assets/night/wisteria.js'),async route=>{
+      if (++requests>1) return route.continue();
+      if (failure==='blank script') return route.fulfill({status:200,contentType:'text/javascript',body:''});
+      if (failure==='damaged workshop PNG') return damageWorkshop(route);
+      const response=await route.fetch();
+      const damage=failure==='missing workshop' ? 'delete NightVisits.artwork.wisteria.workshop;' :
+        "NightVisits.artwork.wisteria.workshop='data:image/png;base64,iVBORw0KGgo=';";
+      await route.fulfill({response,body:await response.text()+'\n'+damage});
+    });
+    try {
+      await Promise.all([page.waitForRequest('**/visits/planet.js'),page.goto(url,{waitUntil:'domcontentloaded'})]);
+      await page.locator('body[data-graphics-error] #retry-3d').waitFor({timeout:7000});
+      await checkSunset(page);
+      assert.equal(requests,1,'wait for Retry 3D');
+      await page.locator('#retry-3d').click();
+      await page.waitForSelector('body.immersive #world-view, #retry-3d:visible');
+      assert.equal(requests,2,'one fresh download');
+      assert.equal(await page.locator('#mode-label').textContent(),'Live 3D');
+    } finally {release();}
+    await page.locator('body.immersive .planet-cottage.planet-live').waitFor();
+    assert.equal(requests,2,'late tools reuse the repaired drawings');
+  });
+}
 test('the illustrated pond still loads when the separate garden.webp is unavailable',async t=>{
   const page=await garden(t,1366,768,true,{blocked:'**/assets/garden.webp'});
   await checkSunset(page);
@@ -220,6 +485,17 @@ async function tapPrint(page,x,y) {
   const plate=await page.locator('#plate').boundingBox();
   await page.touchscreen.tap(plate.x+x*plate.width/1024,plate.y+y*plate.height/576);
 }
+test('illustrated cottage: the sky pixel beside the finial stays outside the editor',async t=>{
+  const page=await garden(t,390,844,true);
+  await page.locator('#art[src]').evaluate(image=>image.decode());
+  await page.touchscreen.tap(206,179); // Column 190, row 39 of the drawing.
+  assert.equal(await page.getByRole('dialog',{name:'Doodle-Do in the cottage'}).isVisible(),false);
+  for(const [x,y] of [[211,179],[206,184]]) {
+    await page.touchscreen.tap(x,y);
+    await button(page.frameLocator('iframe:visible'),'Add frame').waitFor({timeout:7000});
+    await button(page,'Back to garden').tap();
+  }
+});
 for(const [width,height] of [[1366,768],[360,780]]) {
   test(`illustrated cottage: only the painted slopes catch taps beside the ridge (${width})`,async t=>{
     const page=await garden(t,width,height,true);
@@ -305,6 +581,120 @@ test('at the workshop the print belongs to the door, not a caption in front of i
   assert.deepEqual(await away.evaluate(el=>[getComputedStyle(el).pointerEvents,getComputedStyle(el).opacity]),['none','0']);
   await door.tap();
   await button(p.frameLocator('iframe:visible'),'Add frame').waitFor();
+});
+// Project the physical landmarks through the live lens, independently of
+// the hit padding on the stones and the inset lettering on the sign.
+async function gardenLandmarks(page){
+  return page.evaluate(()=>{
+    const visit=NVVisits.active,frame=visit.frame;
+    let camera,fork;
+    visit.frame=(lens,place)=>{camera=lens;fork=place.fork;frame.call(visit,lens,place);};
+    try{viewer.projectTools();}finally{visit.frame=frame;}
+    const project=point=>{
+      const {x,y}=point.project(camera);
+      return {x:(x+1)*innerWidth/2,y:(1-y)*innerHeight/2};
+    };
+    const mark=corners=>project(corners[0].clone().lerp(corners[3],.5));
+    const edge=(x,y)=>project(new THREE.Vector3(x,y,.55)
+      .applyAxisAngle(new THREE.Vector3(0,1,0),-.465).add(new THREE.Vector3(3,0,0)));
+    // The stepped ends extend two more columns than the top rail.
+    const left=edge(-2.205,3.93).x,top=Math.min(edge(-2.025,4.11).y,edge(2.025,4.11).y);
+    return {left,top,brush:mark(fork.brush),stars:mark(fork.stars)};
+  });
+}
+function clearOfLabel({left,top},label){
+  assert.ok(left>label.x+label.width || top>label.y+label.height,
+    `wooden edge under the label: ${JSON.stringify({left,top,label})}`);
+}
+for(const [width,height,steps=3,wheel=0] of [
+  [1366,768],[912,684],[844,390],[667,375],[568,320],
+  [400,320,2],[400,320,2,55],[320,320,2],[320,900,2],
+  [375,211],[320,200],[320,180],[320,240,2],[320,200,2,55],
+  [390,844],[360,800],[344,882],[320,844],[320,568],[320,900],
+]) {
+  test(`the workshop sign clears the navigation and its destination label (${width}×${height}, ${steps} steps + ${wheel}px)`,async t=>{
+    const p=await garden(t,width,height);
+    for(let n=0;n<steps;n++)await p.keyboard.press('w');
+    if(wheel)await p.mouse.wheel(0,wheel);
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    await button(p,steps===3?'Previous viewpoint':'Next viewpoint').focus();
+    const label=await p.locator('.passage-stop:visible').boundingBox();
+    assert.ok(label,'keyboard focus shows the destination');
+    clearOfLabel(await gardenLandmarks(p),label);
+    const shots=await crops(p,{x:0,y:0,width,height:Math.round(height*.6)});
+    const sign=await shots.evaluate(([{data,width,height}])=>{
+      // Read the sign’s two preserved accent inks. Only Doodle-Do has
+      // nine separate runs of ink (including the hyphen) in one band.
+      const ink=new Set(),gold=new Set();
+      let start=0;
+      for(let y=0;y<height;y++) {
+        let blank=true;
+        for(let x=0;x<width;x++) {
+          const i=4*(y*width+x);
+          if(data[i]!==255)continue;
+          if(data[i+1]===184 && data[i+2]===81)gold.add(x);
+          if(data[i+1]===234 && data[i+2]===178){ink.add(x);blank=false;}
+        }
+        if(!blank)continue;
+        // Ignore stray fireflies outside the two gold stars.
+        const west=Math.max(...[...gold].filter(x=>x<width/2));
+        const east=Math.min(...[...gold].filter(x=>x>width/2));
+        const word=[...ink].filter(x=>x>west && x<east);
+        if(word.filter(x=>!ink.has(x-1)).length===9){
+          // Clipping a D or o can still leave nine runs. The 33-column
+          // word has a three-column gold star in each eight-column margin.
+          const left=Math.min(...word),right=Math.max(...word),unit=(right-left+1)/33;
+          const star=(edge,side)=>[...gold].filter(x=>{
+            const gap=side*(x-edge);
+            return gap>0 && gap<=6*unit;
+          }).length>=2*unit;
+          return {top:start,margin:Math.min(left,width-1-right),unit,stars:star(left,-1)&&star(right,1)};
+        }
+        ink.clear();gold.clear();start=y+1;
+      }
+    });
+    assert.ok(sign,'all nine characters are visible with the label shown');
+    assert.ok(sign.top>label.y+label.height,`lettering starts at ${sign.top}px, label ends at ${label.y+label.height}px`);
+    assert.ok(sign.stars && sign.margin>=8*sign.unit-1,`both stars and ends of the plaque fit: ${JSON.stringify(sign)}`);
+  });
+}
+for(const height of [180,184,200,210]){
+  test(`arrival keeps the workshop sign clear and both brush and constellation tappable (320×${height})`,async t=>{
+    const p=await garden(t,320,height);
+    await button(p,'Next viewpoint').focus();
+    const label=await p.locator('.passage-stop:visible').boundingBox();
+    const arrival=await gardenLandmarks(p),{brush,stars}=arrival;
+    clearOfLabel(arrival,label);
+    for(const [stone,point] of Object.entries({stars,brush})){
+      assert.equal(await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.dataset.stone,point),stone,
+        `${stone} at ${JSON.stringify(point)}`);
+    }
+    // A quick pair of steps changes the destination label before the
+    // animated camera leaves the pond. Check its full width there too.
+    await p.keyboard.press('w');
+    await p.keyboard.press('w');
+    clearOfLabel(arrival,await p.locator('.passage-stop:visible').boundingBox());
+    await p.keyboard.press('r');
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    await p.touchscreen.tap(brush.x,brush.y);
+    await button(p,'Garden').tap();
+    await p.touchscreen.tap(stars.x,stars.y);
+    await p.locator('#pins [data-to=planet]').waitFor();
+  });
+}
+test('the oak side opens the desk without selecting a hidden miniature',async t=>{
+  const p=await garden(t,1366,768);
+  for(const key of 'waaa')await p.keyboard.press(key);
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  // The tray covers the third paper at this angle. Check the rendered tap site.
+  const wood=await sample(p,{x:133,y:668,width:9,height:9});
+  assert.equal(wood.paper,0);
+  await p.touchscreen.tap(137,672);
+  assert.equal(await button(p,'Frame 1').getAttribute('aria-pressed'),'true');
+  await button(p,'Frame 2').tap();
+  await button(p,'Garden').tap();
+  await p.touchscreen.tap(137,672);
+  assert.equal(await button(p,'Frame 2').getAttribute('aria-pressed'),'true');
 });
 test('the last miniature on the oak crossbar opens frame four',async t=>{
   const p=await garden(t,1280,800);
