@@ -286,6 +286,46 @@ test('the lotus and pad inks break on a shared pixel grid',async t=>{
     assert.ok(total>45 && Math.max(...cuts)>.8*total,`${name}: ${cuts} paint transitions`);
   }
 });
+test('plant detail does not flash on and off during small forward scrolls',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  // Freeze the animation clock, not the lens. A moving edge normally crosses
+  // a pixel once. Count big changes that reverse on the very next wheel step.
+  for(const [steps,name,limit,clip] of [
+    [0,'near lotus',.006,{x:300,y:664,width:101,height:73}],
+    [0,'lily pad',.012,{x:270,y:728,width:137,height:39}],
+    [1,'island leaves',.002,{x:222,y:398,width:247,height:96}]
+  ]){
+    await page.keyboard.press('r');
+    if(steps)await page.keyboard.press('w');
+    const samples=[];
+    for(let i=0;i<12;i++){
+      await page.evaluate(async advance=>{
+        if(advance)document.getElementById('world-view').dispatchEvent(
+          new WheelEvent('wheel',{deltaY:1,bubbles:true,cancelable:true}));
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      },i>0);
+      samples.push(await crops(page,clip));
+    }
+    const {flashes,moved}=await page.evaluate(shots=>{
+      const frames=shots.map(([image])=>image.data);
+      let flashes=0,moved=0;
+      for(let i=0;i<frames[0].length;i+=4){
+        for(let j=1;j<frames.length-1;j++){
+          for(let c=i;c<i+3;c++){
+            const a=frames[j][c]-frames[j-1][c],b=frames[j+1][c]-frames[j][c];
+            if(a*b<0 && Math.min(Math.abs(a),Math.abs(b))>50){flashes++;break;}
+          }
+        }
+        if(Math.abs(frames[0][i+1]-frames.at(-1)[i+1])>25)moved++;
+      }
+      const area=frames[0].length/4;
+      return {flashes:flashes/(area*(frames.length-2)),moved:moved/area};
+    },samples);
+    for(const sample of samples)await sample.dispose();
+    assert.ok(moved>.08,`${name}: no visible travel (${moved})`);
+    assert.ok(flashes<limit,`${name}: ${flashes} flashes per pixel per step`);
+  }
+});
 test('reflections have broad connected areas rather than rows of bright dashes',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
   for(const [x,y] of [[713,465],[868,562],[347,510]]){

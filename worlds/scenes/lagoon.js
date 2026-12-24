@@ -1346,47 +1346,91 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     // Print just the planted silhouettes at the drawing's pixel pitch.
     // Project their real 3D surfaces into a small colour + depth buffer so
     // petals can pass behind stones without pixelating the editor or props.
-    const plants=[],plantLayer=1,printLayer=2;
-    // Layer 0 is the normal world, 1 the source geometry, 2 the print.
+    const plants=[],plantLayer=1,resolveLayer=2,printLayer=3;
+    // Layer 0 is the normal world. Keep source, reduction and print separate.
     // The reflected lens sees the geometry but never the print.
     const bufferSize=new T.Vector2(),lastView=new T.Matrix4(),lastLens=new T.Matrix4();
-    let plantPlate,printMesh;
+    const cellSize=new T.Vector2();
+    let samples,plantPlate;
     function plant(mesh){
       mesh.material=silk;
       plants.push(mesh);
     }
+    // Render a small footprint for each ink cell. A single sample could
+    // switch an entire cell between a leaf, a blossom and sky on each tick.
     function prepareSheet(renderer){
-      plantPlate=new T.WebGLRenderTarget(1,1,{
-        colorSpace:renderer.capabilities.isWebGL2?T.SRGBColorSpace:T.NoColorSpace,
-        depthTexture:new T.DepthTexture(1,1),minFilter:T.NearestFilter,magFilter:T.NearestFilter
+      const colorSpace=renderer.capabilities.isWebGL2?T.SRGBColorSpace:T.NoColorSpace;
+      const target=()=>new T.WebGLRenderTarget(1,1,{
+        colorSpace,depthTexture:new T.DepthTexture(1,1),minFilter:T.NearestFilter,magFilter:T.NearestFilter
       });
-      const material=new T.ShaderMaterial({
-        uniforms:{pigment:{value:plantPlate.texture},depthMap:{value:plantPlate.depthTexture},unit:{value:new T.Vector2()}},
-        extensions:{fragDepth:true},
-        vertexShader:`varying vec2 at;
-          void main(){at=uv;gl_Position=vec4(position.xy*2.,0.,1.);}`,
-        fragmentShader:`varying vec2 at;
-          uniform sampler2D pigment,depthMap;
-          uniform vec2 unit;
-          void main(){
-            float z=texture2D(depthMap,at).r;
-            vec3 ink;
-            if(z==1.){
-              // A single dark pixel just outside a leaf, at that leaf's
-              // depth. Do not cover the veins or thin flower stems.
-              vec2 dx=vec2(unit.x,0.),dy=vec2(0.,unit.y);
-              z=min(min(texture2D(depthMap,at+dx).r,texture2D(depthMap,at-dx).r),
-                    min(texture2D(depthMap,at+dy).r,texture2D(depthMap,at-dy).r));
-              if(z==1.)discard;
-              ink=vec3(.016,.009,.05);
-            }else ink=texture2D(pigment,at).rgb;
-            gl_FragDepthEXT=z;
-            gl_FragColor=vec4(ink,1.);
-            #include <colorspace_fragment>
-          }`
-      });
-      printMesh=add(new T.Mesh(flat,material));
-      printMesh.layers.set(printLayer);printMesh.frustumCulled=false;printMesh.raycast=()=>{};
+      samples=target();plantPlate=target();
+      function pass(layer,input,fragmentShader,uniforms={}){
+        const material=new T.ShaderMaterial({
+          uniforms:{...uniforms,pigment:{value:input.texture},depthMap:{value:input.depthTexture},unit:{value:cellSize}},
+          extensions:{fragDepth:true},transparent:layer===printLayer,
+          vertexShader:`varying vec2 at;
+            void main(){at=uv;gl_Position=vec4(position.xy*2.,0.,1.);}`,
+          fragmentShader:`varying vec2 at;
+            uniform sampler2D pigment,depthMap;
+            uniform vec2 unit;
+            ${fragmentShader}`
+        });
+        const mesh=add(new T.Mesh(flat,material));
+        mesh.layers.set(layer);mesh.frustumCulled=false;mesh.raycast=()=>{};
+      }
+      pass(resolveLayer,samples,`
+        uniform vec3 greens[3];
+        // Keep an original ink on similar shades. Blend across high contrast
+        // edges instead of swapping abruptly between two unrelated colours.
+        vec3 colour(vec3 mean,vec3 tone){
+          vec3 mid=sqrt(mean);
+          float error=length(sqrt(tone)-mid);
+          for(int k=0;k<3;k++){
+            float d=length(sqrt(greens[k])-mid);
+            if(d<error){error=d;tone=greens[k];}
+          }
+          return mix(tone,mean,smoothstep(.12,.2,error));
+        }
+        void main(){
+          float z=1.,hits=0.;
+          vec3 sum=vec3(0.),centre=vec3(0.);
+          for(int y=0;y<4;y++)for(int x=0;x<4;x++){
+            vec2 uv=at+(vec2(float(x),float(y))-1.5)*unit*.25;
+            float depth=texture2D(depthMap,uv).r;
+            if(depth<1.){
+              vec3 ink=texture2D(pigment,uv).rgb;
+              if(x==2 && y==2)centre=ink;
+              sum+=ink;
+              z=min(z,depth);
+              hits+=1.;
+            }
+          }
+          // Clear cells must have zero alpha, not the scene background.
+          // Only plant samples contribute to colour and occlusion depth.
+          gl_FragDepthEXT=z;
+          gl_FragColor=hits>0. ? vec4(colour(sum/hits,centre),hits/16.) : vec4(0.);
+          #include <colorspace_fragment>
+        }`,{greens:{value:inks.slice(5,8).map(tone=>new T.Color(tone))}});
+      pass(printLayer,plantPlate,`
+        void main(){
+          vec4 cell=texture2D(pigment,at);
+          float z=texture2D(depthMap,at).r;
+          float coverage=cell.a;
+          if(coverage<1.){
+            // A thin stem contributes proportionally to its outline instead
+            // of switching four full-sized dark pixels on and off at once.
+            vec2 dx=vec2(unit.x,0.),dy=vec2(0.,unit.y);
+            float rim=max(max(texture2D(pigment,at+dx).a,texture2D(pigment,at-dx).a),
+                          max(texture2D(pigment,at+dy).a,texture2D(pigment,at-dy).a));
+            coverage=max(coverage,rim);
+            if(coverage==0.)discard;
+            if(z==1.)z=min(min(texture2D(depthMap,at+dx).r,texture2D(depthMap,at-dx).r),
+                           min(texture2D(depthMap,at+dy).r,texture2D(depthMap,at-dy).r));
+          }
+          gl_FragDepthEXT=z;
+          gl_FragColor=vec4(mix(vec3(.016,.009,.05),cell.rgb,smoothstep(.14,.82,cell.a)),coverage);
+          #include <colorspace_fragment>
+        }`);
       lens.layers.enable(plantLayer);
     }
     function draw(renderer,stage,camera){
@@ -1395,7 +1439,10 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       }
       if(!plantPlate)prepareSheet(renderer);
       renderer.getDrawingBufferSize(bufferSize);
-      const pitch=max(2,Math.round(min(bufferSize.x,bufferSize.y)/265));
+      // Bound the sample target on extra-wide canvases and older GPUs.
+      const extent=min(3072,renderer.capabilities.maxTextureSize);
+      const pitch=max(2,Math.round(min(bufferSize.x,bufferSize.y)/265),
+        Math.ceil(max(bufferSize.x,bufferSize.y)*4/extent));
       const w=max(1,Math.round(bufferSize.x/pitch)),h=max(1,Math.round(bufferSize.y/pitch));
       const original=renderer.getRenderTarget(),mask=camera.layers.mask;
       camera.updateMatrixWorld();
@@ -1403,9 +1450,12 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       try{
         // These stems only need another print when the lens or size changes.
         if(w!==plantPlate.width || h!==plantPlate.height || !lastView.equals(camera.matrixWorld) || !lastLens.equals(camera.projectionMatrix)){
-          plantPlate.setSize(w,h);printMesh.material.uniforms.unit.value.set(1/w,1/h);
-          camera.layers.set(plantLayer);renderer.setRenderTarget(plantPlate);
+          samples.setSize(4*w,4*h);
+          plantPlate.setSize(w,h);cellSize.set(1/w,1/h);
           printing=true;
+          camera.layers.set(plantLayer);renderer.setRenderTarget(samples);
+          renderer.render(stage,camera);
+          camera.layers.set(resolveLayer);renderer.setRenderTarget(plantPlate);
           renderer.render(stage,camera);
           printing=false;
           lastView.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
@@ -1548,7 +1598,8 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
             blade(u,v+.8,.62,5.5+2*sin(i),9,3.8,pine,inks[6]);
             blade(u,v+.8,-.48,4+2*cos(i),9,3.3,sea,mint);
           }
-          if(i%3!==0 && (shape!=='woodland' || i%2))floret(u,v+4,height+3.8,i+seed);
+          // Leave enough solid petal colour in the smaller filtered blossoms.
+          if(i%3!==0 && (shape!=='woodland' || i%2))floret(u,v+4,height+3.8,i+seed,1.28);
         }
       }));
     }
@@ -2021,7 +2072,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       mirrorKey=pondDoor ? `${drawn}:${motion ? pondDoor.published : pondDoor.version}` : lastTint;
     }
     return {...view,update,draw,keepsakes,fork,
-      dispose(){plantPlate?.dispose();view.dispose();},
+      dispose(){samples?.dispose();plantPlate?.dispose();view.dispose();},
       pick(ray){
         if(walker?.visible && ray.intersectObject(walker,false).length)return true;
         const hit=ray.intersectObjects(scene.children,true).find(NVPerch.solid);
