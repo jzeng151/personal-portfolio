@@ -233,6 +233,32 @@ test('the left shore leaves all four thumbnail papers visible at the fork',async
     assert.ok(paper>.48,`thumbnail at ${x} obscured: ${paper}`);
   }
 });
+test('sunlit tips and pink-to-peach blossom clusters carry through both banks',async t=>{
+  const page=await garden(t,1280,800,false,{quality:'high'});
+  await page.locator('#world-view').dispatchEvent('wheel',{deltaY:370});
+  await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
+  await page.mouse.move(825,630);await page.mouse.down();
+  await page.mouse.move(460,630,{steps:12});
+  // Match the wisteria's lit edges and two petal inks. Count solid patches,
+  // not isolated highlights or anti-aliased transitions into the sky.
+  for(const clip of [{x:485,y:448,width:154,height:74},{x:778,y:540,width:221,height:75}]){
+    const shots=await crops(page,clip);
+    const blocks=await shots.evaluate(([{width,height,data}])=>{
+      const rgb=i=>data[i]<<16|data[i+1]<<8|data[i+2],row=4*width;
+      const patches=new Map([[0xd1f3ae,0],[0xff98bc,0],[0xffd4c5,0]]);
+      for(let y=0;y<height-1;y++)for(let x=0;x<width-1;x++){
+        const i=y*row+4*x,c=rgb(i);
+        if(patches.has(c) && rgb(i+4)===c && rgb(i+row)===c && rgb(i+row+4)===c){
+          patches.set(c,patches.get(c)+1);
+        }
+      }
+      return [...patches.values()];
+    });
+    await shots.dispose();
+    assert.ok(Math.min(...blocks)>16,`bank at ${clip.x}: ${blocks} blocks of lime, pink and peach`);
+  }
+  await page.mouse.up();
+});
 test('the workshop and island have separate high and low flowers among the leaves',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
   await page.keyboard.press('w');
@@ -578,6 +604,27 @@ test('the left roofline slopes up to the ridge without tall square steps',async 
     return {rise:edge[0]-edge.at(-1),ledges:edge.filter((y,i)=>edge[i-1]-y>=8).length};
   });
   assert.ok(rise>60 && ledges<3,`roof rises ${rise}px with ${ledges} tall steps`);
+});
+test('the hanging paper lantern has wood divisions across its lit face',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  // Look inside the paper, not at the dark outline or its wooden caps.
+  const shot=await crops(page,{x:210,y:322,width:57,height:47});
+  const rows=await shot.evaluate(([{data,width,height}])=>{
+    const frame=new Set([0x733746,0xa24b51,0x462340,0xca8a45]);
+    let divided=0;
+    for(let y=0;y<height;y++){
+      let light=0,bar=false;
+      for(let x=0;x<width;x++){
+        const i=(y*width+x)*4,rgb=data[i]<<16|data[i+1]<<8|data[i+2];
+        if(rgb===0xffe586 || rgb===0xfffbd6)light++;
+        if(light>=5 && frame.has(rgb)){bar=true;light=0;}
+        if(bar && light>=5){divided++;break;}
+      }
+    }
+    return divided;
+  });
+  await shot.dispose();
+  assert.ok(rows>=18,`only ${rows} rows of paper light on both sides of a rib`);
 });
 test('the paper lantern under the left tree has a wide middle and narrow shoulders',async t=>{
   const page=await garden(t,1366,768);

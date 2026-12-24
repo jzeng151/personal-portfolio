@@ -1642,76 +1642,103 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     footing('grass',local(houseFrame,0,.29,-2.25),9.9,7.2);
     for(const side of [-1,1])hedge(houseFrame,side*3.07,.29,.64,3.06,side*.32,232);
 
-    // A bed is a line of rooted fans. Alternate tall, pointed back leaves
-    // with shorter sprays that turn down over the lip of the bank.
+    // Paint both faces of a curved spray on the same grid. Close only
+    // exposed edges so the silhouette stays stepped from the side.
     function hedge(base,x,y,z,width,yaw=0,cells=96){
       const bed=local(base,x,y,z,width/100,yaw);
       const small=width<1;
       const shape=small?'edging':width>10?'woodland':x>0?'east bed':'west bed';
       plant(solid(shape,bed,(loft,face)=>{
-        const seed=shape==='woodland'?7:x>0?11:17;
+        const seed=shape==='woodland'?7:shape==='east bed'?11:17;
         const top=small ? .47 : shape==='woodland' ? .85 : 1;
-        // A low, continuous mass of dark leaves underneath the new growth.
+        const spray=[
+          '    76   a9   ',
+          '  99776 aa7  7',
+          ' 7766567776577',
+          ' 5556777546675',
+          '4576665444764 ',
+          ' 477544677554 ',
+          ' 4455476644455',
+          '  45665445554 ',
+          '  3445533444  ',
+          '    343334    '
+        ];
+        const shoots=[
+          '  97          ',
+          '  677  997  97',
+          '   56777656776',
+          ' 775455556655 ',
+          ' 567636677544 ',
+          '  45465434566 ',
+          '  3555446545  ',
+          '    3345344   '
+        ];
+        const cluster=[
+          '    hh   h  ',
+          '  hppph hpp ',
+          '  ppylllpyp ',
+          ' lplpgsrllr ',
+          ' p rrplr hpp',
+          'hhpprl  pghp',
+          'lpgyplh lpp ',
+          ' lppslpp rr ',
+          '  rlrgypl   ',
+          '    rllr    '
+        ];
+        const bud=[
+          '   hh   ',
+          ' hhppp  ',
+          ' hpllhh ',
+          ' lpgypp ',
+          'rplppll ',
+          ' rrlsr  ',
+          '    r   '
+        ];
+        const green={3:navy,4:pine,5:sea,6:inks[6],7:mint,9:inks[9],a:gold};
+        const shade={3:black,4:navy,5:pine,6:sea,7:inks[6],9:mint,a:inks[9]};
+        const blush={h:inks[21],p:pink,l:lilac,r:rose,s:inks[17],g:peach,y:gold};
+        const light={h:cream,p:gold,l:inks[21],r:lilac,s:rose,g:peach,y:cream};
+        function crown(rows,paint,u,h,v,size,turn,depth){
+          const w=rows[0].length,n=rows.length,dx=cos(turn),dz=sin(turn);
+          const underside=rows===spray || rows===shoots?pine:rose;
+          const point=(i,j,side)=>{
+            const along=(i-w/2)*size;
+            const dome=max(0,1-(2*i/w-1)**2-(2*j/n-1)**2);
+            const across=(side*(.22+depth*dome)+j*.24)*size;
+            return [u+along*dx+across*dz,(h-j*size)*top,v-along*dz+across*dx];
+          };
+          for(let j=0;j<n;j++)for(let i=0;i<w;i++){
+            const ink=paint[rows[j][i]];
+            if(!ink)continue;
+            const a=point(i,j,1),b=point(i+1,j,1),c=point(i+1,j+1,1),d=point(i,j+1,1);
+            const e=point(i,j,-1),f=point(i+1,j,-1),g=point(i+1,j+1,-1),k=point(i,j+1,-1);
+            face(a,d,c,b,ink);face(e,f,g,k,ink);
+            if(!paint[rows[j-1]?.[i]])face(a,b,f,e,ink);
+            if(!paint[rows[j+1]?.[i]])face(d,k,g,c,underside);
+            if(!paint[rows[j][i-1]])face(a,e,k,d,ink);
+            if(!paint[rows[j][i+1]])face(b,c,g,f,ink);
+          }
+        }
+        // A continuous root in shadow, with interleaved light and dark
+        // sprays climbing behind it and spilling over the water's edge.
         loft([[-3,41,0,1,10],[1,45,0,1,13],[5*top,41,0,1,10],[9*top,32,0,0,6]],12,
           (j,i)=>j<2?navy:i%3?sea:pine);
-        function blade(x,z,a,h,s,r,shade,light){
-          const dx=sin(a),dz=cos(a);
-          const point=(u,y,t)=>[x+s*u*dx+r*t*dz,y*top,z+s*u*dz-r*t*dx];
-          const root=point(0,0,0),tip=point(1,h,0);
-          const fold=point(.41,.67*h+1.1,0),rib=point(.77,.94*h+.4,0);
-          for(const sign of [-1,1]){
-            const shoulder=point(.39,.52*h,sign),edge=point(.78,.88*h,.64*sign);
-            const ink=sign>0?light:shade;
-            face(root,shoulder,fold,null,shade);
-            face(shoulder,edge,rib,fold,ink);
-            face(edge,tip,rib,null,sign>0 && light===mint?inks[9]:ink);
+        // Keep the shorter sprays on the easel and keepsake ledges below the controls.
+        const count=small?4:7;
+        for(let i=0;i<count;i++){
+          const u=(i-(count-1)*.5)*(small?21:11.6),t=seed+2.7*i;
+          const h=19+5*cos(t)-abs(u)*.10+(small?6:0),lean=.54*sin(t);
+          crown(spray,i%3===0?shade:green,u,h,-5,small?2.4:1.74,lean,4.2);
+          crown(shoots,i%3===1?shade:green,u+3*sin(t),h*.65,6,small?2:1.38,-lean,2.8);
+          const front=i%3!==1,height=front ? h*.58+2+3*sin(t) : h+5,v=front?12:1;
+          const scale=small?1.7:.96+.18*sin(3.7*i+seed);
+          loft([[0,1,u,v-5],[height*top,1,u+2,v]],4,pine);
+          const petals=(i+seed)%4===0?light:blush;
+          crown(i%3===0?bud:cluster,petals,u+2,height+4,v,scale,lean*.5,1.8);
+          if(!small && (i===2 || i===4)){
+            loft([[(height-4)*top,.65,u+1,v-1],[(height+4)*top,.6,u-4,v+1]],4,pine);
+            crown(bud,petals===light?blush:light,u-4,height+7,v+1,.77,-lean,1.6);
           }
-        }
-        function floret(u,v,h,i,size=1){
-          const stem=h*top,lean=1.9*sin(17*i);
-          loft([[1,.86*size,u,v],[stem,.7*size,u+lean,v]],4,pine);
-          const x=u+lean,bright=i%3===0?cream:i%3===1?pink:inks[21];
-          const shade=i%3===0?gold:i%3===1?rose:lilac;
-          for(let k=0;k<5;k++){
-            const a=k*tau/5+i,dx=sin(a),dy=cos(a);
-            const petal=(r,t)=>[x+size*(r*dx+t*dy),stem+size*(r*dy-t*dx)*.85,
-              v-size*(.43*r*dy+.33*t*dx)];
-            face(petal(0,0),petal(1.7,-1.4),petal(3.4,-.65),petal(3.4,.64),dy>0?bright:shade);
-            face(petal(3.4,.64),petal(1.8,1.36),petal(0,0),null,bright);
-          }
-          loft([[stem-1.1*size,.8*size,x,v+.68*size],[stem+.86*size,1.12*size,x,v+.9*size]],5,gold);
-        }
-        if(small){
-          // The narrow ledges beside the easel and keepsakes need fewer,
-          // larger leaves. Keep the inner ends below the frame selector.
-          for(const u of [-34,-12,10,32]){
-            const h=29+6*cos(u*.16);
-            for(let i=0;i<6;i++){
-              blade(u,1,i*tau/6+u,h+6*sin(i+u),12,6.4,i%2?pine:sea,i%3?inks[6]:mint);
-            }
-          }
-          floret(-21,9,30,1,1.95);floret(19,8,37,3,2.1);
-          return;
-        }
-        for(let i=0;i<15;i++){
-          const front=i>=8,u=front?(i-11)*12:(i-3.5)*11;
-          const v=(front?9:-5)+2.7*cos(i*5+seed);
-          const height=(front?9:19)+4*cos(1.8*i+seed)-abs(u)*.083;
-          for(let j=0;j<8;j++){
-            const a=j*tau/8+i*13+seed;
-            const h=height*(.78+.28*sin(9*i+5*j+seed))+(j%3===0?4:0);
-            const lit=(j+3*i+seed)%5;
-            blade(u,v,a,h,7+4*sin(5*j+i),3.36+1.07*cos(a*3),
-              lit===0?pine:sea,lit===0?sea:lit<4?inks[6]:mint);
-          }
-          if(front){
-            // Two-tone leaves spill over the dark base instead of ending
-            // all the foliage on the same flat line.
-            blade(u,v+.8,.62,5.5+2*sin(i),9,3.8,pine,inks[6]);
-            blade(u,v+.8,-.48,4+2*cos(i),9,3.3,sea,mint);
-          }
-          // Leave enough solid petal colour in the smaller filtered blossoms.
-          if(i%3!==0 && (shape!=='woodland' || i%2))floret(u,v+4,height+3.8,i+seed,1.37);
         }
       }),small?56:cells);
     }
@@ -1744,13 +1771,40 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     wisteria('tree');wisteria('grove');
     const distant=drawing('pigment').clone();
     distant.color.setHex(0x91a4ca);
-    function lantern(loft,x,y,z,r){
-      const rings=[[-1.92,.09],[-1.57,.12],[-1.46,.39],[-1.26,.47],[-1.16,.46],
-        [-.93,.74],[-.65,.92],[-.35,1],[-.18,1],[.25,1],[.42,1],[.72,.9],
-        [1,.66],[1.09,.55],[1.24,.55],[1.29,.16]];
-      const stripe=[black,rose,gold,oak,black,peach,gold,cream,gold,cream,gold,cream,gold,black,oak,black];
-      loft(rings.map(([v,w])=>[y+v*r,w*r,x,z]),12,(j,i)=>
-        stripe[j]===cream && i>1 && i<10?gold:stripe[j],r*.12);
+    function lantern(loft,x,y,z,r,hanging=false){
+      // Wrap four panes of the workshop's round window around the shade.
+      // Read each line from the crown down, starting at a wooden rib.
+      const ring=(h,w)=>[y+h*r/10,w*r/10,x,z];
+      const paper=[
+        'bttttttt','bppgggpp','bggllggp','bgllllgg','bgllglgg',
+        'bllllllg','bllllllg','blllgllg','bggllllg','pggggggg',
+        'bllllllg','bllllllg','bllllllg','bllllglg','bgllllgg',
+        'pggllggp','bgggggpp','bggppppp','bppppppt','bttttttt'
+      ];
+      const paint={b:bark,t:oak,p:peach,g:gold,l:cream};
+      const widths=[5,6,7,9,9,10,10,10,10,10];
+      const ribs=[],last=paper.length-1;
+      for(let row=0;row<paper.length;row++){
+        const w=widths[min(row,last-row)];
+        ribs.push(ring(row-9.9,w),ring(row-9.1,w));
+      }
+      loft(ribs,32,(j,i)=>paint[paper[last-Math.floor(j/2)][i%8]],r*.12);
+      // Lacquered caps, a brass clasp and a silk knot below the pendant.
+      for(const sign of [-1,1]){
+        const cap=[[9.8,5],[10,6],[11,6],[11.2,5],[12,5],[12.2,3],[13,3]];
+        if(sign<0)cap.reverse();
+        loft(cap.map(([h,w])=>ring(sign*h,w)),12,(j,i)=>{
+          const band=sign>0?j:cap.length-j;
+          if(band===2)return i%3===0?peach:oak;
+          if(band===4)return i%3===0?sea:pine;
+          return plum;
+        },r*.085);
+      }
+      if(hanging){
+        loft([ring(-15,1),ring(-14,2),ring(-13,1)],8,gold,r*.06);
+        loft([ring(-20,1.8),ring(-18,1.8),ring(-17.8,1.2),ring(-15,1.2)],8,
+          (j,i)=>j===1?rose:i%3?lilac:pink,r*.067);
+      }
     }
     const spanY=2*Math.tan(stops[0].fov*PI/360), spanX=spanY*aspect;
     for(const side of [-1,1]){
@@ -1762,8 +1816,8 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       tree.scale(new T.Vector3(-side*(.915-.06*phone),1+.27*phone,1));
       solid('tree',tree);
       solid('silk pendant',tree,loft=>{
-        lantern(loft,39,67,15,7.3);
-        loft([[74,.68,39,15],[91,.68,39,15]],6,black);
+        lantern(loft,39,67,15,7.3,true);
+        loft([[76,.68,39,15],[91,.68,39,15]],6,black);
       });
       footing('grass',local(tree,0,0,0),113,76);
       hedge(tree,-22,0,24,69,0,192);hedge(tree,47,0,22,60,.25,192);
@@ -1771,7 +1825,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       footing('grass',local(bank,0,.11,0),4.18,2.88);
       hedge(bank,-side*.51,.11,.51,3.44,0,272);
       solid('garden light',local(bank,-side*(side<0?1.55:1.07),0,.22),loft=>{
-        loft([[0,.11],[.14,.13],[.16,.056],[1.37,.056],[1.44,.19]],8,(j,k)=>k===0?peach:bark,.025);
+        loft([[0,.11],[.14,.13],[.16,.056],[1.37,.056],[1.46,.19]],8,(j,k)=>k===0?peach:bark,.025);
         lantern(loft,0,1.67,0,.171);
       });
       for(const [x,z,size,yaw] of [[10,2,.04,1.38],[14,12,.035,.87],[10.65,25,.023,.53],[22,24,.039,.83]]){
