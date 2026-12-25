@@ -532,26 +532,36 @@
       // sized to the visible paper even when a demo loads during the turn.
       const paperHeight = wide ? box.height : Math.min(box.height, view.height);
       const sx = pageWidth / width, sy = paperHeight / height;
-      board.style.transformOrigin = 'left top';
+      // Put the title face on the same hinge as the paper while the book scales.
+      binding.append(board);
+      board.style.left = wide ? '50%' : '0';
+      board.style.top = `${(paperHeight - height) / 2}px`;
+      board.style.transformOrigin = 'left center';
       binding.style.transformOrigin = wide ? 'center top' : 'left top';
       const spread = binding.querySelector('.nv-spread:not([hidden])');
       const duration = 1080;
+      const hinge = angle => `perspective(6000px) rotateY(${angle}deg)`;
+      const closed = `translate(${-x}px,${-y}px) scale(${1/sx},${1/sy})`;
+      const flat = 'translate(0px,0px) scale(1,1)';
+      const edge = `inset(-100% -100% calc(100% - ${paperHeight}px) -100%)`;
+      // Don't unroll a long phone spread below the cover before it opens.
+      const layout = wide ? [{transform:closed}, {transform:flat}] : [
+        {transform:closed, clipPath:edge},
+        {transform:flat, clipPath:edge, offset:.5},
+        {transform:flat, clipPath:'inset(-100% -100% -10% -100%)'}
+      ];
       const animations = [
-        play(binding, [
-          {transform:`translate(${-x}px,${-y}px) scale(${1/sx},${1/sy})`,
-            clipPath:`inset(-100% -100% calc(100% - ${paperHeight}px) -100%)`},
-          {transform:'translate(0px,0px) scale(1,1)', clipPath:'inset(-100% -100% -10% -100%)'}
-        ], duration),
-        play(board, [
-          {transform:'translate(0px,0px) scale(1,1) perspective(2400px) rotateY(0deg)'},
-          {transform:`translate(${x}px,${y}px) scale(${sx},${sy}) perspective(2400px) rotateY(-180deg)`}
-        ], duration)
+        play(binding, layout, duration),
+        play(board, [0, -180].map(angle => ({
+          transform:`${hinge(angle)} scale(${sx},${sy})`
+        })), duration)
       ];
       if (wide) {
-        animations.push(play(spread.querySelector('.nv-leaf'), [
-          {transform: 'perspective(2400px) rotateY(180deg)'},
-          {transform: 'perspective(2400px) rotateY(0deg)'}
-        ], duration));
+        // The rear board stays under the right page while the front lining
+        // and first leaf swing together, including on the way back to the shelf.
+        const opening = [180, 0].map(angle => ({transform:hinge(angle)}));
+        animations.push(play(spread.querySelector('.nv-cover-half'), opening, duration));
+        animations.push(play(spread.querySelector('.nv-leaf'), opening, duration));
         animations.push(play(spread.querySelector('.nv-corner'),
           [{opacity:0}, {opacity:0,offset:.8}, {opacity:1}], duration));
       }
@@ -608,6 +618,7 @@
     }
     function read(id, fromShelf = false) {
       const book = volumes[id];
+      const boards = '<span class="nv-cover-half" aria-hidden="true"></span>'.repeat(2);
       root.dataset.volume = id;
       show(`<div class="nv-rail">
           <button type="button" class="nv-shelf" aria-label="Back to shelf"><span aria-hidden="true">←</span><b>Back to</b> shelf</button>
@@ -626,6 +637,7 @@
               <div class="nv-evidence"></div>
             </div>
             <button type="button" class="nv-corner nv-next" aria-label="Next spread">${turnArrow}</button>
+            ${boards}
           </div>
           <div class="nv-spread" hidden>
             <div class="nv-leaf"><div class="nv-folio">${emblem(id)} ${book.title}</div>
@@ -634,6 +646,7 @@
             </div>
             <div class="nv-leaf nv-example"></div>
             <button type="button" class="nv-corner nv-previous" aria-label="Previous spread">${turnArrow}</button>
+            ${boards}
           </div>
         </article>`, 'h2');
       printResources(root, id);

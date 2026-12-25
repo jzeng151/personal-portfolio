@@ -164,6 +164,25 @@ test('a selected spine lifts, opens, folds shut and returns to its own slot', as
   assert.ok(seam, 'the spine and cover must meet throughout the rotation');
   await book.locator('.nv-binding[inert]').waitFor();
   assert.ok(await board.evaluate(el => el.isConnected), 'keep the same board through the hinge');
+  const covers = book.locator('.nv-spread:not([hidden]) .nv-cover-half');
+  const checkHinge = async () => {
+    assert.equal(await covers.count(), 2);
+    const pose = await covers.evaluateAll(([left, right]) => {
+      const leaf = left.parentElement.querySelector('.nv-leaf');
+      const animations = [left, leaf].map(el => el.getAnimations()[0]);
+      return {
+        rotation: animations.map(a => a.effect.getKeyframes().map(f => f.transform)),
+        direction: animations.map(a => a.effect.getTiming().direction),
+        fixed: !right.getAnimations().length,
+        cloth: getComputedStyle(right).backgroundColor
+      };
+    });
+    assert.deepEqual(pose.rotation[0], pose.rotation[1]);
+    assert.equal(pose.direction[0], pose.direction[1]);
+    assert.ok(pose.fixed);
+    assert.notEqual(pose.cloth, 'rgba(0, 0, 0, 0)');
+  };
+  await checkHinge();
   await button('Next spread').click();
   await book.locator('.nv-turning').waitFor();
   assert.equal(await book.locator('.nv-spread:not([hidden])').count(), 2);
@@ -173,6 +192,7 @@ test('a selected spine lifts, opens, folds shut and returns to its own slot', as
   assert.equal(await book.locator('.nv-leaf.nv-swing').count(), 2);
   await button('Back to shelf').click();
   await book.locator('.nv-board').waitFor({state:'attached'});
+  await checkHinge();
   await book.locator('.nv-case[inert]').waitFor();
   await book.locator('.nv-case:not([inert])').waitFor();
   assert.ok(await spine.evaluate(el => el === document.activeElement));
