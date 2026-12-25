@@ -11,6 +11,11 @@
 <link rel="stylesheet" href="keepsakes/books.css">
 <link rel="stylesheet" href="visits/perch.css">
 <link rel="stylesheet" href="visits/places.css">
+<script>
+// Deferred scripts finish before DOMContentLoaded. Only show the fallback if they didn't mount the room.
+document.documentElement.classList.add('starting-room');
+document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.remove('starting-room'));
+</script>
 <script src="keepsakes/landing.js" defer></script>
 <script src="keepsakes/sound.js" defer></script>
 <script src="visits/perch.js" defer></script>
@@ -36,7 +41,9 @@
 <label>Attic light <select id="mood"><option value="dusk">Dusk</option><option value="moon">Moonlight</option></select></label>
 <label id="shadow-option"><input id="window-shadow" type="checkbox" checked> Window shadow</label></div></details>
 </div>
-<main id="entry-note" aria-labelledby="entry-title"><div>
+<main id="entry-note" aria-labelledby="entry-title">
+<span id="entry-loading" role="status">Opening in 3D…</span>
+<div>
   <p>Jason Zeng · Night Visits</p><h1 id="entry-title">Welcome to the observatory</h1>
   <p>The interactive telescope uses JavaScript. You can also read my résumé as a PDF.</p>
   <a href="../assets/resume.pdf">Read Jason’s résumé</a>
