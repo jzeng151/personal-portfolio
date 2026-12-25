@@ -250,7 +250,8 @@ for(const [width,height,x,y] of [[360,740,56,592],[1440,900,1250,322]]){
     assert.equal(first.surface,'Project spine');
     assert.ok(['planet','popengine','soilsense','renshuu','betwixt'].includes(first.volume));
     await p.touchscreen.tap(x,y);
-    await p.locator(`#nv-library[open] .nv-books[data-volume=${first.volume}] .nv-binding`).waitFor();
+    await p.locator('#nv-library[open] .nv-cover').first().waitFor();
+    assert.equal(await p.locator('#nv-library .nv-cover').count(),5);
     await p.keyboard.press('Escape');
     await p.locator('#nv-library').waitFor({state:'hidden'});
     await p.getByRole('button',{name:'Project books',exact:true}).press('Enter');

@@ -407,7 +407,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     for (const h of ray.intersectObjects(scene.children,true)) {
       if (context.kind==='study' && window.NVLoft) {
         const detail=h.object.material?.userData;
-        if (detail?.volume) {NVLoft.books(detail.volume);return;}
+        if (detail?.volume) {NVLoft.books();return;}
         if (detail?.lightSwitch) {NVLoft.switchLamp();return;}
       }
       let o=h.object;
