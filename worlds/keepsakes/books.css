@@ -162,8 +162,9 @@
 .nv-books .nv-report {display:grid; gap:20px}
 .nv-books .nv-path {display:grid; gap:7px}
 .nv-books .nv-path button {justify-content:flex-start; gap:16px; padding-inline:22px}
-.nv-books .nv-path button::before {content:''; width:15px; height:20px; border:1px solid;
-  background:repeating-linear-gradient(transparent 0 4px,currentColor 4px 5px) center / 70% 70% no-repeat}
+/* Print the lines as a decorative glyph; rasterizing gradients here stalls the first turn. */
+.nv-books .nv-path button::before {content:'≡' / ''; width:15px; height:20px; border:1px solid;
+  font:16px/16px Arial,sans-serif; text-align:center}
 .nv-books .nv-path button[aria-pressed=true]::before {transform:rotate(-10deg); box-shadow:-4px 2px #fff7}
 .nv-books .nv-excluded p {text-decoration:line-through #92350b 2px}
 .nv-books .nv-receipt {background:#fffaf0; border-block:2px dashed #b28956; font-size:16px}
