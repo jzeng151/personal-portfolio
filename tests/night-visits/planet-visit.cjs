@@ -57,6 +57,43 @@ test('the easel holds one frame still while the monitor plays; clear and undo af
   assert.equal(await art(sheet), edited);
 });
 
+test('keyboard Clear frame and final Undo leave visible focus on a usable control', async t => {
+  const page = await garden(t);
+  const sheet = page.getByLabel('Drawing sheet',{exact:true});
+  const clear = button(page,'Clear frame'), undo = button(page,'Undo');
+  const focused = target => target.evaluate(el => el.matches(':focus-visible'));
+  await button(page,'Paint at the easel').press('Enter');
+  const original = await art(sheet);
+  await clear.press('Enter');
+  assert.ok(await clear.isDisabled());
+  assert.ok(await focused(undo),'Clear should offer Undo');
+  await page.keyboard.press('Space');
+  assert.ok(await undo.isDisabled());
+  assert.ok(await focused(sheet),'last Undo should return to the drawing sheet');
+  assert.equal(await art(sheet),original);
+
+  await page.keyboard.press('Space');
+  assert.notEqual(await art(sheet),original);
+  assert.ok(await focused(sheet));
+  const mint = button(page,'Mint');
+  await mint.press('Control+z');
+  assert.equal(await art(sheet),original);
+  assert.ok(await focused(mint),'the Undo shortcut should leave the palette focused');
+});
+
+test('keyboard Undo stays put until the final splice is undone', async t => {
+  const page = await garden(t);
+  const undo = button(page,'Undo');
+  await button(page,'Paint at the easel').press('Enter');
+  await button(page,'Add frame').press('Enter');
+  await button(page,'Duplicate frame').press('Enter');
+  await undo.press('Enter');
+  assert.ok(await undo.evaluate(el => el.matches(':focus-visible')));
+  await page.keyboard.press('Enter');
+  assert.ok(await undo.isDisabled());
+  assert.ok(await page.getByLabel('Drawing sheet',{exact:true}).evaluate(el => el.matches(':focus-visible')));
+});
+
 const cottage = page => button(page, 'Enter the cottage: Doodle-Do editor');
 const app = page => page.frameLocator('iframe[title="Doodle-Do editor"]:visible');
 const frames = page => app(page).getByRole('group',{name:'Frames',exact:true}).getByRole('button');

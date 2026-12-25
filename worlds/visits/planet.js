@@ -179,8 +179,12 @@
       paint(drawing.canvas,frames[selected]);
       drawing.selected=selected;
       drawing.version++;
+      // Disabling the focused button sends keyboard focus out of the dialog.
+      const active = document.activeElement;
+      const keyboard = (active===clear || active===undo) && active.matches(':focus-visible');
       clear.disabled = !frames[selected].some(Boolean);
       undo.disabled = !history.length;
+      if (keyboard && active.disabled) (undo.disabled ? sheet : undo).focus();
     }
     function select(index) {
       selected = index;
