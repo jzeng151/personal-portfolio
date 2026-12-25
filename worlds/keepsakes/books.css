@@ -89,7 +89,7 @@
 .nv-books .nv-portal img[src$="-tall.webp"] {object-position:50% 56%}
 .nv-books .nv-portal b {display:flex; gap:.5em; align-items:center; justify-content:center; padding-top:4px}
 .nv-books .nv-portal b::before,.nv-books .nv-portal b::after {content:''; border-bottom:1px solid var(--line); flex:1}
-.nv-books .nv-portal:is(:hover,:focus-visible) img {filter:brightness(1.2) saturate(1.14)}
+.nv-books .nv-portal:is(:hover,:focus-visible) b {text-decoration:underline; text-underline-offset:3px}
 .nv-books .nv-links {display:flex; flex-wrap:wrap; gap:0 20px; border-top:1px solid var(--line);
   font:700 16px/1.35 var(--sans); color:var(--cloth); justify-content:space-evenly}
 .nv-books .nv-links :is(a,button),.nv-books .nv-viewer :is(a,button) {display:inline-flex; align-items:center;
@@ -231,7 +231,6 @@
 @media (prefers-reduced-motion:no-preference) {
   body:not(.still) .nv-books .nv-cover {transition:translate .23s,filter .23s}
   body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:0 -6px}
-  body:not(.still) .nv-books .nv-portal img {transition:filter .25s}
   @container (max-width:740px) {
     body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:1cqi 0}
   }
