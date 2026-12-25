@@ -69,8 +69,18 @@
             ${canvas('Animation preview')}
             <button class="planet-switch">Play preview</button>
           </div>
-          <div class="planet-cels" role="group" aria-label="Choose a frame">
-            ${[1,2,3,4].map(n => `<button aria-label="Frame ${n}">${canvas()}<span>${n}</span><i></i></button>`).join('')}
+          <div class="planet-timeline">
+            <div class="planet-strip">
+              <button class="planet-prev" aria-label="Previous frame" title="Previous frame">‹</button>
+              <div class="planet-cels" role="group" aria-label="Choose a frame"></div>
+              <button class="planet-next" aria-label="Next frame" title="Next frame">›</button>
+            </div>
+            <div class="planet-splice">
+              <button class="planet-remove" aria-label="Remove frame" title="Remove this frame">Remove</button>
+              <span class="planet-count" aria-live="polite" aria-atomic="true"></span>
+              <button class="planet-duplicate" aria-label="Duplicate frame" title="Insert a copy after this frame">Duplicate</button>
+              <button class="planet-add" aria-label="Add frame" title="Insert a blank frame after this one">Add</button>
+            </div>
           </div>
           <div class="planet-tray">
             <span class="planet-jar" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -110,20 +120,20 @@
     stars.onclick = () => ctx.perch.querySelector('[data-chart]').click();
     const desk = $('.planet-desk'), sheet = $('.planet-board canvas'), cursor = $('.planet-board i');
     const monitor = $('.planet-monitor canvas'), player = $('.planet-switch');
-    const slots = [...host.querySelectorAll('.planet-cels button')];
+    const cels=$('.planet-cels'), count=$('.planet-count');
+    const addFrame=$('.planet-add'), removeFrame=$('.planet-remove');
+    const prevFrame=$('.planet-prev'), nextFrame=$('.planet-next');
+    const slots=[], drawings=[], easelFrames=[];
     const undo = $('.planet-undo'), clear = $('.planet-clear'), status = $('.planet-desk [role=status]');
-    const drawings = slots.map(b=>b.querySelector('canvas'));
     const drawing = {canvas:easel.querySelector('canvas'), drawings, version:0};
     const door = {canvas:cottage.querySelector('canvas'), version:0};
     const copyButton = $('.planet-copy');
     let selected, preview, display, phase, timer, doorTimer;
-    const frames = slots.map((_,i) => Uint8Array.from(walk.map(row => row[i]).join(''), key => '.rkwyg'.indexOf(key)));
+    let frames = walk[0].map((_,i) => Uint8Array.from(walk.map(row => row[i]).join(''), key => '.rkwyg'.indexOf(key)));
     const pristine = serialize();
     if (data.easel) {
       const saved = JSON.parse(data.easel);
-      saved.frames.forEach((frame,i) => {
-        frames[i] = Uint8Array.from(atob(frame.layers[0].pixels), c=>c.charCodeAt(0));
-      });
+      frames = saved.frames.map(frame=>Uint8Array.from(atob(frame.layers[0].pixels), c=>c.charCodeAt(0)));
     }
     let playing = ctx.motion(), ink = 1, x = 0, y = 0, stroke;
     const history = [];
@@ -136,6 +146,32 @@
         pen.fillStyle = colors[value-1];
         pen.fillRect(i%16, i>>4, 1, 1);
       });
+    }
+    // Keep the thumbnail canvases as the reel's actual source. Reuse them
+    // across splices so the monitor, the oak strip and the stage stay aligned.
+    function syncStrip(){
+      while(slots.length>frames.length){
+        slots.pop().remove(); drawings.pop(); easelFrames.pop();
+      }
+      while(slots.length<frames.length){
+        const i=slots.length, button=document.createElement('button');
+        button.setAttribute('aria-label',`Frame ${i+1}`);
+        button.innerHTML=`${canvas()}<span>${i+1}</span><i></i>`;
+        button.onclick=()=>{finish();select(i);};
+        const thumbnail=button.querySelector('canvas');
+        slots.push(button);drawings.push(thumbnail);
+        easelFrames.push({canvas:thumbnail,ms:1000/fps});
+        cels.append(button);
+      }
+      drawings.forEach((el,i)=>paint(el,frames[i]));
+      removeFrame.disabled=player.disabled=frames.length===1;
+    }
+    function revealCel(){
+      if(!desk.open)return;
+      const {left,right}=slots[selected].getBoundingClientRect();
+      const box=cels.getBoundingClientRect();
+      if(left<box.left+6)cels.scrollLeft+=left-box.left-6;
+      else if(right>box.right-6)cels.scrollLeft+=right-box.right+6;
     }
     function refreshSheet() {
       paint(sheet, frames[selected]);
@@ -150,7 +186,11 @@
       selected = index;
       slots.forEach((el,i) => el.setAttribute('aria-pressed',String(i === index)));
       refreshSheet();
-      if (!playing) showPreview(index);
+      count.textContent=`${index+1} / ${frames.length}`;
+      prevFrame.setAttribute('aria-disabled',String(index===0));
+      nextFrame.setAttribute('aria-disabled',String(index===frames.length-1));
+      revealCel();
+      if (!playing || frames.length===1) showPreview(index);
     }
     function choose(index) {
       ink = index;
@@ -166,9 +206,9 @@
       clearTimeout(timer);
       clearTimeout(doorTimer);
       if (signal.aborted || document.hidden) return;
-      player.textContent = playing ? 'Pause preview' : 'Play preview';
-      if (desk.open && playing) {
-        timer = setTimeout(() => { showPreview((preview+1)%4); clock(); }, 1000/fps);
+      player.textContent = frames.length===1 ? 'Still frame' : playing ? 'Pause preview' : 'Play preview';
+      if (desk.open && playing && frames.length>1) {
+        timer = setTimeout(() => { showPreview((preview+1)%frames.length); clock(); }, 1000/fps);
       } else if (ctx.motion() && display?.length > 1 && !host.querySelector('dialog[open]') && !window.NVLoft?.reading) {
         doorTimer = setTimeout(() => { showDoor((phase+1)%display.length); clock(); }, display[phase].ms);
       }
@@ -184,7 +224,6 @@
       door.frame=image;
       door.version++;
     }
-    const easelFrames = drawings.map(canvas => ({canvas,ms:1000/fps}));
     function displayEasel() {
       display = easelFrames;
       showDoor(selected);
@@ -233,30 +272,62 @@
       data.selected = selected;
       data.onDoor = 'easel';
       keep();
-      if (!playing) showPreview(selected);
+      if (!playing || frames.length===1) showPreview(selected);
       displayEasel();
+    }
+    function remember(step){
+      history.push(step);
+      if(history.length>80)history.shift();
     }
     function commit(before) {
       if (before.every((v,i) => v === frames[selected][i])) return;
-      history.push({index:selected, before});
-      if (history.length > 80) history.shift();
+      remember({index:selected, before});
       refreshSheet();
       record();
     }
     clear.onclick = () => {
+      finish();
       const before = frames[selected];
       frames[selected] = new Uint8Array(256);
       commit(before);
     };
+    // Save the inverse splice and the old selection, not a copy of the film.
+    function resizeFilm(index){
+      syncStrip();select(index);showPreview(index);record();clock();
+    }
+    function insertFrame(duplicate){
+      finish();
+      const index=selected+1;
+      remember({index,selection:selected});
+      frames.splice(index,0,duplicate ? frames[selected].slice() : new Uint8Array(256));
+      resizeFilm(index);
+    }
+    addFrame.onclick=()=>insertFrame(false);
+    $('.planet-duplicate').onclick=()=>insertFrame(true);
+    removeFrame.onclick=()=>{
+      finish();
+      if(frames.length===1)return;
+      const [removed]=frames.splice(selected,1);
+      remember({index:selected,selection:selected,removed});
+      resizeFilm(Math.min(selected,frames.length-1));
+      if(removeFrame.disabled)addFrame.focus({preventScroll:true});
+    };
     undo.onclick = () => {
+      finish();
       const last = history.pop();
       if (!last) return;
-      frames[last.index] = last.before;
-      select(last.index);
-      record();
+      if(last.before){
+        frames[last.index]=last.before;
+        select(last.index);record();
+      }else{
+        if(last.removed)frames.splice(last.index,0,last.removed);
+        else frames.splice(last.index,1);
+        resizeFilm(last.selection);
+      }
     };
+    prevFrame.onclick=()=>{finish();if(selected>0)select(selected-1);};
+    nextFrame.onclick=()=>{finish();if(selected<frames.length-1)select(selected+1);};
     player.onclick = () => { playing = !playing; clock(); };
-    slots.forEach((el,i) => el.onclick = () => { finish(); select(i); });
     sheet.tabIndex = 0;
     sheet.setAttribute('role','application');
     sheet.setAttribute('aria-describedby','planet-directions');
@@ -272,7 +343,7 @@
       }
       x=u; y=v;
       refreshSheet();
-      if (!playing) showPreview(selected);
+      if (!playing || frames.length===1) showPreview(selected);
     }
     function finish() {
       if (!stroke) return;
@@ -323,7 +394,7 @@
         const index=bank.pickCel(lens,2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height);
         if(index>=0) select(index);
       }
-      desk.showModal(); approach(desk,easel); sheet.focus({preventScroll:true}); clock();
+      desk.showModal(); revealCel(); approach(desk,easel); sheet.focus({preventScroll:true}); clock();
     };
     $('.planet-garden').onclick = () => desk.close();
     copyButton.onclick = () => {finish(); desk.close(); primary();};
@@ -518,7 +589,8 @@
     const observe = new MutationObserver(illustrate);
     observe.observe(plate,{attributes:true,attributeFilter:['style']});
     observe.observe(document.body,{attributes:true,attributeFilter:['data-graphics-error']});
-    const resize = new ResizeObserver(illustrate); resize.observe(host);
+    const resize = new ResizeObserver(()=>{illustrate();revealCel();});
+    resize.observe(host);resize.observe(cels);
     illustrate();
     // Clip to the part of each object still in frame. The keyboard shortcuts
     // survive a walk past the fork; they never claim a tap over open water.
@@ -574,8 +646,8 @@
         well.onclick = () => choose(i);
         $('.planet-wells').append(well);
       }
-      slots.forEach((el,i) => paint(el.querySelector('canvas'),frames[i]));
-      choose(ink); select(data.selected||0); showPreview(selected);
+      syncStrip();
+      choose(ink); select(clamp(data.selected||0,0,frames.length-1)); showPreview(selected);
       displayEasel(); clock();
       if ((data.onDoor === 'editor' || data.changed) && data.editor) loadEditor(true);
     }
@@ -587,7 +659,7 @@
           const n=editorPrint.frames.length;
           return `Cottage project · ${n} ${n===1?'frame':'frames'}.`;
         }
-        return data.easel ? 'Wisteria easel · Four-frame loop.' : '';
+        return data.easel ? `Wisteria easel · ${frames.length} ${frames.length===1?'frame':'frames'}.` : '';
       },
       state:()=>({pondDoor:door,pondSheet:drawing}),
       motion(enabled) {

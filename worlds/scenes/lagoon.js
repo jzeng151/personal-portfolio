@@ -2085,11 +2085,14 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     });
     const strip=inset(mount,0,.337,.191,1.158,.285,320,80);
     const picker=new T.Raycaster();
+    let stripStart=0,stripCount=0;
     fork.pickCel=(camera,x,y)=>{
       picker.setFromCamera({x,y},camera);
       // The desk still opens on the wood, but only exposed papers select a frame.
       const hit=picker.intersectObjects(scene.children,true).find(NVPerch.solid);
-      return hit?.object===strip ? min(3,Math.floor(hit.uv.x*4)) : -1;
+      if(hit?.object!==strip)return -1;
+      const index=Math.floor(hit.uv.x*4-(4-stripCount)/2);
+      return index>=0 && index<stripCount ? stripStart+index : -1;
     };
     fork.easel=[[-.89,0],[.89,0],[-.89,2.51],[.89,2.51]].map(([x,y])=>new T.Vector3(x,y,.24).applyMatrix4(mount));
     const paper=add(new T.Mesh(flat,new T.MeshBasicMaterial({transparent:true})));
@@ -2137,11 +2140,16 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       const map=strip.material.map,pen=map.image.getContext('2d');
       pen.imageSmoothingEnabled=false;
       pen.fillStyle='#22183f';pen.fillRect(0,0,320,80);
-      sheet.drawings.forEach((image,i)=>{
-        pen.fillStyle=i===sheet.selected?'#ffe586':'#733746';pen.fillRect(i*80+2,2,76,76);
-        pen.fillStyle='#fffbd6';pen.fillRect(i*80+8,8,64,64);
-        pen.drawImage(image,i*80+8,8,64,64);
-      });
+      // The physical ledge fits four papers, not necessarily the full film.
+      // Remember exactly which ones are visible for the next ray pick.
+      stripCount=min(4,sheet.drawings.length);
+      stripStart=max(0,min(sheet.selected-1,sheet.drawings.length-stripCount));
+      for(let i=0;i<stripCount;i++){
+        const x=(4-stripCount)*40+i*80,index=stripStart+i;
+        pen.fillStyle=index===sheet.selected?'#ffe586':'#733746';pen.fillRect(x+2,2,76,76);
+        pen.fillStyle='#fffbd6';pen.fillRect(x+8,8,64,64);
+        pen.drawImage(sheet.drawings[index],x+8,8,64,64);
+      }
       map.needsUpdate=true;
     }
     function advance(door){

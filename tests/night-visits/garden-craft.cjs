@@ -8,8 +8,8 @@ before(async () => {
 });
 after(() => browser?.close());
 const button = (page,name) => page.getByRole('button',{name,exact:true});
-async function garden(t,width,height,flat=false,{blocked,quality}={}) {
-  const page = await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:true});
+async function garden(t,width,height,flat=false,{blocked,quality,clock,mobile=false}={}) {
+  const page = await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:true,isMobile:mobile});
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
@@ -19,7 +19,9 @@ async function garden(t,width,height,flat=false,{blocked,quality}={}) {
       return type.startsWith('webgl') ? null : get.call(this,type,...args);
     };
   });
+  if (clock) await page.clock.install({time:new Date('2026-12-22T21:00:00Z')});
   if (blocked) await page.route(blocked,route=>route.abort());
+  if (mobile) await page.goto(new URL('.',url).href); // Give a browser Back gesture somewhere to go.
   await page.goto(quality ? `${url}&quality=${quality}` : url);
   await page.locator(flat?'body[data-graphics-error] .planet-cottage':'body.immersive .planet-cottage.planet-live').waitFor();
   return page;
@@ -997,6 +999,97 @@ test('the oak side opens the desk without selecting a hidden miniature',async t=
   await button(p,'Garden').tap();
   await p.touchscreen.tap(137,672);
   assert.equal(await button(p,'Frame 2').getAttribute('aria-pressed'),'true');
+});
+for(const flat of [false,true])test(`easel insert, remove and undo preserve the adjoining drawings and reload (${flat?'illustrated':'3D'})`,async t=>{
+  const p=await garden(t,375,667,flat);
+  const desk=button(p,'Paint at the easel');
+  await desk.press('Enter');
+  const timeline=p.getByRole('group',{name:'Choose a frame'});
+  const thumbs=timeline.getByRole('button',{name:/^Frame [0-9]+$/});
+  const add=button(p,'Add frame'),remove=button(p,'Remove frame');
+  const cel=n=>button(p,`Frame ${n}`);
+  const pixel=el=>el.evaluate(c=>c.toDataURL());
+  const all=()=>thumbs.locator('canvas').evaluateAll(list=>list.map(c=>c.toDataURL()));
+  const sheet=p.getByLabel('Drawing sheet',{exact:true});
+  const start=await all();assert.equal(start.length,4);
+  assert.equal(await add.count(),1);assert.equal(await remove.count(),1);
+  await cel(2).tap();await add.tap();
+  assert.equal(await cel(3).getAttribute('aria-pressed'),'true');
+  assert.ok(await sheet.evaluate(c=>!c.getContext('2d').getImageData(0,0,16,16).data.some(Boolean)));
+  const blank=await pixel(sheet);
+  assert.deepEqual(await all(),[...start.slice(0,2),blank,...start.slice(2)]);
+  await sheet.press('Space');const mark=await pixel(sheet);assert.notEqual(mark,blank);
+  await remove.tap();assert.deepEqual(await all(),start);
+  await p.keyboard.press('Control+z');assert.equal(await pixel(sheet),mark);
+  await button(p,'Undo').tap();assert.equal(await pixel(sheet),blank);
+  await button(p,'Undo').tap();assert.equal(await pixel(sheet),start[1]);assert.deepEqual(await all(),start);
+  await cel(4).tap();for(let i=0;i<7;i++)await add.tap();
+  await sheet.press('Space');assert.equal(await thumbs.count(),11);
+  await button(p,'Garden').tap();await p.reload();
+  await desk.waitFor();await desk.press('Enter');
+  assert.equal(await thumbs.count(),11);
+  assert.equal(await cel(11).getAttribute('aria-pressed'),'true');assert.equal(await pixel(sheet),mark);
+  await button(p,'Copy to cottage').tap();
+  const app=p.frameLocator('iframe:visible');
+  const frames=app.getByRole('group',{name:'Frames',exact:true}).getByRole('button');
+  await frames.nth(10).waitFor({timeout:7000});assert.equal(await frames.count(),11);
+  assert.equal(await frames.nth(10).getAttribute('aria-pressed'),'true');
+  assert.equal(await pixel(frames.nth(10).locator('canvas')),mark);
+  await button(p,'Back to garden').tap();
+  assert.match(await p.locator('.planet-cottage').getAttribute('aria-description'),/11 of 11/);
+});
+for(const flat of [false,true])test(`duplicate frame inserts an independent drawing and can be undone (${flat?'illustrated':'3D'})`,async t=>{
+  const p=await garden(t,320,568,flat);
+  await button(p,'Paint at the easel').press('Enter');
+  const duplicate=button(p,'Duplicate frame');
+  const fourInView=()=>p.getByRole('group',{name:'Choose a frame'}).evaluate(strip=>
+    [...strip.children].every(button=>{
+      const b=button.getBoundingClientRect(),r=strip.getBoundingClientRect();
+      return b.left>=r.left && b.right<=r.right;
+    }));
+  assert.ok(await fourInView(),'all four starting frames must be visible');
+  await p.setViewportSize({width:1280,height:720});
+  assert.ok(await fourInView(),'desktop arrows must not cover the end frames');
+  await p.setViewportSize({width:320,height:568});
+  assert.equal(await duplicate.count(),1);
+  const frames=()=>p.getByRole('group',{name:'Choose a frame'}).locator('canvas').evaluateAll(list=>list.map(c=>c.toDataURL()));
+  const start=await frames();
+  await button(p,'Frame 2').tap();await duplicate.tap();
+  assert.equal(await button(p,'Frame 3').getAttribute('aria-pressed'),'true');
+  const copy=[start[0],start[1],...start.slice(1)];
+  assert.deepEqual(await frames(),copy);
+  await p.getByLabel('Drawing sheet',{exact:true}).press('Space');
+  const painted=await frames();
+  assert.notEqual(painted[2],start[1]);
+  await button(p,'Frame 2').tap();
+  assert.equal(await p.getByLabel('Drawing sheet',{exact:true}).evaluate(c=>c.toDataURL()),start[1]);
+  await button(p,'Undo').tap();assert.deepEqual(await frames(),copy);
+  await p.keyboard.press('Control+z');assert.deepEqual(await frames(),start);
+  assert.equal(await button(p,'Frame 2').getAttribute('aria-pressed'),'true');
+  await button(p,'Frame 4').tap();await duplicate.press('Enter');
+  await button(p,'Garden').tap();await p.reload();
+  await button(p,'Paint at the easel').press('Enter');
+  assert.deepEqual(await frames(),[...start,start[3]]);
+  await button(p,'Copy to cottage').tap();
+  const film=p.frameLocator('iframe:visible').getByRole('group',{name:'Frames',exact:true});
+  await film.getByRole('button').nth(4).waitFor({timeout:7000});
+  assert.deepEqual(await film.locator('canvas').evaluateAll(list=>list.map(c=>c.toDataURL())),[...start,start[3]]);
+});
+test('one drawing is a still; inserting a second restarts the timed easel preview',async t=>{
+  const p=await garden(t,320,568,true,{clock:true});
+  await button(p,'Paint at the easel').press('Enter');
+  const remove=button(p,'Remove frame');assert.equal(await remove.count(),1);
+  await p.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  const preview=()=>p.getByLabel('Animation preview',{exact:true}).evaluate(c=>c.toDataURL());
+  await button(p,'Play preview').press('Enter');
+  for(let i=0;i<3;i++)await remove.press('Enter');
+  assert.ok(await remove.isDisabled());
+  const still=await preview();await p.clock.runFor(395);assert.equal(await preview(),still);
+  await button(p,'Add frame').press('Enter');const empty=await preview();assert.notEqual(empty,still);
+  await p.clock.runFor(145);assert.equal(await preview(),still);
+  await p.clock.runFor(125);assert.equal(await preview(),empty);
+  await button(p,'Garden').press('Enter');await p.clock.runFor(50);
+  assert.match(await p.locator('.planet-cottage').getAttribute('aria-description'),/2 of 2, blank/);
 });
 test('the last miniature on the oak crossbar opens frame four',async t=>{
   const p=await garden(t,1280,800);
