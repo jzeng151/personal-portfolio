@@ -99,7 +99,11 @@ test('a selected spine lifts, opens, folds shut and returns to its own slot', as
   const spine = button('SoilSense Crop planning');
   await spine.click();
   await book.locator('.nv-case[inert]').waitFor();
+  const staysVisible = el => !el.getAnimations().some(animation =>
+    animation.effect.getKeyframes().some(frame => frame.opacity === '0'));
+  assert.ok(await book.locator('.nv-case').evaluate(staysVisible));
   await book.locator('.nv-board').waitFor({state:'attached'});
+  assert.ok(await book.locator('.nv-binding').evaluate(staysVisible));
   await button('Next spread').click();
   await button('Back to shelf').click();
   await book.locator('.nv-board').waitFor({state:'attached'});

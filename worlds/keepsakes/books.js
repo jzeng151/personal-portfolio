@@ -471,6 +471,7 @@
       const x = view.left + view.width / 2 - box.left - box.width / 2;
       const y = view.top + view.height / 2 - box.top - box.height / 2;
       const turn = box.width > box.height ? 'rotateX' : 'rotateY';
+      const surroundings = shelf.querySelectorAll('.nv-timber,.nv-cover:not([data-volume="' + id + '"])');
       spine.style.zIndex = '2';
       return stage(shelf, [
         play(spine, [
@@ -478,7 +479,7 @@
           {transform: 'translateY(-14px) scale(1.09)', offset: .32},
           {transform: `translate(${x}px,${y}px) scale(1.23) ${turn}(-72deg)`}
         ], 750),
-        play(shelf, [{opacity: 1}, {opacity: 1, offset: .65}, {opacity: 0}], 750)
+        ...Array.from(surroundings, node => play(node, [{opacity: 1}, {opacity: 1, offset: .5}, {opacity: 0}], 750))
       ]).finally(() => spine.style.removeProperty('z-index'));
     }
     async function unfold() {
@@ -490,10 +491,18 @@
       binding.append(board);
       const wide = getComputedStyle(board).getPropertyValue('--fold').trim() === 'half';
       const closed = wide ? 'translateX(-25%) scale(.82)' : 'translateX(0%) scale(.82)';
+      // Match the narrow edge of the lifted spine, even for long, scrolled
+      // spreads. Spread out from the middle of the visible dialog, not the text.
+      const box = binding.getBoundingClientRect();
+      const view = (dialog || root).getBoundingClientRect();
+      const dy = view.top + view.height / 2 - box.top - box.height / 2;
+      const sx = wide ? .13 : .94;
+      const sy = (wide ? Math.min(455, view.height * .76) : 30) / box.height;
+      const edge = `translate(${wide ? -25 * sx : 0}%,${dy}px) scale(${sx},${sy})`;
       const animations = [
         play(binding, [
-          {transform: closed, opacity: 0}, {transform: closed, opacity: 1, offset: .19},
-          {transform: 'translateX(0%) scale(1)', opacity: 1}
+          {transform: edge}, {transform: closed, offset: .24},
+          {transform: 'translate(0%,0px) scale(1)'}
         ], 950),
         play(board, [
           {transform: 'perspective(1800px) rotateY(20deg)'},
