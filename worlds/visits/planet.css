@@ -91,6 +91,22 @@ body[data-graphics-error] .planet-cottage:not(.planet-live) .planet-theater {
 /* Keep even the departing print inside the 48 × 48 patch of lit paper. */
 .planet-theater > span {position:absolute;left:calc(54 / 160 * 100%);top:calc(64 / 141 * 100%);width:30%;aspect-ratio:1;overflow:hidden}
 .planet-theater canvas {width:100%;height:100%;image-rendering:pixelated}
+/* The stage pull is the only visible control: its pixels travel with the
+   canvas, its native keyboard and touch target with the brass ring. */
+.nv-place[data-place=planet] .planet-rig canvas {display:none}
+.planet-pull {position:absolute;padding:0;margin:0;background:none;border:0}
+.planet-pull:focus-visible {outline:2px solid #ffedc5;box-shadow:0 0 0 4px #301944}
+body[data-graphics-error] .nv-place:not(.planet-spatial) .planet-rig {
+  position:absolute;left:calc(var(--pond-left) + .22 * var(--pond-easel));
+  bottom:calc(var(--bank-bottom) + .13 * var(--pond-easel));width:var(--stage-width);aspect-ratio:160/141;
+  pointer-events:none;
+}
+body[data-graphics-error] .nv-place:not(.planet-spatial) .planet-rig canvas {
+  position:absolute;display:block;left:calc(23 / 160 * 100%);top:calc(44 / 141 * 100%);width:calc(114 / 160 * 100%);height:calc(76 / 141 * 100%);image-rendering:pixelated;
+}
+body[data-graphics-error] .nv-place:not(.planet-spatial) .planet-pull {
+  left:24%;top:31%;width:67%;height:53%;min-height:44px;
+}
 .planet-cottage:focus-visible,.planet-cottage:not(.planet-live):hover {outline:2px solid #ffe8a7;outline-offset:3px;box-shadow:0 0 20px #fdb75c}
 .planet-cottage.planet-offpath {pointer-events:none}
 @media(max-aspect-ratio:5/4) {
@@ -118,10 +134,12 @@ body[data-graphics-error] .planet-cottage:not(.planet-live) .planet-theater {
 .planet-spatial .planet-easel .planet-stand,.planet-spatial .planet-easel::before,
 .planet-spatial .planet-easel::after,
 .planet-spatial .planet-islet::before,.planet-spatial .planet-islet::after {display:none}
-.planet-spatial .planet-easel.on-shore,.planet-live:not(.planet-offpath),.planet-spatial [data-stone] {
+.planet-spatial .planet-easel.on-shore,.planet-live:not(.planet-offpath),.planet-spatial [data-stone],.planet-spatial .planet-pull {
   position:absolute;left:var(--x);top:var(--y);bottom:auto;width:var(--w);height:var(--h);
   transform:none;pointer-events:auto;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
+.nv-place[data-place=planet] .planet-pull {touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
+.nv-place[data-place=planet] .planet-pull:active {cursor:grabbing}
 /* Engravings are secondary shortcuts, never above a book or a door. */
 .planet-spatial :is(.planet-cottage,.planet-easel,.planet-islet) {z-index:1}
 

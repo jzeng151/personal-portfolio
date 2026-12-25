@@ -32,6 +32,78 @@
     ${sign === 'brush' ? `<path fill="#22183f" d="m11 21 6-7h7L49 5l2 2-23 12-7 4z"/><path fill="#ffe586" d="M27 15 49 6 29 17z"/><path fill="#67d2ad" d="m15 20 4-4 4 1-2 4z"/><path stroke="#fffbd6" stroke-width="3" d="m24 15 2 4"/>` : `<path fill="none" stroke="#22183f" stroke-width="2" d="m11 17 15-7 9 9 14-9"/><path fill="#ffe586" stroke="#fffbd6" d="m11 13 1 3 4 1-4 1-1 3-1-3-4-1 4-1zM26 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM35 14l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM49 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>`}
   </svg>`;
 
+  // One pair of curtains for the physical theater and the illustrated bank.
+  const panelWidth=57, clothHeight=76, clothScale=4;
+  function dressStage(canvas, extent, lit, tug) {
+    const pen=canvas.getContext('2d');
+    const night='#190f28',shade='#18334a',brass='#ca8a45',gold='#ffe586',light='#fffbd6';
+    function rect(x,y,w,h,color){pen.fillStyle=color;pen.fillRect(x,y,w,h);}
+    // Keep each crease at the same fraction of the cloth all the way from
+    // the rail to the hem. Subpixels prevent a gathered fold disappearing.
+    pen.setTransform(clothScale,0,0,clothScale,0,0);
+    pen.clearRect(0,0,2*panelWidth,clothHeight);
+    const t=extent/panelWidth, spread=t*t*(3-2*t);
+    const width=open=>open+(panelWidth-open)*spread;
+    const rail=width(23), waist=width(10), foot=width(14), folds=5;
+    // Overlap bands from the leading edge back to the post. A single
+    // curved boundary per band avoids cracks between neighbouring fills.
+    function band(fraction,color,inset=0){
+      const x=w=>(w-inset)*fraction;
+      pen.beginPath();pen.moveTo(0,0);pen.lineTo(x(rail),0);
+      pen.bezierCurveTo(x(rail),16,x(waist),28,x(waist),41);
+      pen.bezierCurveTo(x(waist),54,x(foot),64,x(foot),clothHeight);
+      pen.lineTo(0,clothHeight);pen.fillStyle=color;pen.fill();
+    }
+    const stripes=[[1,shade],[.84,'#22536b'],[.7,'#1d6e6c'],[.58,'#168282'],
+      [.47,'#34af98'],[.27,'#168282'],[.17,'#22536b']];
+    for(let side=0;side<2;side++){
+      pen.save();
+      if(side){pen.translate(2*panelWidth,0);pen.scale(-1,1);}
+      const hem=new Path2D();
+      for(let i=0;i<folds;i++){
+        const x=foot*i/folds, w=foot/folds;
+        hem.lineTo(x,71);hem.lineTo(x+w*.26,73);hem.lineTo(x+w*.74,73);hem.lineTo(x+w,71);
+      }
+      const cloth=new Path2D(hem);
+      cloth.lineTo(panelWidth,71);cloth.lineTo(panelWidth,0);cloth.lineTo(0,0);
+      pen.save();pen.clip(cloth);
+      band(1,night);band(1,brass,.7);
+      for(let i=folds-1;i>=0;i--){
+        for(const [edge,color] of stripes)band((i+edge)/folds,color,1.45);
+      }
+      rect(0,0,rail,2,night);
+      pen.restore();
+      pen.lineJoin='round';
+      for(const [size,color] of [[4,night],[2.5,brass],[.85,gold]]){
+        pen.strokeStyle=color;pen.lineWidth=size;pen.stroke(hem);
+      }
+      // The tie withdraws to the post as the fabric is released.
+      const tie=Math.round(9*(1-Math.min(1,spread*3)));
+      if(tie){
+        rect(0,39,tie,5,night);rect(0,40,tie,3,brass);rect(1,41,tie-1,1,gold);
+        if(tie>3){
+          rect(tie-4,44,4,9,night);rect(tie-3,44,2,7,brass);rect(tie-3,45,1,4,gold);
+        }
+      }
+      pen.restore();
+    }
+    // Braided cord, brass ring and a silk tassel. The knot dips on the pull.
+    const y=23+tug+Math.round(6*Math.sin(extent*Math.PI/panelWidth));
+    rect(104,0,4,y+1,night);rect(105,0,2,y,brass);
+    for(let i=0;i<y;i+=3)rect(105,i,1,2,gold);
+    const colors={k:night,b:brass,g:gold,w:light,r:'#ce435d',p:'#ff9181'};
+    ['....kkkk....','...kbggbk...','..kkbggbkk..','.kggwwgggbk.',
+     'kwggkkkkggbk','kwgk....kgbk','kggk....kgbk','kgbk....kgbk',
+     'kbggkkkkggbk','.kbggggggbk.','..kkbbbbkk..','....kkkk....',
+     '...kbgwbk...','...krrrrk...','..kkpprrkk..','..krpprrrk..',
+     '..kprprrrk..','.kprrprrrrk.','.krrrkrkrbk.','.kkkk.k.kkk.'].forEach((row,j)=>{
+      for(let i=0;i<row.length;i++){
+        const key=row[i];
+        if(key!=='.')rect(100+i,y+j,1,1,lit && key==='g' ? light : colors[key]);
+      }
+    });
+  }
+
   // Keep a tab-local copy when returning from another world or reloading.
   // The in-memory visit also works when browser storage is unavailable.
   let visit;
@@ -59,6 +131,10 @@
         <span class="planet-theater" aria-hidden="true"><span><canvas width="128" height="128"></canvas></span></span>
         <span class="planet-reel" aria-hidden="true"></span>
       </button>
+      <div class="planet-rig">
+        <canvas width="${2*panelWidth*clothScale}" height="${clothHeight*clothScale}" aria-hidden="true"></canvas>
+        <button class="planet-pull" type="button" hidden></button>
+      </div>
       <div class="planet-islet"></div>
       <span aria-hidden="true" data-stone="brush" hidden></span>
       <span aria-hidden="true" data-stone="stars" hidden></span>
@@ -126,7 +202,9 @@
     const slots=[], drawings=[], easelFrames=[];
     const undo = $('.planet-undo'), clear = $('.planet-clear'), status = $('.planet-desk [role=status]');
     const drawing = {canvas:easel.querySelector('canvas'), drawings, version:0};
-    const door = {canvas:cottage.querySelector('canvas'), version:0};
+    const pull = $('.planet-pull');
+    ctx.controls.curtain=pull;
+    const door = {canvas:cottage.querySelector('canvas'), version:0, drape:$('.planet-rig canvas'), costume:0};
     const copyButton = $('.planet-copy');
     let selected, preview, display, phase, timer, doorTimer;
     let frames = walk[0].map((_,i) => Uint8Array.from(walk.map(row => row[i]).join(''), key => '.rkwyg'.indexOf(key)));
@@ -206,6 +284,67 @@
       paint(monitor, frames[preview]);
       slots.forEach((el,i) => el.classList.toggle('on-air', i === preview));
     }
+    // The pull stops the projector, not the pond or the editor preview. On
+    // reopening, hold that same cel until it has been visible for its own time.
+    let closed=!ctx.motion(), manuallyClosed=false, extent=0, tug=0, travel;
+    function dress(next){
+      extent=next;
+      dressStage(door.drape,next,pull.matches(':hover,:focus-visible'),tug);
+      door.costume++;
+      ctx.wake();
+    }
+    function sweep(){
+      const goal=closed ? panelWidth : 0, step=closed ? 1 : -1;
+      const start=performance.now(), from=extent;
+      cancelAnimationFrame(travel);
+      function draw(now){
+        const pixels=ctx.motion() ? Math.max(0,now-start)*panelWidth/400 : panelWidth;
+        const next=from+step*Math.min(pixels,Math.abs(goal-from));
+        if(next!==extent)dress(next);
+        if(next!==goal)travel=requestAnimationFrame(draw);
+        else clock();
+      }
+      draw(start);
+    }
+    function labelPull(){
+      pull.title=closed ? 'Open curtains and play the garden theater' : 'Close curtains and pause the garden theater';
+      pull.setAttribute('aria-label',pull.title);
+    }
+    function toggleCurtain(){
+      closed=!closed;
+      // Explicit play can start just this reel with ambient motion turned off.
+      manuallyClosed=closed;
+      if(closed)door.departure=0;
+      labelPull();clock();sweep();
+    }
+    // Capture the whole pull, even past the ring. Browsers can send a
+    // compatibility click after a mouse drag but omit it after a touch drag.
+    let grip;
+    pull.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0 || grip)return;
+      pull.setPointerCapture(e.pointerId);
+      grip={id:e.pointerId,x:e.clientX,y:e.clientY};
+    };
+    pull.onpointermove=e=>{
+      if(grip?.id!==e.pointerId)return;
+      const dy=e.clientY-grip.y;
+      const next=clamp(Math.round(dy/3),0,12);
+      if(next!==tug){tug=next;dress(extent);}
+    };
+    function letGo(e){
+      if(grip?.id!==e.pointerId)return;
+      const dx=e.clientX-grip.x,dy=e.clientY-grip.y;
+      grip=null;tug=0;dress(extent);
+      const tap=Math.hypot(dx,dy)<10;
+      if(e.type==='pointerup' && !pull.hidden && (tap || dy>Math.abs(dx)))toggleCurtain();
+    }
+    pull.onpointerup=pull.onlostpointercapture=pull.onpointercancel=letGo;
+    // Taps also finish on pointerup: a browser can swallow the first click
+    // after a swipe. Keep native keyboard and scene activations (detail 0).
+    pull.onclick=e=>{if(!e.detail)toggleCurtain();};
+    for(const event of ['mouseenter','mouseleave','focus','blur']){
+      pull.addEventListener(event,()=>dress(extent),{signal});
+    }
     function clock() {
       clearTimeout(timer);
       clearTimeout(doorTimer);
@@ -213,8 +352,13 @@
       player.textContent = frames.length===1 ? 'Still frame' : playing ? 'Pause preview' : 'Play preview';
       if (desk.open && playing && frames.length>1) {
         timer = setTimeout(() => { showPreview((preview+1)%frames.length); clock(); }, 1000/fps);
-      } else if (ctx.motion() && display?.length > 1 && !host.querySelector('dialog[open]') && !window.NVLoft?.reading) {
-        doorTimer = setTimeout(() => { showDoor((phase+1)%display.length); clock(); }, display[phase].ms);
+      } else if (!closed && !extent && display?.length > 1 &&
+                 !host.querySelector('dialog[open]') && !window.NVLoft?.reading) {
+        doorTimer = setTimeout(() => {
+          showDoor((phase+1)%display.length);
+          if(!ctx.motion())ctx.wake();
+          clock();
+        }, display[phase].ms);
       }
     }
     function showDoor(index) {
@@ -228,16 +372,30 @@
       door.frame=image;
       door.version++;
     }
-    function displayEasel() {
-      display = easelFrames;
-      showDoor(selected);
+    const pixels = image => image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+    const blank = image => !pixels(image).some(Boolean);
+    // Compare the active, composited side, not document names, layer metadata
+    // or editor selection. Read at most one pair of cels at a time on handoff.
+    function sameFilm(a,b) {
+      return a.length===b.length && a.every(({canvas,ms},i) => {
+        const other = b[i].canvas;
+        if (ms!==b[i].ms || canvas.width!==other.width || canvas.height!==other.height) return false;
+        const left = pixels(canvas), right = pixels(other);
+        for (let n=0;n<left.length;n++) if (left[n]!==right[n]) return false;
+        return true;
+      });
+    }
+    function publish(reel,index) {
+      // In-place easel edits are already checked against the drawing at entry.
+      const held = closed && display && display!==reel && sameFilm(display,reel);
+      display = reel;
+      showDoor(held ? phase : index);
       labelReel();
       ctx.wake();
     }
-    const blank = image => !image.getContext('2d').getImageData(0,0,image.width,image.height).data.some(Boolean);
     function labelReel() {
       const label = $('.planet-reel');
-      label.hidden = !data.easel && !data.changed && !data.copied;
+      label.hidden = !data.easel && data.onDoor!=='editor';
       // Publish the chosen print, not every frame advanced by the playback timer.
       door.published=door.version;
       door.source=display===easelFrames?'Easel':'Cottage';
@@ -246,6 +404,9 @@
       door.blank=blank(door.frame);
       label.textContent = `${door.source} · ${phase+1} / ${door.count}${door.blank?' · Blank':''}`;
       cottage.setAttribute('aria-description',`${door.source} frame ${phase+1} of ${door.count}${door.blank?', blank':''}. ${data.easel && data.copied!==data.easel ? 'Bring a copy of the easel drawing.':''}`);
+      labelCopy();
+    }
+    function labelCopy() {
       copyButton.disabled=!data.easel;
       copyButton.textContent=data.copied && data.copied===data.easel ? 'Resume cottage' : 'Copy to cottage';
     }
@@ -258,7 +419,7 @@
         {transformOrigin:`${x}px ${y}px`,transform:'scale(1)',opacity:1}],{duration:370,easing:'cubic-bezier(.17,.8,.28,1)'});
     }
     function releasePrint() {
-      if (signal.aborted || !ctx.motion() || !(data.easel || data.copied || data.changed)) return;
+      if (signal.aborted || closed || !ctx.motion() || (!data.easel && data.onDoor!=='editor')) return;
       door.departure = performance.now();
       if (!cottage.classList.contains('planet-live')) {
         door.canvas.animate([{transform:'translateY(95%) scale(1.9)'},{transform:'translateY(-20%) scale(1.2)'},{transform:'none'}],{duration:650});
@@ -270,14 +431,15 @@
         frames:frames.map(pixels => ({layers:[{name:'Layer 1',visible:true,pixels:btoa(String.fromCharCode(...pixels))}]}))
       });
     }
+    let beforeDesk;
     function record() {
       const drawing = serialize();
       data.easel = !data.copied && drawing===pristine ? undefined : drawing;
       data.selected = selected;
-      data.onDoor = 'easel';
+      data.onDoor = data.easel===beforeDesk.easel ? beforeDesk.onDoor : 'easel';
       keep();
       if (!playing || frames.length===1) showPreview(selected);
-      displayEasel();
+      labelCopy();
     }
     function remember(step){
       history.push(step);
@@ -393,6 +555,7 @@
     };
     let lens, bank;
     easel.onclick = e => {
+      beforeDesk = {easel:data.easel, onDoor:data.onDoor};
       if(bank && e.detail){
         const b=host.getBoundingClientRect();
         const index=bank.pickCel(lens,2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height);
@@ -400,16 +563,23 @@
       }
       desk.showModal(); revealCel(); approach(desk,easel); sheet.focus({preventScroll:true}); clock();
     };
-    $('.planet-garden').onclick = () => desk.close();
-    copyButton.onclick = () => {finish(); desk.close(); primary();};
-    desk.onclose = () => {
-      finish(); data.selected = selected; keep(); clock();
-      if (studio.open || choice.open) return;
-      if (display===easelFrames && !ctx.motion()) displayEasel();
+    // The thumbnails are mutable. Publish only the final drawing and selection,
+    // before Copy can open another dialog or the projector clock can restart.
+    function closeDesk() {
+      finish(); data.selected = selected; keep();
+      if (data.easel!==beforeDesk.easel) publish(easelFrames,selected);
+      beforeDesk = null;
+      desk.close(); clock();
+    }
+    function garden() {
+      closeDesk();
       if (data.onDoor==='easel') releasePrint();
       ctx.wake();
       easel.focus({preventScroll:true});
-    };
+    }
+    $('.planet-garden').onclick = garden;
+    desk.oncancel = event => {event.preventDefault(); garden();};
+    copyButton.onclick = () => {closeDesk(); primary();};
     document.addEventListener('visibilitychange',clock,{signal});
     document.addEventListener('close',clock,{signal,capture:true});
 
@@ -459,12 +629,6 @@
       proof(left,'Editor',editorPrint?.frames,editorPrint?.selected);
       proof(right,'Easel',easelFrames,selected);
     }
-    function showProject(snapshot) {
-      display = snapshot.frames;
-      showDoor(snapshot.selected);
-      labelReel();
-      ctx.wake(); clock();
-    }
     function capture() {
       const snapshot = editor.contentWindow.gardenSnapshot();
       editorPrint = snapshot;
@@ -473,7 +637,7 @@
         (!!data.editor.fork && data.editor.fork !== data.baseline);
       if (data.changed || data.copied) {
         data.onDoor = 'editor';
-        showProject(snapshot);
+        publish(snapshot.frames,snapshot.selected);
       }
       keep();
     }
@@ -520,7 +684,10 @@
           data.changed = false;
           data.copied = candidate.planetSeed.project;
           keep();
-        } else if (data.onDoor === 'editor') showProject(snapshot);
+        } else if (data.onDoor === 'editor') {
+          publish(snapshot.frames,snapshot.selected);
+          clock();
+        }
       };
       notice.textContent = 'Opening Doodle-Do…';
       if (editor) editor.hidden = true;
@@ -570,6 +737,11 @@
     },{signal});
 
     // The illustrated theater shares the compositor but not the door's position.
+    // Only mounted instruments can advertise their controls. Classic and
+    // the static poster share a description but have no 3D side path.
+    const stageHint=document.createTextNode('');
+    document.getElementById('hint').append(stageHint);
+    const cordHint=' Pull the gold ring to pause or play.';
     const plate = document.getElementById('plate');
     function illustrate() {
       if (!document.body.dataset.graphicsError) return;
@@ -579,9 +751,11 @@
       const w=host.clientWidth, h=host.clientHeight;
       if (!w || !h || !Number.isFinite(cx+cy+size)) return;
       const away = !b.width || cx+size/2<=0 || cx-size/2>=w || cy+size/2<=0 || cy-size/2>=h;
+      stageHint.data=' The garden theater sits beside the easel.'+cordHint;
       host.classList.remove('planet-spatial');
       bank=lens=null;
       brushStone.hidden=stars.hidden=true;
+      pull.hidden=false;
       cottage.classList.remove('planet-live');
       cottage.classList.toggle('planet-offpath',away);
       // Keep only the keyboard shortcut in the viewport once the door leaves.
@@ -603,6 +777,7 @@
       if (!fork) return;
       lens=camera;bank=fork;
       if(!host.classList.contains('planet-spatial')){
+        stageHint.data=' Turn left at the pond to face the garden theater.'+cordHint;
         host.classList.add('planet-spatial');
         cottage.classList.add('planet-live');
         for(const key of ['left','top','width']) cottage.style.removeProperty(key);
@@ -627,7 +802,8 @@
         else if(node===cottage) node.classList.toggle('planet-offpath',!seen);
         else node.hidden=!seen;
         if(!seen)return;
-        const width=Math.max(r-l,primary?44:32), height=Math.max(b-t,primary?44:35);
+        const padded=primary || node===pull;
+        const width=Math.max(r-l,padded?44:32), height=Math.max(b-t,padded?44:35);
         const x=clamp((l+r-width)/2,0,w-width),y=clamp((t+b-height)/2,0,h-height);
         const bounds=[x,y,width,height].map(Math.round).join(' ');
         if(node.dataset.bounds===bounds)return;
@@ -638,6 +814,7 @@
         node.style.setProperty('--h',height+'px');
       }
       trace(cottage,fork.door); trace(easel,fork.easel);
+      trace(pull,fork.facing(camera) ? fork.pull : null);
       trace(brushStone,fork.brush); trace(stars,fork.stars);
     }
 
@@ -653,7 +830,8 @@
       }
       syncStrip();
       choose(ink); select(clamp(data.selected||0,0,frames.length-1)); showPreview(selected);
-      displayEasel(); clock();
+      labelPull();dress(closed ? panelWidth : 0);
+      publish(easelFrames,selected); clock();
       if ((data.onDoor === 'editor' || data.changed) && data.editor) loadEditor(true);
     }
     prepare();
@@ -669,14 +847,21 @@
       state:()=>({pondDoor:door,pondSheet:drawing}),
       motion(enabled) {
         playing=enabled;
-        if(!enabled){door.departure=0;showDoor(door.selected);showPreview(selected);}
+        // A still visit starts with the projector shut. A single pull can
+        // play just this film. Don't undo a deliberate pause on re-enabling.
+        closed=!enabled || manuallyClosed;
+        cancelAnimationFrame(travel);
+        labelPull();dress(closed ? panelWidth : 0);
+        if(!enabled){door.departure=0;showPreview(selected);}
         clock();
       },
       dispose() {
+        cancelAnimationFrame(travel);
+        stageHint.remove();
         events.abort(); observe.disconnect(); resize.disconnect(); clock();
         if (studio.open) back();
         if (choice.open) choice.close();
-        if (desk.open) desk.close();
+        if (desk.open) closeDesk();
       }
     };
   };

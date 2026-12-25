@@ -239,6 +239,35 @@ async function stageInks(page,clip){
     return ink;
   });
 }
+test('the stage plays the actual easel colors, including a completely blank cel',async t=>{
+  const page=await garden(t,1600,900,false,{clock:true});
+  for(const key of 'aa')await page.keyboard.press(key);
+  const pull=page.getByRole('button',{name:/Open curtains/});
+  await pull.waitFor();await page.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  await pull.press('Enter');
+  const stage=async()=>{
+    await page.clock.runFor(36);
+    return stageInks(page,{x:837,y:312,width:163,height:155});
+  };
+  const bird=await stage();
+  assert.ok(bird.red>120 && bird.yellow>200 && bird.slate>100 && bird.white>2400 &&
+    bird.outline>1400 && bird.paper>6600,`original inks: ${JSON.stringify(bird)}`);
+  await button(page,'Paint at the easel').tap();
+  await button(page,'Clear frame').tap();
+  await button(page,'Garden').tap();
+  const blank=await stage();
+  assert.ok(blank.paper>23800,`empty stage: ${JSON.stringify(blank)}`);
+  await button(page,'Paint at the easel').tap();
+  await button(page,'Mint').tap();
+  await page.getByLabel('Drawing sheet',{exact:true}).tap();
+  await button(page,'Garden').tap();
+  const mark=await stage();
+  assert.ok(mark.mint>55 && mark.paper>23000,`new paint on clear paper: ${JSON.stringify(mark)}`);
+  await button(page,'Paint at the easel').tap();
+  await button(page,'Undo').tap();await button(page,'Undo').tap();
+  await button(page,'Garden').tap();
+  assert.deepEqual(await stage(),bird);
+});
 test('the island leaves open water under the lotus pads on both sides of the stage',async t=>{
   const p=await garden(t,390,844);
   const stranded=await p.evaluate(async()=>{
@@ -332,6 +361,146 @@ test('theater joinery leaves the curtain hem whole, pendants clear and flowers o
     clear:result.lamps.map(([lamp,gap,post])=>lamp>0 && gap===null && post>0),flowers:result.flowers},
     {steps:[1,1],clear:[true,true],flowers:0});
   assert.ok(result.hems.flat().every(z=>z>0));
+});
+for(const flat of [false,true])test(`the same two curtains gather and spread from the posts (${flat?'illustrated':'3D'})`,async t=>{
+  const page=await garden(t,390,844,flat,{clock:true});
+  if(!flat)for(const k of 'aa')await page.keyboard.press(k);
+  const pull=page.getByRole('button',{name:/curtains/i});
+  await pull.waitFor();
+  await page.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  const widths=()=>page.locator('.planet-rig canvas').evaluate(canvas=>{
+    const pen=canvas.getContext('2d'),scale=canvas.width/114;
+    return [10,41,66].map(y=>{
+      const line=pen.getImageData(0,y*scale,canvas.width,1).data;
+      let x=0;
+      while(x<canvas.width/2 && line[x*4+3]>127)x++;
+      return x/scale;
+    });
+  });
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  assert.deepEqual(await widths(),[57,57,57]);
+  await pull.press('Enter');
+  const open=await widths();
+  assert.ok(open[0]>open[1] && open[2]>open[1] && open[1]>=7,`gathered silk: ${open}`);
+  await page.locator('#motion').press('Enter');
+  await pull.press('Enter');await page.clock.runFor(200);
+  const half=await widths();
+  assert.ok(half.every((x,i)=>x>open[i] && x<57) && half[0]>half[1],`unfolding: ${half}`);
+  await pull.press('Enter');await page.clock.runFor(430);
+  assert.deepEqual(await widths(),open,'reversing gathers the original folds');
+  await page.locator('#motion').press('Enter');
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  assert.deepEqual(await widths(),[57,57,57]);
+});
+test('each curtain fold travels with the fabric without blinking or sliding backwards',async t=>{
+  const page=await garden(t,390,844,true,{clock:true});
+  await page.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  const pull=page.getByRole('button',{name:/curtains/i});
+  await pull.press('Enter');await page.locator('#motion').press('Enter');
+  // Follow the five turquoise ridges, not just the leading edge. A new
+  // stripe appearing at the edge or a fold wandering inwards is visible.
+  const cloth=page.locator('.planet-rig canvas');
+  const ridges=()=>cloth.evaluate(canvas=>{
+    const w=canvas.width/2,ctx=canvas.getContext('2d');
+    return [.15,.38,.8].map(y=>{
+      const row=ctx.getImageData(0,Math.round(canvas.height*y),w,1).data;
+      const marks=[];
+      let lit=false;
+      for(let x=0;x<w;x++){
+        const bright=row[4*x+1]>135 && row[4*x+2]>100;
+        if(bright && !lit)marks.push(x);
+        lit=bright;
+      }
+      return marks;
+    });
+  });
+  let before=await ridges();
+  for(const direction of [1,-1]){
+    await pull.press('Enter');
+    for(let i=0;i<27;i++){
+      await page.clock.runFor(16);
+      const after=await ridges();
+      for(const [j,row] of after.entries()){
+        assert.equal(row.length,5,`ridges on row ${j}, step ${i}: ${row}`);
+        assert.ok(row.every((v,k)=>(v-before[j][k])*direction>=-1),`${before[j]} → ${row}`);
+      }
+      before=after;
+    }
+  }
+});
+test('the gold pull closes both curtains, holds the same cel and resumes without stopping the pond',async t=>{
+  const p=await garden(t,1600,900,false,{quality:'low',clock:true});
+  const pull=p.getByRole('button',{name:/curtains/i});
+  assert.equal(await pull.count(),0,'no pull over the water on arrival');
+  for(const key of 'aaa')await p.keyboard.press(key);
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await pull.count(),1,'a cord belongs to the stage');
+  const pos=await center(pull);
+  assert.ok(pos.x>1020 && pos.x<1160 && pos.y>300 && pos.y<430,JSON.stringify(pos));
+  const paper=async()=>{
+    const frames=await crops(p,{x:847,y:320,width:153,height:135});
+    return frames.evaluate(([{data}])=>{
+      let silk=0;
+      for(let i=0;i<data.length;i+=4)if(data[i+2]>data[i]+35 && data[i+1]>data[i]+15)silk++;
+      return silk;
+    });
+  };
+  const reel=()=>p.locator('.planet-cottage canvas').evaluate(c=>c.toDataURL());
+  const ambient=p.locator('#motion');
+  await ambient.click();
+  assert.ok(await paper()<150);
+  await p.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  await p.clock.runFor(200);
+  await p.touchscreen.tap(pos.x,pos.y);
+  const held=await reel();
+  await p.clock.runFor(750);
+  assert.equal(await ambient.getAttribute('aria-pressed'),'true');
+  assert.match(await pull.getAttribute('aria-label'),/open.*play/i);
+  assert.ok(await paper()>15500,'both halves must cover the bright paper');
+  assert.ok(held===await reel(),'the hidden reel must not advance');
+  await pull.press('Enter');
+  await p.clock.runFor(460);
+  assert.ok(held===await reel(),'open on the held drawing');
+  assert.ok(await paper()<150,'the paper is exposed again');
+  await p.clock.runFor(135);
+  assert.ok(held!==await reel(),'advance after revealing the held cel');
+});
+
+test('the 3D curtain never paints a second panel under the compass',async t=>{
+  const p=await garden(t,390,844);
+  for(const key of 'aaa')await p.keyboard.press(key);
+  await p.getByRole('button',{name:/Open curtains/}).tap();
+  await p.getByRole('button',{name:/Close curtains/}).tap();
+  for(const key of ['','r']){
+    if(key)await p.keyboard.press(key);
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await p.locator('.planet-rig canvas').isVisible(),false);
+  }
+});
+async function propPoint(target,u=.5){
+  return target.evaluate((el,u)=>{
+    const b=el.getBoundingClientRect(), x=b.x+u*b.width, y=b.y+b.height/2;
+    if(!el.contains(document.elementFromPoint(x,y)))throw Error(`Not over ${el.getAttribute('aria-label')}`);
+    return {x,y};
+  },u);
+}
+test('the garden hint describes only controls available in the current renderer',async t=>{
+  const p=await garden(t,390,844);
+  const hint=()=>p.locator('#hint').textContent(),alt=()=>p.locator('#art').getAttribute('alt');
+  assert.match(await hint(),/turn left.*gold ring/i);
+  await p.locator('#world-view').evaluate(canvas=>{
+    const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    gl.getExtension('WEBGL_lose_context').loseContext();
+  });
+  await p.locator('body[data-graphics-error] .planet-pull').waitFor({timeout:5000});
+  assert.match(await hint(),/gold ring/i);
+  assert.doesNotMatch(await hint()+await alt(),/turn left/i);
+  await p.locator('#retry-3d').tap();
+  await p.locator('body.immersive .planet-cottage.planet-live').waitFor({timeout:7000});
+  assert.match(await hint(),/turn left.*gold ring/i);
+  await p.goto(url+'&controls=classic');
+  await p.locator('body.immersive .passage').waitFor({timeout:8000});
+  assert.doesNotMatch(await hint()+await alt(),/gold ring|turn left|garden theater/i);
 });
 test('the easel board has a back and the cottage sign and window boxes stand proud of the door',async t=>{
   const page=await garden(t,1366,768);
@@ -701,8 +870,8 @@ test('at Water lilies the windows stay put while light plays over their reflecti
 });
 for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',false],['Cottage','low',true]]) {
   test(`at the theater a blank ${source} frame clears the reflection without a turn (${quality}, ${playing?'playing':'paused'})`,async t=>{
-    const page=await garden(t,1366,768,false,{quality});
-    const painted=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const page=await garden(t,1366,768,false,{quality,clock:true});
+    const painted=()=>page.clock.runFor(32);
     const reflectedInk=async()=>{
       await painted();
       // The yellow foot picks up the plum water tint. Distinguish it from
@@ -720,6 +889,9 @@ for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',f
     await page.keyboard.press('w');
     await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
     for(const key of 'aaa')await page.keyboard.press(key);
+    const pull=page.getByRole('button',{name:/Open curtains/});
+    await pull.waitFor();await page.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+    await pull.press('Enter');
     assert.ok(await reflectedInk()>92,'the original painted foot should reflect');
     if(playing)await page.locator('#motion').click();
     if(source==='Cottage') {
@@ -741,7 +913,7 @@ for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',f
     const still=await reflectedInk();
     const door=button(page,'Enter the cottage: Doodle-Do editor');
     assert.match(await door.getAttribute('aria-description'),new RegExp(`${source} frame .*blank`));
-    if(playing)await page.locator('#motion').click();
+    if(playing){await page.locator('#motion').click();await pull.press('Enter');}
     await page.keyboard.press('d');
     await painted();
     await page.keyboard.press('a');
@@ -1000,6 +1172,45 @@ for(const [width,height,part,x,y] of [
     await app.getByRole('group',{name:'Frames',exact:true}).getByRole('button').nth(2).waitFor();
   });
 }
+test('illustrated cottage: Look left crops the doorway, not the theater or the keyboard shortcut',async t=>{
+  const p=await garden(t,390,844,true);
+  await p.locator('#art[src]').evaluate(image=>image.decode());
+  const door=button(p,'Enter the cottage: Doodle-Do editor'), sign=door.locator('.planet-sign');
+  const plate=p.locator('#plate'), theater=p.locator('.planet-theater');
+  const start=await center(door), print=await plate.boundingBox(), stage=await center(theater);
+  const footprint=await door.boundingBox();
+  await button(p,'Look left').tap();
+  const shift=(await plate.boundingBox()).x-print.x;
+  assert.ok(start.x+shift-footprint.width/2>p.viewportSize().width,'the entire doorway has left the frame');
+  assert.equal(await sign.isVisible(),false,'no sign floating on the pond');
+  assert.equal(await door.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  const after=await center(theater);
+  assert.ok(Math.hypot(after.x-stage.x,after.y-stage.y)<1,'the theater stays on its bank');
+  const pull=p.getByRole('button',{name:/curtains/i});
+  await pull.tap();assert.match(await pull.getAttribute('aria-label'),/Close/);
+  await button(p,'Paint at the easel').tap();
+  await button(p,'Garden').tap();
+  await p.keyboard.press('Tab');
+  assert.ok(await door.evaluate(el=>el.matches(':focus-visible')));
+  await p.keyboard.press('Enter');
+  await button(p,'Back to garden').tap({timeout:5000});
+  await button(p,'Look right').tap();
+  assert.deepEqual(await center(door),start);
+  await sign.tap();
+  await button(p,'Back to garden').waitFor({timeout:5000});
+});
+test('illustrated cottage: the partly exposed door and sign travel with the print',async t=>{
+  const p=await garden(t,490,844,true);
+  const door=button(p,'Enter the cottage: Doodle-Do editor'), sign=door.locator('.planet-sign');
+  const start=await center(door), plate=await center(p.locator('#plate'));
+  await button(p,'Look left').tap();
+  const x=start.x+(await center(p.locator('#plate'))).x-plate.x;
+  assert.ok(x<p.viewportSize().width && x+(await door.boundingBox()).width/2>p.viewportSize().width);
+  for(const target of [door,sign])assert.ok(Math.abs((await center(target)).x-x)<1,'same pan as the background');
+  const edge=await propPoint(door,.15);
+  await p.touchscreen.tap(edge.x,edge.y);
+  await button(p,'Back to garden').waitFor({timeout:5000});
+});
 test('illustrated cottage: the roof follows a pan without claiming the sky or the bank',async t=>{
   const page=await garden(t,360,780,true);
   await page.locator('#art[src]').evaluate(image=>image.decode());

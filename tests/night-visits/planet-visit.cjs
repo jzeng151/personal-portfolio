@@ -116,6 +116,10 @@ for (const phone of [false,true]) {
       return [0.28,0.78].map(x=>Array.from(ctx.getImageData(image.width*x,image.height*.53,1,1).data));
     },(await screen.screenshot()).toString('base64'));
     const press = (target,options) => phone ? target.tap(options) : target.click(options);
+    // Inspect exactly the chosen frame with the real fabric pulled back.
+    await page.clock.install({time:new Date('2026-12-22T21:00:00Z')});
+    await page.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+    await press(page.getByRole('button',{name:/Open curtains/}));
     await press(easel);
     await press(button(page,'Frame 3'));
     await press(button(page,'Clear frame'));
@@ -136,6 +140,32 @@ for (const phone of [false,true]) {
     assert.equal(await door.locator('.planet-reel').isVisible(),false);
   });
 }
+
+test('the illustrated pull covers the performance and leaves the easel and the cottage independent',async t=>{
+  const page=await garden(t,{phone:true});
+  const pull=page.getByRole('button',{name:/curtains/i});
+  assert.equal(await pull.count(),1);
+  const screen=cottage(page).locator('canvas');
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  await pull.tap();
+  assert.match(await pull.getAttribute('aria-label'),/Close.*pause/);
+  const exposed=await screen.screenshot();
+  await pull.tap();
+  assert.match(await pull.getAttribute('aria-label'),/open.*play/i);
+  assert.ok(!exposed.equals(await screen.screenshot()));
+  await button(page,'Paint at the easel').tap();
+  await button(page,'Frame 2').tap();
+  await button(page,'Clear frame').tap();
+  await button(page,'Garden').tap();
+  assert.match(await pull.getAttribute('aria-label'),/open.*play/i);
+  const blank=await art(screen);
+  await page.waitForTimeout(320);
+  assert.ok(await art(screen)===blank);
+  await pull.tap();
+  await page.waitForFunction(saved=>document.querySelector('.planet-cottage canvas').toDataURL()!==saved,blank,{timeout:2200});
+  await cottage(page).tap();
+  await button(app(page),'Add frame').waitFor();
+});
 
 test('panning the illustrated cottage away keeps its shortcut clear of the stage',async t => {
   const page = await garden(t,{phone:true,viewport:{width:320,height:568}});
@@ -239,6 +269,63 @@ test('the cottage opens the real editor, carries a copy and keeps both versions 
   await edit.click();
   assert.equal(await art(sheet),changed);
 });
+
+for (const [splice,count,exit] of [['Add',5,'Copy to cottage'],['Remove',3,'Garden'],['Duplicate',5,'Garden']]) {
+  test(`closed theater: ${splice} then ${exit} starts on the final selection, not the splice`, async t => {
+    const page = await garden(t);
+    const door = cottage(page), screen = door.locator('canvas');
+    const first = await art(screen);
+    const pull = page.getByRole('button',{name:/curtains/i});
+    assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+    for (const name of ['Paint at the easel','Frame 4',`${splice} frame`,'Frame 1',exit]) {
+      await button(page,name).click();
+    }
+    if (exit==='Copy to cottage') {
+      assert.equal(await frames(page).first().getAttribute('aria-pressed'),'true');
+      await leave(page);
+    }
+    assert.match(await door.getAttribute('aria-description'),new RegExp(`frame 1 of ${count}`));
+    assert.ok(await art(screen)===first,'the same drawing should be ready behind the curtains');
+    await pull.press('Enter');
+    await page.waitForFunction(old=>document.querySelector('.planet-cottage canvas').toDataURL()!==old,first);
+  });
+}
+
+for (const held of [5,3]) {
+  test(`replacing a paused cottage film on frame ${held} starts at the easel selection`, async t => {
+    const page = await garden(t);
+    const door = cottage(page), screen = door.locator('canvas');
+    const pull = page.getByRole('button',{name:/curtains/i});
+    const clear = async frame => {
+      await button(page,'Paint at the easel').click();
+      await button(page,`Frame ${frame}`).click();
+      await button(page,'Clear frame').click();
+      await button(page,'Garden').click();
+    };
+    await clear(held-1);
+    await door.click();
+    await button(app(page),'Add frame').click();
+    await leave(page);
+    await clear(1);
+    const blank = await art(screen);
+    await door.click();
+    await button(page,'Resume editor project').click();
+    await leave(page);
+    assert.match(await door.getAttribute('aria-description'),new RegExp(`Cottage frame ${held} of 5`));
+    assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+    await door.click();
+    await button(page,'Use easel drawing').click();
+    await button(app(page),'Add frame').waitFor();
+    assert.equal(await frames(page).first().getAttribute('aria-pressed'),'true');
+    await leave(page);
+    const published = await door.getAttribute('aria-description');
+    const paused = await art(screen);
+    await pull.press('Enter');
+    assert.match(published,/Cottage frame 1 of 4, blank/);
+    assert.equal(paused,blank);
+    await page.waitForFunction(old=>document.querySelector('.planet-cottage canvas').toDataURL()!==old,blank);
+  });
+}
 
 test('phone: touch the easel, the island and the 3D cottage itself; Escape returns from the full editor', async t => {
   const page = await garden(t,{live:true,phone:true});
