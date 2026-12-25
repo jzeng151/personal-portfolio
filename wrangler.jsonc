@@ -3,6 +3,7 @@
   "compatibility_date": "2026-11-20",
   "workers_dev": false,
   "preview_urls": false,
+  "previews": {},
   "routes": [{ "pattern": "jzeng.dev", "custom_domain": true }],
   "build": { "command": "node scripts/build-site.cjs" },
   "assets": {
