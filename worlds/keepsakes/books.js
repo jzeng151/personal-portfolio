@@ -460,7 +460,6 @@
       root.removeAttribute('data-volume');
       show(`<div class="nv-rail">${dismiss}</div>
         <div class="nv-case">
-          <div class="nv-plaque"><h2 tabindex="-1">Project books</h2></div>
           <div class="nv-stack">${ids.map((id, index) => `
             <button type="button" class="nv-cover" data-volume="${id}">
               <span class="nv-number" aria-hidden="true" data-numeral="${numerals[index]}"></span>
@@ -469,7 +468,7 @@
             </button>`).join('')}
           </div>
           <div class="nv-timber"></div>
-        </div>`, returnTo ? `[data-volume="${returnTo}"]` : 'h2');
+        </div>`, returnTo ? `[data-volume="${returnTo}"]` : '.nv-cover');
       for (const cover of root.querySelectorAll('.nv-cover')) {
         cover.onclick = () => read(cover.dataset.volume);
       }

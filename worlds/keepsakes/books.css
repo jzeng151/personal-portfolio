@@ -29,15 +29,7 @@
 .nv-books [data-volume=betwixt], .nv-books[data-volume=betwixt] {--cloth:#443454; --trim:#f6d994; --raise:1cqi}
 
 .nv-books .nv-case {margin:auto 0; padding:12px 0 clamp(32px,9dvh,86px)}
-.nv-books .nv-plaque {width:fit-content; margin:auto; position:relative; color:#351f16;
-  padding:13px 48px 9px; background:linear-gradient(110deg,#ab733c,#f3d297 40%,#dfb171 78%,#9d6239);
-  box-shadow:inset 0 2px #fff5,0 3px 1px #5c382b,0 6px 12px #110811ad; border-radius:6px;
-  outline:1px solid #784917b0; outline-offset:-5px}
-.nv-books .nv-plaque::before,.nv-books .nv-plaque::after {content:''; position:absolute; top:47%; left:16px;
-  width:6px; height:6px; border-radius:50%; background:#513019; box-shadow:0 1px #fdeabc}
-.nv-books .nv-plaque::after {left:auto; right:16px}
 .nv-books h2 {font:700 clamp(32px,4.8cqi,52px)/1.02 var(--serif); letter-spacing:-.025em; text-wrap:balance}
-.nv-books .nv-plaque h2 {font-size:clamp(26px,3.6cqi,40px); text-align:center; text-shadow:0 1px #fff9}
 .nv-books .nv-stack {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:.85cqi;
   padding:clamp(46px,6dvh,80px) 4cqi 0; position:relative; z-index:1}
 .nv-books .nv-cover {
