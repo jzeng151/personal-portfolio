@@ -641,11 +641,15 @@
       }
       demonstrations[id]?.({root, outcome, evidence: find('.nv-evidence'), notes: find('.nv-notes'), example: find('.nv-example')});
       const putAway = () => moveBook(root, id, () => shelf(id), true);
-      find('.nv-shelf').onclick = putAway;
+      let returnAfterTurn = false;
+      find('.nv-shelf').onclick = () => {
+        if (root.matches('.nv-turning')) returnAfterTurn = true;
+        else putAway();
+      };
       // A direct visit has no shelf to return through. Escape always exits
       // immediately, including while the cover is moving.
       if (fromShelf) find('.nv-dismiss').onclick = async () => {
-        if (!root.matches('.nv-moving')) await putAway();
+        if (!root.matches('.nv-moving,.nv-turning')) await putAway();
         if (root.isConnected && root.closest('dialog')?.open) close();
       };
       // Only the open volume requests a full-size capture. The shelf stays lightweight.
@@ -657,11 +661,55 @@
         NVLanding.depart(root, id, () => visit(id));
       };
       const [front, back] = root.querySelectorAll('.nv-spread');
-      function turn(forward) {
-        (forward ? back : front).classList.add('nv-turned');
-        front.hidden = forward;
-        back.hidden = !forward;
+      async function turn(forward) {
+        if (root.matches('.nv-turning,.nv-moving')) return;
+        const [outgoing, incoming] = forward ? [front, back] : [back, front];
+        if (!still(root)) {
+          const binding = find('.nv-binding');
+          const top = outgoing.getBoundingClientRect().top;
+          root.classList.add('nv-turning');
+          // A held Enter must not activate Close while the pages are inert.
+          root.focus({preventScroll:true});
+          binding.inert = true;
+          incoming.hidden = false;
+          scroller.scrollTop = 0;
+          const shift = top - outgoing.getBoundingClientRect().top;
+          const animations = [];
+          const swing = (node, from, to) => {
+            node.classList.add('nv-swing');
+            const pose = angle => ({transform:`perspective(2400px) rotateY(${angle}deg)`});
+            animations.push(node.animate([
+              {...pose(from), filter:'brightness(1)'},
+              {...pose((from + to) / 2), filter:'brightness(.83)'},
+              {...pose(to), filter:'brightness(1)'}
+            ], {duration:820, easing:'cubic-bezier(.42,0,.58,1)', fill:'both'}));
+          };
+          // Keep both spreads in the same grid cell. The right page of the
+          // first spread and left page of the second are one two-sided sheet.
+          if (getComputedStyle(front).display === 'grid') {
+            for (const leaf of outgoing.querySelectorAll('.nv-leaf')) leaf.style.translate = `0 ${shift}px`;
+            outgoing.children[forward ? 0 : 1].classList.add('nv-under');
+            swing(front.children[1], forward ? 0 : -180, forward ? -180 : 0);
+            swing(back.children[0], forward ? 180 : 0, forward ? 0 : 180);
+          } else {
+            // Lift the flat sheet from the tapped corner in either direction.
+            outgoing.style.translate = `0 ${shift}px`;
+            swing(outgoing, 0, forward ? -90 : 90);
+          }
+          await Promise.allSettled(animations.map(animation => animation.finished));
+          animations.forEach(animation => animation.cancel());
+          for (const el of binding.querySelectorAll('.nv-spread,.nv-leaf')) {
+            el.classList.remove('nv-swing','nv-under');
+            el.style.removeProperty('translate');
+          }
+          if (!root.isConnected) return;
+          binding.inert = false;
+          root.classList.remove('nv-turning');
+        }
+        outgoing.hidden = true;
+        incoming.hidden = false;
         scroller.scrollTop = 0;
+        if (returnAfterTurn) return putAway();
         const heading = forward ? back.querySelector('h3') : find('h2');
         heading.tabIndex = -1;
         heading.focus({preventScroll: true});

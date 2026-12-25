@@ -232,11 +232,7 @@
   body:not(.still) .nv-books .nv-cover {transition:translate .23s,filter .23s}
   body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:0 -6px}
   body:not(.still) .nv-books .nv-portal img {transition:filter .25s}
-  body:not(.still,.paused) .nv-books .nv-turned:last-child .nv-leaf:first-child {transform-origin:right; animation:nv-turn .32s ease-out}
-  body:not(.still,.paused) .nv-books .nv-turned:first-child .nv-leaf + .nv-leaf {transform-origin:left; animation:nv-return .32s ease-out}
   @container (max-width:740px) {
     body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:1cqi 0}
   }
 }
-@keyframes nv-turn {from {transform:perspective(1600px) rotateY(-34deg);filter:brightness(.77)}}
-@keyframes nv-return {from {transform:perspective(1600px) rotateY(34deg);filter:brightness(.77)}}

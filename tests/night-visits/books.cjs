@@ -99,17 +99,58 @@ test('a selected spine lifts, opens, folds shut and returns to its own slot', as
   const spine = button('SoilSense Crop planning');
   await spine.click();
   await book.locator('.nv-case[inert]').waitFor();
-  const staysVisible = el => !el.getAnimations().some(animation =>
-    animation.effect.getKeyframes().some(frame => frame.opacity === '0'));
-  assert.ok(await book.locator('.nv-case').evaluate(staysVisible));
-  await book.locator('.nv-board').waitFor({state:'attached'});
-  assert.ok(await book.locator('.nv-binding').evaluate(staysVisible));
+  const board = await book.locator('.nv-board').elementHandle();
+  const seam = await book.evaluate(root => {
+    const spine = root.querySelector('.nv-cover[data-volume=soilsense]');
+    const cover = root.querySelector('.nv-board');
+    for (const el of [spine, cover]) {
+      const motion = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform);
+      motion.currentTime = motion.effect.getTiming().duration / 2;
+    }
+    const a = spine.getBoundingClientRect(), b = cover.getBoundingClientRect();
+    return a.width > 10 && b.width > 10 && Math.abs(a.right - b.left) < 2;
+  });
+  assert.ok(seam, 'the spine and cover must meet throughout the rotation');
+  await book.locator('.nv-binding[inert]').waitFor();
+  assert.ok(await board.evaluate(el => el.isConnected), 'keep the same board through the hinge');
   await button('Next spread').click();
+  await book.locator('.nv-turning').waitFor();
+  assert.equal(await book.locator('.nv-spread:not([hidden])').count(), 2);
+  assert.equal(await book.locator('.nv-leaf.nv-swing').count(), 2);
+  await button('Previous spread').click();
+  await book.locator('.nv-turning').waitFor();
+  assert.equal(await book.locator('.nv-leaf.nv-swing').count(), 2);
   await button('Back to shelf').click();
   await book.locator('.nv-board').waitFor({state:'attached'});
   await book.locator('.nv-case[inert]').waitFor();
   await book.locator('.nv-case:not([inert])').waitFor();
   assert.ok(await spine.evaluate(el => el === document.activeElement));
+});
+
+test('Enter repeat cannot close a turn and one shelf click queues the return', async t => {
+  const {page, book, button} = await mount(t, 'renshuu', {reducedMotion:'no-preference'});
+  await button('Next spread').focus();
+  await page.keyboard.down('Enter');
+  await book.locator('.nv-turning').waitFor();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  assert.ok(await book.isVisible());
+  await button('Back to shelf').click({timeout:600});
+  await book.locator('.nv-case:not([inert])').waitFor();
+  assert.ok(await button('renshuu Japanese conversation').evaluate(el => el === document.activeElement));
+});
+
+test('phone turns lift the current sheet from flat in both directions', async t => {
+  const {book, button} = await mount(t, 'renshuu', {
+    reducedMotion:'no-preference', viewport:{width:390,height:844}, hasTouch:true
+  });
+  for (const [label, side] of [['Next spread','first'], ['Previous spread','last']]) {
+    await button(label).tap();
+    const sheet = book.locator(`.nv-spread.nv-swing:${side}-child`);
+    const angle = await sheet.evaluate(el => el.getAnimations()[0].effect.getKeyframes()[0].transform);
+    assert.match(angle, /rotateY\(0deg\)/);
+    await book.locator('.nv-turning').waitFor({state:'detached'});
+  }
 });
 
 test('direct entry, printed links and on-demand recordings with a keyboard return', async t => {
