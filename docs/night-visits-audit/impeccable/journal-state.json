@@ -1,0 +1,46 @@
+{
+  "browser": "Edg/158.0.4370.61",
+  "opening": {
+    "title": "The attic",
+    "mode": "Live 3D",
+    "src": "http://127.0.0.1:8877/worlds/assets/study-tall.webp",
+    "imageWidth": 585,
+    "display": "none",
+    "visibility": "visible",
+    "canvas": [
+      [
+        "world-view",
+        390,
+        626
+      ]
+    ],
+    "styles": [
+      "http://127.0.0.1:8877/worlds/worlds.css",
+      "http://127.0.0.1:8877/worlds/observatory.css"
+    ]
+  },
+  "before": {
+    "url": "http://127.0.0.1:8877/explore/?view=attic",
+    "viewport": [
+      390,
+      844
+    ],
+    "visible": "visible",
+    "heading": "A little about me",
+    "focus": "sheet-title"
+  },
+  "after": {
+    "url": "http://127.0.0.1:8877/explore/?view=attic",
+    "viewport": [
+      390,
+      844
+    ],
+    "visible": "visible",
+    "heading": "A little about me",
+    "focus": "sheet-title"
+  },
+  "command": "impeccable detect --json --cdp 64308 --target /explore/",
+  "exit": 2,
+  "stderr": "",
+  "rows": 4
+}

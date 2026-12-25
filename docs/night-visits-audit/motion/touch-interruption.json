@@ -1,0 +1,73 @@
+{
+  "live": {
+    "midway": {
+      "inert": true,
+      "returnVisible": false,
+      "leaveVisible": true,
+      "pressed": "true"
+    },
+    "afterOsChange": {
+      "title": "MovieFlix",
+      "pressed": "false",
+      "focus": "sheet-title",
+      "body": "immersive still paused"
+    },
+    "beforeDrag": {
+      "x": 248.17202758789062,
+      "y": 456.4365234375,
+      "plate": "translateX(0%) scale(1.13)",
+      "eye": [
+        0.12,
+        3.08,
+        10.65
+      ]
+    },
+    "afterDrag": {
+      "x": 314,
+      "y": 460.68359375,
+      "plate": "translateX(0%) scale(1.13)",
+      "eye": [
+        0.12,
+        3.08,
+        10.65
+      ]
+    },
+    "workshop": "Doodle-do workshop",
+    "optIn": "Pause",
+    "motion": {
+      "moth": 0.7333000000000004,
+      "ambient": "false",
+      "sprite": null
+    }
+  },
+  "illustrated": {
+    "midway": {
+      "inert": true,
+      "returnVisible": false,
+      "leaveVisible": true,
+      "pressed": "true"
+    },
+    "afterOsChange": {
+      "title": "MovieFlix",
+      "pressed": "false",
+      "focus": "sheet-title",
+      "body": "still paused"
+    },
+    "beforeDrag": {
+      "x": 296.3468780517578,
+      "y": 393.4060363769531,
+      "plate": "translateX(0%) scale(1.13)"
+    },
+    "afterDrag": {
+      "x": 296.3468780517578,
+      "y": 393.4060363769531,
+      "plate": "translateX(0%) scale(1.13)"
+    },
+    "workshop": "Doodle-do workshop",
+    "optIn": "Pause",
+    "motion": {
+      "ambient": "false",
+      "sprite": "running"
+    }
+  }
+}

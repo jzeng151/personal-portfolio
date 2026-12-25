@@ -1,0 +1,734 @@
+{
+  "source": "Working tree served at http://127.0.0.1:8877/explore/; HEAD 44ef1d95ec27fe5cca8b2b22d1aa256c1f87e33e does not contain the untracked explore/ and worlds/ sources.",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "versions": {
+    "browser": "158.0.4370.61",
+    "playwright": "1.65.2",
+    "axe": "4.14.1"
+  },
+  "scans": 54,
+  "violationRuleInstances": 0,
+  "violationNodes": 0,
+  "incompleteRuleInstances": 108,
+  "incompleteNodeOccurrences": {
+    "color-contrast": 304,
+    "label-content-name-mismatch": 78
+  },
+  "supplementalScans": {
+    "aria-dialog-name": {
+      "scans": 6,
+      "inapplicable": 6,
+      "CDP_dialog_name_empty": 6
+    }
+  },
+  "matrix": [
+    {
+      "key": "illustrated-1280",
+      "state": "telescope",
+      "report": "raw/illustrated-1280-telescope.json",
+      "screenshot": "screens/illustrated-1280-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "project",
+      "report": "raw/illustrated-1280-project.json",
+      "screenshot": "screens/illustrated-1280-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "skills-entry",
+      "report": "raw/illustrated-1280-skills-entry.json",
+      "screenshot": "screens/illustrated-1280-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "skills",
+      "report": "raw/illustrated-1280-skills.json",
+      "screenshot": "screens/illustrated-1280-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 24
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "attic",
+      "report": "raw/illustrated-1280-attic.json",
+      "screenshot": "screens/illustrated-1280-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "journal",
+      "report": "raw/illustrated-1280-journal.json",
+      "screenshot": "screens/illustrated-1280-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 21
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "lighting",
+      "report": "raw/illustrated-1280-lighting.json",
+      "screenshot": "screens/illustrated-1280-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "workshop-entry",
+      "report": "raw/illustrated-1280-workshop-entry.json",
+      "screenshot": "screens/illustrated-1280-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 1,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-1280",
+      "state": "workshop-modal",
+      "report": "raw/illustrated-1280-workshop-modal.json",
+      "screenshot": "screens/illustrated-1280-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 1,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "illustrated-320",
+      "state": "telescope",
+      "report": "raw/illustrated-320-telescope.json",
+      "screenshot": "screens/illustrated-320-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-320",
+      "state": "project",
+      "report": "raw/illustrated-320-project.json",
+      "screenshot": "screens/illustrated-320-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-320",
+      "state": "skills-entry",
+      "report": "raw/illustrated-320-skills-entry.json",
+      "screenshot": "screens/illustrated-320-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 2,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-320",
+      "state": "skills",
+      "report": "raw/illustrated-320-skills.json",
+      "screenshot": "screens/illustrated-320-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 4,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 24
+    },
+    {
+      "key": "illustrated-320",
+      "state": "attic",
+      "report": "raw/illustrated-320-attic.json",
+      "screenshot": "screens/illustrated-320-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-320",
+      "state": "journal",
+      "report": "raw/illustrated-320-journal.json",
+      "screenshot": "screens/illustrated-320-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 21
+    },
+    {
+      "key": "illustrated-320",
+      "state": "lighting",
+      "report": "raw/illustrated-320-lighting.json",
+      "screenshot": "screens/illustrated-320-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "illustrated-320",
+      "state": "workshop-entry",
+      "report": "raw/illustrated-320-workshop-entry.json",
+      "screenshot": "screens/illustrated-320-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-320",
+      "state": "workshop-modal",
+      "report": "raw/illustrated-320-workshop-modal.json",
+      "screenshot": "screens/illustrated-320-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 4,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "illustrated-390",
+      "state": "telescope",
+      "report": "raw/illustrated-390-telescope.json",
+      "screenshot": "screens/illustrated-390-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-390",
+      "state": "project",
+      "report": "raw/illustrated-390-project.json",
+      "screenshot": "screens/illustrated-390-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-390",
+      "state": "skills-entry",
+      "report": "raw/illustrated-390-skills-entry.json",
+      "screenshot": "screens/illustrated-390-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 1,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-390",
+      "state": "skills",
+      "report": "raw/illustrated-390-skills.json",
+      "screenshot": "screens/illustrated-390-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 24
+    },
+    {
+      "key": "illustrated-390",
+      "state": "attic",
+      "report": "raw/illustrated-390-attic.json",
+      "screenshot": "screens/illustrated-390-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "illustrated-390",
+      "state": "journal",
+      "report": "raw/illustrated-390-journal.json",
+      "screenshot": "screens/illustrated-390-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 7,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 21
+    },
+    {
+      "key": "illustrated-390",
+      "state": "lighting",
+      "report": "raw/illustrated-390-lighting.json",
+      "screenshot": "screens/illustrated-390-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "illustrated-390",
+      "state": "workshop-entry",
+      "report": "raw/illustrated-390-workshop-entry.json",
+      "screenshot": "screens/illustrated-390-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 1,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "illustrated-390",
+      "state": "workshop-modal",
+      "report": "raw/illustrated-390-workshop-modal.json",
+      "screenshot": "screens/illustrated-390-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 2,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "live-1280",
+      "state": "telescope",
+      "report": "raw/live-1280-telescope.json",
+      "screenshot": "screens/live-1280-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-1280",
+      "state": "project",
+      "report": "raw/live-1280-project.json",
+      "screenshot": "screens/live-1280-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 18
+    },
+    {
+      "key": "live-1280",
+      "state": "skills-entry",
+      "report": "raw/live-1280-skills-entry.json",
+      "screenshot": "screens/live-1280-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-1280",
+      "state": "skills",
+      "report": "raw/live-1280-skills.json",
+      "screenshot": "screens/live-1280-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 7,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 23
+    },
+    {
+      "key": "live-1280",
+      "state": "attic",
+      "report": "raw/live-1280-attic.json",
+      "screenshot": "screens/live-1280-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-1280",
+      "state": "journal",
+      "report": "raw/live-1280-journal.json",
+      "screenshot": "screens/live-1280-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-1280",
+      "state": "lighting",
+      "report": "raw/live-1280-lighting.json",
+      "screenshot": "screens/live-1280-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "live-1280",
+      "state": "workshop-entry",
+      "report": "raw/live-1280-workshop-entry.json",
+      "screenshot": "screens/live-1280-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-1280",
+      "state": "workshop-modal",
+      "report": "raw/live-1280-workshop-modal.json",
+      "screenshot": "screens/live-1280-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "live-320",
+      "state": "telescope",
+      "report": "raw/live-320-telescope.json",
+      "screenshot": "screens/live-320-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-320",
+      "state": "project",
+      "report": "raw/live-320-project.json",
+      "screenshot": "screens/live-320-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 18
+    },
+    {
+      "key": "live-320",
+      "state": "skills-entry",
+      "report": "raw/live-320-skills-entry.json",
+      "screenshot": "screens/live-320-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-320",
+      "state": "skills",
+      "report": "raw/live-320-skills.json",
+      "screenshot": "screens/live-320-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 23
+    },
+    {
+      "key": "live-320",
+      "state": "attic",
+      "report": "raw/live-320-attic.json",
+      "screenshot": "screens/live-320-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-320",
+      "state": "journal",
+      "report": "raw/live-320-journal.json",
+      "screenshot": "screens/live-320-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-320",
+      "state": "lighting",
+      "report": "raw/live-320-lighting.json",
+      "screenshot": "screens/live-320-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "live-320",
+      "state": "workshop-entry",
+      "report": "raw/live-320-workshop-entry.json",
+      "screenshot": "screens/live-320-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-320",
+      "state": "workshop-modal",
+      "report": "raw/live-320-workshop-modal.json",
+      "screenshot": "screens/live-320-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 4,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    },
+    {
+      "key": "live-390",
+      "state": "telescope",
+      "report": "raw/live-390-telescope.json",
+      "screenshot": "screens/live-390-telescope.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-390",
+      "state": "project",
+      "report": "raw/live-390-project.json",
+      "screenshot": "screens/live-390-project.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 5,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 18
+    },
+    {
+      "key": "live-390",
+      "state": "skills-entry",
+      "report": "raw/live-390-skills-entry.json",
+      "screenshot": "screens/live-390-skills-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-390",
+      "state": "skills",
+      "report": "raw/live-390-skills.json",
+      "screenshot": "screens/live-390-skills.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 6,
+        "label-content-name-mismatch": 3
+      },
+      "passRules": 23
+    },
+    {
+      "key": "live-390",
+      "state": "attic",
+      "report": "raw/live-390-attic.json",
+      "screenshot": "screens/live-390-attic.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-390",
+      "state": "journal",
+      "report": "raw/live-390-journal.json",
+      "screenshot": "screens/live-390-journal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 8,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 19
+    },
+    {
+      "key": "live-390",
+      "state": "lighting",
+      "report": "raw/live-390-lighting.json",
+      "screenshot": "screens/live-390-lighting.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 9,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 22
+    },
+    {
+      "key": "live-390",
+      "state": "workshop-entry",
+      "report": "raw/live-390-workshop-entry.json",
+      "screenshot": "screens/live-390-workshop-entry.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 3,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 17
+    },
+    {
+      "key": "live-390",
+      "state": "workshop-modal",
+      "report": "raw/live-390-workshop-modal.json",
+      "screenshot": "screens/live-390-workshop-modal.jpg",
+      "violationRuleCount": 0,
+      "violationNodes": 0,
+      "incompleteRuleNodeCounts": {
+        "color-contrast": 4,
+        "label-content-name-mismatch": 1
+      },
+      "passRules": 20
+    }
+  ]
+}
