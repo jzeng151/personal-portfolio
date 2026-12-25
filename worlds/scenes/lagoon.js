@@ -18,7 +18,9 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
   // The bend is narrower on a phone; the shore on the right comes closer.
   if(visit){
     stops[1].eye[0]+=.20*phone;
-    stops[2].eye[0]+=1.85*phone;
+    // Give the upstage wing room beside the bend. The tread spline and
+    // the camera share this stop; moving just the camera strands the path.
+    stops[2].eye[0]=1.42+.58*phone;
     // On a very short screen leave the sign beside the longest label,
     // which can appear as soon as a second step is requested. Raise the
     // eye, not the aim: both treads need visible depth to take a tap.
@@ -30,8 +32,8 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     const headroom=min(.58,88/innerHeight), shortfall=max(0,headroom-88/320);
     stops[1].aim[1]+=12*shortfall;
     const bend=stops[2];
-    bend.aim[1]+=max(10*shortfall,9*(headroom-.25)*clamp((540-innerWidth)/100));
-    // Step back as we look higher to keep the chicken and counter in frame.
+    bend.aim[1]+=max(10*shortfall,9*(headroom-.25)*clamp((540-innerWidth)/100))+.58*clamp((headroom-.20)/.07);
+    // Step back as we look higher to keep the whole entrance in frame.
     const workshop=stops[3], stepBack=max(clamp((.87-aspect)/.41),.25+2*headroom);
     workshop.eye=[1.43-.93*stepBack,2.04,3.52+1.87*stepBack];
     workshop.aim[1]+=max(0,3*headroom-.32*phone)+2.5*max(0,headroom-.32);
@@ -68,7 +70,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     ...(visit ? [pondPoint(-.38*phone,0,0),pondPoint(-.48*phone,0,4.95),pondPoint(.11,0,6.54)] :
       [new T.Vector3(2.7,0,19),new T.Vector3(2.74,0,16.4)]),
     new T.Vector3(stops[1].eye[0]-.01,0,12.2),new T.Vector3(stops[2].eye[0],0,7.5),
-    new T.Vector3(-.34+(visit ? .83*phone : 0),0,5.05),new T.Vector3(2.03,0,2.05)
+    new T.Vector3(visit ? .76+.61*phone : -.34,0,5.05),new T.Vector3(2.03,0,2.05)
   ]);
   const posts=[[-1.32,10.36],[.24,6.25],[3.78,2.41],[.56,1.15],[-6.39,1],[7.27,8.3]];
   // The reflected lens reverses the horizontal axis. Sample its image at
@@ -175,16 +177,18 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     dispose(){mirror.dispose();},
     inspect(){return {eye:[1.72,2.23,2.55],aim:[2.82,2.22,.38],fov:48+22*phone};}
   };
-  // The classic walk also fills the door while the optional editor tools
-  // load. Retire it as soon as the visitor's own compositor takes over.
+  // Classic animates the print on the door. The garden only borrows the
+  // stamp as a stand-in until the stage has a live reel.
   // One body stamp with the four poses of the foot and wing cycle.
   const stamp=[
     '........rr....','.......rrr....','.......kkk....','......kwwwky..',
     '.....kkwkwkyy.','....kwwwwwkr..','...kwwwwwwwk..','kkkwwwwwwwwwk.',
     'kwwwgwwwwwwwk.','.kwggwwwwwwwk.','..kgwwwwwwwk..','....kkwwwkk...'
   ];
-  const pixels=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),160);
-  add(pixels);pixels.frustumCulled=false;
+  if(visit)return paintedPond();
+
+  const pixels=add(new T.InstancedMesh(cube,new T.MeshBasicMaterial(),160));
+  pixels.frustumCulled=false;
   const palette={k:0x231628,w:0xfffafa,g:0x8595a1,r:0xd33739,y:0xffe95d};
   let lastFrame=-1,lastTint;
   function chicken(t,tint){
@@ -208,8 +212,6 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     });
     pixels.count=i;pixels.instanceColor.needsUpdate=pixels.instanceMatrix.needsUpdate=true;
   }
-
-  if(visit)return paintedPond();
 
   // The classic walkthrough and Studio's Original keep their own materials.
   // Display RGB. Quantise the cirrus and moon on the same fine pixel grid;
@@ -1304,7 +1306,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     function horizon(name,radius,top,bottom){
       const points=[],uv=[],indices=[],sky=name==='sky';
       const image=images[name],{width,height}=image,data=pattern(image);
-      const steps=sky?32:width,columns=sky?2:4;
+      const steps=sky?32:width,columns=sky?3:4;
       for(let i=0;i<=steps*4;i++){
         const a=(i/(steps*4)-.125)*tau-bearing, u=1-abs(i%(2*steps)-steps)/steps;
         const x=min(width-1,Math.floor(u*width));
@@ -1312,12 +1314,13 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
         while(row<height-1 && data[(row*width+x)*4+3]<128)row++;
         const peak=sky?1:1-(row+.28)/height;
         const ridge=radius*(1+.032*sin(17*a)+.018*cos(27*a));
-        const section=sky?[[radius,0],[radius,1]]:[
+        // Continue the last strip over the crown for tall, upward looks.
+        const section=sky?[[radius,0],[radius,1],[radius,1,2.7]]:[
           [radius*.79,0],[radius*(.87+.05*cos(19*a)),peak*.46],[ridge,peak],[radius*1.16,0]];
-        for(const [r,v] of section){
+        for(const [r,v,cap=0] of section){
           const j=points.length/3;
           const lift=sky ? .959+.041*cos(u*tau+PI) : 1;
-          points.push(r*sin(a),r*lift*(bottom+(top-bottom)*v),19-r*cos(a));
+          points.push(r*sin(a),r*lift*(bottom+(top-bottom)*v+cap),19-r*cos(a));
           uv.push(u,v);
           if(i && j%columns)indices.push(j-1-columns,j-1,j,j-1-columns,j,j-columns);
         }
@@ -1582,8 +1585,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
 
     const cottage=[];
     cottage.push(solid('timber workshop',houseFrame,(loft,face)=>{
-      // Pattern measurements in the 79 × 60 front elevation. The animated
-      // print sits at .427, between the jambs but behind the hanging sign.
+      // Pattern measurements in the 79 × 60 front elevation.
       // Geometry uses the joinery mask, not the lit colours. The sign is
       // painted one native row lower for the view from the top step.
       drawing('workshop').map.image=images.facade;
@@ -1644,7 +1646,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
 
     // Paint both faces of a curved spray on the same grid. Close only
     // exposed edges so the silhouette stays stepped from the side.
-    function hedge(base,x,y,z,width,yaw=0,cells=96){
+    function hedge(base,x,y,z,width,yaw=0,cells=width<1?56:96){
       const bed=local(base,x,y,z,width/100,yaw);
       const small=width<1;
       const shape=small?'edging':width>10?'woodland':x>0?'east bed':'west bed';
@@ -1740,7 +1742,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
             crown(bud,petals===light?blush:light,u-4,height+7,v+1,.77,-lean,1.6);
           }
         }
-      }),small?56:cells);
+      }),cells);
     }
 
     // The wisteria study's nine volumes: four leaf masses, heartwood and
@@ -1749,15 +1751,16 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     // triples in the study's 200 × 176 × 151 grid. Zero part = end padding.
     // Project the paint from the front, side or top once, in model space.
     // In particular the yellow leaf tips don't move when the viewer turns.
-    function wisteria(name){
-      const data=pattern(images[name]),points=[],uv=[];
+    function wisteria(name,source=name){
+      const data=pattern(images[source]),points=[],uv=[];
       for(let i=0;i<data.length && data[i];i+=16){
         const row=data[i]-1,plate=data[i+1];
         for(let j=i+4;j<i+16;j+=4){
           const x=data[j],y=data[j+1],z=data[j+2];
-          // On narrow shores the end of the long bough climbs above the
-          // plaque. Bend the connected wood and all its sprays together.
-          const rise=name==='tree'?phone*max(0,x-96)*.69:0;
+          // Lift the bough and its sprays together to clear the stage roof
+          // on the island, or the workshop plaque on narrow screens.
+          const rise=name==='island tree' ? .575*max(0,x-85) :
+            name==='tree' ? phone*max(0,x-96)*.69 : 0;
           points.push(x-60,163-y+rise,z-75);
           const u=plate===1?z:x,v=plate===2?z:y;
           uv.push((plate*200+u+.5)/600,1-(row*176+v+.5)/1584);
@@ -1768,7 +1771,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       models.set(name,{geometry,material:drawing('pigment')});
     }
-    wisteria('tree');wisteria('grove');
+    wisteria('tree');wisteria('grove');wisteria('island tree','tree');
     const distant=drawing('pigment').clone();
     distant.color.setHex(0x91a4ca);
     function lantern(loft,x,y,z,r,hanging=false){
@@ -1806,21 +1809,23 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
           (j,i)=>j===1?rose:i%3?lilac:pink,r*.067);
       }
     }
-    const spanY=2*Math.tan(stops[0].fov*PI/360), spanX=spanY*aspect;
-    for(const side of [-1,1]){
-      // Mirror the wood, not the camera. Keep the cord on the underside of
-      // the first fork and root the entire tree even on a portrait screen.
-      const depth=side<0?9:9.45;
-      const offset=min(side<0?5.85:6.42,spanX*depth*.5+(side<0?2.74:3.14));
-      const tree=frame(pondPoint(side*offset,.093,depth),bearing-side*.28,side<0 ? .0337 : .0364);
-      tree.scale(new T.Vector3(-side*(.915-.06*phone),1+.27*phone,1));
-      solid('tree',tree);
+    function wisteriaTree(tree,name='tree'){
+      solid(name,tree);
       solid('silk pendant',tree,loft=>{
         lantern(loft,39,67,15,7.3,true);
         loft([[76,.68,39,15],[91,.68,39,15]],6,black);
       });
-      footing('grass',local(tree,0,0,0),113,76);
-      hedge(tree,-22,0,24,69,0,192);hedge(tree,47,0,22,60,.25,192);
+    }
+    const spanY=2*Math.tan(stops[0].fov*PI/360), spanX=spanY*aspect;
+    for(const side of [-1,1]){
+      if(side>0){
+        const offset=min(6.42,spanX*9.45*.5+3.14);
+        const tree=frame(pondPoint(offset,.093,9.45),bearing-.28,.0364);
+        tree.scale(new T.Vector3(-(.915-.06*phone),1+.27*phone,1));
+        wisteriaTree(tree);
+        footing('grass',tree,113,76);
+        hedge(tree,-22,0,24,69,0,192);hedge(tree,47,0,22,60,.25,192);
+      }
       const bank=frame(pondPoint(side*(4.54-.26*phone),0,14.4),bearing);
       footing('grass',local(bank,0,.11,0),4.18,2.88);
       hedge(bank,-side*.51,.11,.51,3.44,0,272);
@@ -1831,7 +1836,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       for(const [x,z,size,yaw] of [[10,2,.04,1.38],[14,12,.035,.87],[10.65,25,.023,.53],[22,24,.039,.83]]){
         const base=frame(pondPoint(side*x,.1,z),bearing-side*yaw,size);
         base.scale(new T.Vector3(-side,1,1));
-        solid('grove',base).material=distant;
+        if(side>0 || z>14)solid('grove',base).material=distant;
         footing('grass',base,111,71);
         hedge(base,0,0,25,93);
       }
@@ -1980,40 +1985,39 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       }
       plant(solid('lotus '+stage,flower,(_,face)=>lotus(face,stage)),cells);
     }
+    const leftDepth=6.8+.74*phone, rightDepth=6.12-phone;
+    const leftX=-min(.30*spanX+.028*phone,.46)*leftDepth, rightX=min((.316-.046*phone)*spanX,.54)*rightDepth;
+    const rightWidth=min(.225*spanY,.364*spanX)*rightDepth;
+    // Pivot the whole island toward the fork, including its shoreline, picking
+    // surfaces, planting and audience position. Positive v leads upstage.
+    const across=bearing+50*PI/180;
+    const scale=clamp(-leftX/2.93);
+    const shore=frame(pondPoint(leftX,0,leftDepth),across,scale);
+    const bank=(u,y,v)=>local(shore,u,y,-v);
     for(const side of [-1,1]){
-      // Scatter the pads along the outside of the bend. Leave the two
-      // painted treads and all four of the easel papers within reach.
-      const bend=side<0?4.53:2.62;
-      for(const [u,d,size,stage,cells] of [
-        [1.89,4.89,.68],[2.43,4.99,.39,'bud'],[1.47,5.16,.29,'leaf'],
-        [3.13,5,.49,'half'],[2.69,4.3,.46,'leaf'],[3.92,5.53,.53],
-        // The matched pair beside the easel and book passes closest on approach.
-        [2.34,8.3,.69,'half',128],[2.63,7.94,.36,'bud'],[2.05,8.74,.38,'leaf'],
-        [3.96,10.8,.89],[bend,12.2,.68,'bud'],[4.1,15.6,.91],
-        [2.89,side>0?16.16:17.52,.71,'half'],[6.5,14,1.1],[7.1,9.3,1.18]
-      ])lily(pondFrame,side*u*(1-.37*phone),-d,size*(1-.36*phone),stage,cells);
+      const spread=1-.37*phone;
+      const blooms=side<0 ? [
+        [-1.89*spread,4.89,.68],[-2.43*spread,4.55,.39,'bud'],[-1.47*spread,5.16,.29,'leaf'],
+        [leftX-.81,2.35,.49,'half'],[-2.69*spread,4.01,.46,'leaf'],[leftX-4.12,4.92,.53],
+        [leftX-2.96,12.7,.68,'bud'],[leftX-5.21,9.3,1.18]
+      ] : [
+        [1.89*spread,4.89,.68],[2.43*spread,4.99,.39,'bud'],[1.47*spread,5.16,.29,'leaf'],
+        [3.13*spread,5,.49,'half'],[2.69*spread,4.3,.46,'leaf'],[3.92*spread,5.53,.53],
+        [2.34*spread,8.3,.69,'half',128],[2.63*spread,7.94,.36,'bud'],[2.05*spread,8.74,.38,'leaf'],
+        [3.96*spread,10.8,.89],[2.62*spread,12.2,.68,'bud'],[7.1*spread,9.3,1.18]
+      ];
+      for(const [x,d,size,stage,cells] of [...blooms,[side*4.1*spread,15.6,.91],
+        [side*2.89*spread,side>0?16.16:17.52,.71,'half'],[side*6.5*spread,14,1.1]
+      ])lily(pondFrame,x,-d,size*(1-.36*phone),stage,cells);
       if(phone>.35){
-        lily(pondFrame,side*.68-.21,-3.96,.31,side<0?'half':'open');
-        lily(pondFrame,side*.88-.21,-4.21,.19,'bud');
+        lily(pondFrame,side<0?-.98:.47,-3.88,.31,side<0?'half':'open');
+        lily(pondFrame,side<0?-1.16:.67,-4.13,.19,'bud');
       }
     }
 
-    const leftDepth=6.5, rightDepth=6.12-phone;
-    const leftX=-min(.315*spanX,.53)*leftDepth, rightX=min((.316-.046*phone)*spanX,.54)*rightDepth;
-    const leftWidth=min(.188*spanY,.236*spanX)*leftDepth, rightWidth=min(.225*spanY,.364*spanX)*rightDepth;
-    // Five columns per glyph. One set of woodcuts for the brass
-    // exposure counter and book. Leave the drawing's own palette untouched.
+    // Pixel lettering for the brass book cover.
     const letters={
-      D:[30,19,17,17,17,19,30],o:[0,0,14,17,17,17,14],d:[3,1,15,17,17,17,15],
-      l:[12,4,4,4,4,4,14],e:[0,0,14,17,31,16,14],'-':[0,0,0,14,0,0,0],
-      E:[31,16,16,30,16,16,31],a:[0,0,14,1,15,17,15],s:[0,0,15,16,14,1,30],
-      C:[15,16,16,16,16,16,15],t:[0,8,30,8,8,9,6],g:[0,15,17,17,15,1,14],
-      B:[30,17,17,30,17,17,30],O:[14,17,17,17,17,17,14],K:[17,18,20,24,20,18,17],
-      L:[16,16,16,16,16,16,31],A:[14,17,17,31,17,17,17],N:[17,25,25,21,19,19,17],
-      '/':[1,1,2,4,8,16,16],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],
-      2:[14,17,1,2,4,8,31],3:[30,1,1,14,1,1,30],4:[2,6,10,18,31,2,2],
-      5:[31,16,16,30,1,1,30],6:[14,16,16,30,17,17,14],7:[31,1,2,4,8,8,8],
-      8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,1,14]
+      B:[30,17,17,30,17,17,30],O:[14,17,17,17,17,17,14],K:[17,18,20,24,20,18,17]
     };
     function print(pen,text,x,y,size,width){
       const dx=min(size,Math.floor(width/(text.length*6-1)));
@@ -2037,21 +2041,115 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     }
     const fork={door:[[-.61,-.61],[.61,-.61],[.61,.61],[-.61,.61]].map(([x,y])=>
       new T.Vector3(x,2.25+y,.427).applyMatrix4(houseFrame))};
-    const counter=inset(houseFrame,0,1.16,.411,1.19,.346,320,96);
-    function shore(x,depth,scale,yaw,grass){
-      const point=pondPoint(x,.251,depth);
-      const base=frame(point,yaw,scale);
-      footing(grass?'grass':'earth',base,3.43,2.2);
-      hedge(base,0,-.04,-.72,2.95,0,192);
-      for(const side of [-1,1]){
-        hedge(base,side*1.25,0,.38,.94,-side*.58);
-        const pad=new T.Vector3(1.3*side,0,1.15).applyMatrix4(base);
-        pad.y=0;
-        lily(frame(pad,yaw),0,0,.57*scale,side<0 && !grass?'half':'bud');
+    // A small, fixed stained-glass emblem identifies the studio. Its arch,
+    // carving and hanging lamp stand forward of the original door recess.
+    cottage.push(solid('workshop arch',houseFrame,(_,face)=>{
+      relief(face,'arch',2.61,2.46,.868,.358,(x,y,tone)=>{
+        if(x>73 && y>17)return .635;
+        if(x<14 || x>71 || y<9)return .569;
+        if(tone===0xe473ae || tone===0xff98bc || tone===0xb95392)return .59;
+        if((x-42)**2+(y-30)**2<280)return .472;
+        return x<18 || x>66 || x>57 && y>42 && y<60 ? .523:.415;
+      });
+    }));
+    function island(base){
+      // A single continuous turf top; use the same edge for the cut bank and reflected waterline.
+      const front=[[-3.73,1.18],[-3.61,.65],[-3.28,.32],[-2.96,.16],[-2.38,-.04],[-1.68,.04],[-1.34,-.14],[-.98,-.46],[-.51,-.73],
+        [.1,-.77],[.63,-.69],[1.18,-.40],[1.57,-.09],[1.83,.04],[2.22,.15],
+        [2.91,.36],[3.29,.75],[3.91,1.15],[4.49,1.42],[5.11,1.83],[5.58,2.45],[5.74,3.16]];
+      const rear=[[-3.73,1.18],[-3.36,2.14],[-2.92,2.43],[-1.96,2.76],[-1.34,3.03],
+        [-.1,3.84],[1.7,4.14],[3.57,4.29],[4.62,4.12],[5.36,3.71],[5.74,3.16]];
+      function trace(points,x){
+        let i=1;
+        while(points[i][0]<x)i++;
+        const [xa,za]=points[i-1],[xb,zb]=points[i];
+        return za+(zb-za)*(x-xa)/(xb-xa);
       }
-      return base;
+      const grain=(i,j)=>{const v=sin(i*338.74+j*72.515)*227.13;return v-Math.floor(v)};
+      const pace=.057;
+      const coast=u=>trace(front,u)+.038*sin(u*8)+.022*sin(u*22)-.11*clamp((u-1.1)/.8)*clamp((4.68-u)/1.7);
+      const height=(u,v)=>.251-.116*clamp((-u-.54)/1.2)-.096*clamp((v-.32)/1.96)*clamp((u+2.1)/1.8)-.042*clamp((u-3.7)/1.13);
+      const stripes=[];
+      for(let i=Math.round(front[0][0]/pace);i<Math.round(front[front.length-1][0]/pace);i++){
+        const u=(i+.5)*pace,l=Math.round(coast(u)/pace),r=Math.ceil(trace(rear,u)/pace);
+        stripes.push({i,l,r});
+      }
+      // Positions in metres relative to the easel: centre, radii, skew.
+      const pavers=[[-.21,-.60,.39,.125,-.12],[-.04,-.31,.38,.125,.08],
+        [.58,.19,.28,.135,.34],[.92,.55,.32,.16,.33],[1.23,.96,.31,.168,.12],
+        [1.49,1.41,.34,.175,-.11],[1.7,1.87,.35,.178,-.11],[1.8,2.26,.365,.154,.025]];
+      const path=(u,v)=>{
+        const centre=v<0?.23*v:.07+1.38*v-.253*v*v;
+        return abs(u-centre)-.345-.073*sin(7*v)-.035*sin(v*17+2*u);
+      };
+      solid('island bank',base,(_,face)=>{
+        const pt=(x,z,t=0)=>[x*pace,height(x*pace,z*pace)+t,-z*pace];
+        for(let k=0;k<stripes.length;k++){
+          const {i,l,r}=stripes[k],x=(i+.5)*pace;
+          for(let j=l;j<r;j++){
+            const v=(j+.5)*pace,near=j-l,g=grain(i,j),s=grain(Math.floor((i+.6*sin(j))*.29),Math.floor(j*.4));
+            const shine=sin(x*6+v*4)+.72*cos(v*7-x*.8)+.58*sin(x*3-v*4)+s+g*.28;
+            const shade=(x<-1.4 && v>.25 && v<1.92) || (x<.74 && v>-.23+.06*sin(9*x) && v<.3 && x>-.7) || (v>2.17+.1*sin(7*x) && x<3.85 && x>-.22);
+            let tone=(shine>2.4?inks[9]:shine>1.05?mint:shine>.02?inks[6]:sea);
+            if(near<=2)tone=near===0?(s>.6?inks[9]:mint):near===1?mint:inks[6];
+            if(shade)tone=shine>1.8?sea:shine>.8?pine:0x25485b;
+            if(near>0)for(const [cx,cy,rw,rd,phase] of pavers){
+              const a=(x-cx)/rw,b=(v-cy-(x-cx)*phase)/rd;
+              const radius=max(abs(a),abs(b),(abs(a)+abs(b))*.665);
+              if(radius>=1.09)continue;
+              tone=radius>.98 || b<-.61 ? 0x364466 : radius>.81 ? 0x5f6580 : s<.4 ? 0x99919a : 0xb6a7a3;
+              if(b>.63 && radius<1)tone=0xd7cfbd;
+              if(shade)tone=radius<.89?0x66627a:0x333250;
+            }
+            face(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),tone);
+          }
+          function rim(a,b,j){
+            const h=grain(Math.floor(i/4),j),edge=-.04-.014*h;
+            const va=pt(...a),vb=pt(...b),at=(p,t)=>[p[0],t,p[2]];
+            function tier(lo,hi,c){face(at(va,lo[0]),at(vb,lo[1]),at(vb,hi[1]),at(va,hi[0]),c)}
+            const band=t=>[va[1]+t,vb[1]+t];
+            tier([-.05,-.05],band(-.104),h>.44?navy:0x25345c);
+            tier(band(-.104),band(edge),h>.68?0x40516e:inks[3]);
+            tier(band(edge),band(-.014),h>.55?sea:pine);
+            tier(band(-.014),band(0),h>.44?inks[6]:sea);
+          }
+          rim([i,l],[i+1,l],l);rim([i+1,r],[i,r],r);
+          const left=stripes[k-1],right=stripes[k+1];
+          for(let j=l;j<r;j++){
+            if(!left || j<left.l || j>=left.r)rim([i,j+1],[i,j],j);
+            if(!right || j<right.l || j>=right.r)rim([i+1,j],[i+1,j+1],j);
+          }
+        }
+        // A few low sprays and fallen petals mark the edge of the shared lawn.
+        function chip(u,v,w,h,ink,up=.004){
+          const p=(a,b)=>[a,height(a,b)+up,-b];face(p(u,v),p(u+w,v),p(u+w,v+h),p(u,v+h),ink);
+        }
+        for(let i=0;i<114;i++){
+          const x=-2.65+7*grain(i,71),v=coast(x)+.17+grain(i,143)*1.22;
+          if(v>2.46 || abs(x)<.66 && v<.15 || (x>0 && path(x,v)<.09))continue;
+          const w=x<0 ? .031 : .04,y=height(x,v);
+          if(grain(i,81)>.59){
+            chip(x,v,w*1.25,w*1.4,rose);chip(x-w*.55,v+w*.7,w*1.25,w*1.6,i%3?pink:inks[21],.007);
+            continue;
+          }
+          const c=i%4?sea:pine;
+          for(let k=-1;k<=1;k++){
+            const a=x+k*w*.64,h=(.042+.056*grain(i,k))* (k===0?1:.74),u=a+w*.4*k;
+            face([a,y-.003,-v],[a+w*.58,y-.003,-v],[u+w*.58,y+h,-v],[u,y+h,-v],c);
+            face([u,y+h,-v],[u+w*.58,y+h,-v],[u+w*.58,y+h+.016,-v],[u,y+h+.016,-v],i%4===0?gold:inks[9]);
+          }
+        }
+      });
     }
-    const home=shore(rightX,rightDepth,rightWidth/2.45,bearing-.21,true);
+    const home=frame(pondPoint(rightX,.251,rightDepth),bearing-.21,rightWidth/2.45);
+    footing('grass',home,3.43,2.2);
+    hedge(home,0,-.04,-.72,2.95,0,192);
+    for(const side of [-1,1]){
+      hedge(home,side*1.25,0,.38,.94,-side*.58);
+      const pad=new T.Vector3(side<0?-.44:1.3,0,1.28).applyMatrix4(home);
+      pad.y=0;
+      lily(frame(pad,bearing-.21),0,0,.57*rightWidth/2.45,'bud');
+    }
     const keepsakes=window.NVPerch?.model?.(T,'planet',print);
     if(keepsakes){
       keepsakes.applyMatrix4(home);add(keepsakes);
@@ -2060,7 +2158,85 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       add(new T.DirectionalLight(0xffd28a,2.28)).position.set(-3,5,1);
       add(new T.DirectionalLight(0x8bb9fa,1.19)).position.set(4,2,-3);
     }
-    const mount=shore(leftX,leftDepth,leftWidth/1.72,bearing+.26,false);
+    island(bank(0,0,0));
+    const stagePose=bank(1.755,.175,2.86);
+    // Recess the paper behind the curtains and posts. Its ink is a separate
+    // moving layer, so the scenery and its reflection never contain a baked cel.
+    const unit=3.96/160;
+    const theater=solid('garden theater',stagePose,(loft,face)=>{
+      // Leave room behind the moving hem below the bottom of the paper.
+      const pendant=(x,y)=>y>=44 && y<70 && (x<14 || x>=146);
+      relief(face,'theater',160*unit,141*unit,-.06,-.38,(x,y)=>{
+        if(y<44)return y<38?.31:.45;
+        if(y>=122)return y>=130?.42:.48;
+        if(pendant(x,y))return -.38;
+        return x<23 || x>=137 || y>=120 ? .365 : .23;
+      });
+      // Only the illustrated view uses the two flat pendants on the plate.
+      // Suspend round paper shades at the same hooks in the eaves. Work in
+      // the print's row coordinates, from the tassel up to the roof.
+      for(const side of [-1,1]){
+        const ring=(row,r)=>[(141-row)*unit-.06,r*unit,side*73.5*unit,.235];
+        const amber=0xffc755,copper=0xe58943,brass=0xca8a45;
+        const ribs=[gold,amber,gold,amber,copper,0x923d3e,copper,amber];
+        loft([ring(60,3.7),ring(59,4.7),ring(58,5.65),ring(56,5.65),
+          ring(54,5.65),ring(51,5.65),ring(50,4.7),ring(49,3.7)],24,(j,i)=>{
+          const facet=i%8;
+          if(j<2 || j===7)return facet===5 ? bark : copper;
+          if(j===2 || j===6)return facet>=4 && facet<=6 ? copper : amber;
+          if(j===4 && facet===0)return cream;
+          return ribs[facet];
+        },.72*unit);
+        // Stepped lacquer caps, brass bands, chain and knotted silk.
+        for(const y of [62,49]){
+          loft([ring(y,2.9),ring(y-.6,3.9),ring(y-1.5,3.9),ring(y-2,2.9)],12,
+            (j,i)=>j===2 ? (i%4 ? brass : oak) : plum,.46*unit);
+        }
+        loft([ring(47.3,.76),ring(43,.76)],8,brass,.42*unit);
+        loft([ring(65.5,.68),ring(64,1.25),ring(63.5,.65),ring(61.6,.65)],8,
+          (j,i)=>j===2 && i%3 ? gold : brass,.4*unit);
+        loft([ring(69.2,1.8),ring(68,1.65),ring(65,.96)],12,
+          (j,i)=>j===1 ? rose : i%3 ? 0xcb4d7c : 0xff9181,.5*unit);
+      }
+    });
+    const screen=inset(stagePose,-2*unit,(141-88)*unit-.06,.24,48*unit,48*unit,128,128);
+    screen.material.transparent=true;
+    screen.material.depthWrite=false;
+    const screenMap=screen.material.map;
+    screenMap.generateMipmaps=false;screenMap.minFilter=T.NearestFilter;
+    const projector=screenMap.image.getContext('2d');
+    projector.imageSmoothingEnabled=false;
+    // The curtain hangs between the recessed paper and the proscenium. Use
+    // the same native pixels and projection for the brass loop and its target.
+    const drape=inset(stagePose,0,59*unit-.06,.319,114*unit,76*unit,114,76);
+    const fabric=drape.material.map;
+    drape.visible=false;drape.material.transparent=true;
+    drape.material.alphaTest=.5;drape.renderOrder=2;
+    fabric.generateMipmaps=false;fabric.minFilter=T.NearestFilter;
+    const front=new T.Vector3(0,0,1).transformDirection(stagePose), gaze=new T.Vector3();
+    fork.facing=camera=>camera.getWorldDirection(gaze).dot(front)<-.84;
+    fork.pull=[[40,45],[58,45],[58,83],[40,83]].map(([x,y])=>
+      new T.Vector3(x*unit,y*unit-.06,.319).applyMatrix4(stagePose));
+    // Keep the whole spread of each bed outside the footings on both wings.
+    hedge(stagePose,2.68,-.035,.42,1.22,-.12,168);
+    hedge(stagePose,-2.82,-.024,.30,1.52,.12,168);
+    hedge(stagePose,3.30,-.055,-.18,1.07,-.4,196);
+    const tree=local(shore,-2.28,.105,-1.01,.0238,-.025);
+    tree.scale(new T.Vector3(.982,1.06,1));
+    hedge(tree,7,0,-11,88,-.1,180);
+    hedge(tree,-24,0,25,64,.04,192);hedge(tree,42,0,26,60,-.28,180);
+    wisteriaTree(tree,'island tree');
+    // The pads along this edge follow the shifted shoreline on narrow screens.
+    for(const [u,v,w,kind,cells] of [[2.55,-.82,.69,'half',128],[2.03,-.99,.36,'bud'],
+      [2.96,-.52,.38,'leaf'],[3.82,.69,.47,'half'],[3.41,.22,.34,'leaf'],[4.59,1.23,.44,'bud'],
+      [-1.58,-.9,.6,'half'],[-1.12,-1.08,.46,'bud'],[1.56,-.58,.37,'leaf']]){
+      lily(bank(u,0,v),0,0,w,kind,cells);
+    }
+    const mount=bank(0,.251,0),size=.633+.047*phone;
+    mount.scale(new T.Vector3(size,size,size));
+    // These two low beds fill the foreground at the end of the turn; the
+    // smaller shelf tiles lose entire petals between adjacent eye positions.
+    for(const side of [-1,1])hedge(mount,side*1.25,0,.38,.94,-side*.58,152);
     solid('oak easel',mount,(loft,face)=>{
       // The paper and miniature strip are still live on the front, while
       // the clamp, tray and paint wells project out over the splayed legs.
@@ -2107,11 +2283,17 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     // Keep the constellation in front of the book's enlarged touch margin
     // on short, wide screens. The painted stars move with their stone.
     const wide=clamp((aspect-1.25)/.45);
-    const brush=leftX+leftWidth*1.035+.19*wide, stars=rightX-rightWidth*(.95-phone*.262)-.46*wide;
+    const stars=rightX-rightWidth*(.95-phone*.262)-.46*wide;
     const brushWidth=min(.652,spanX*leftDepth*.135), starWidth=min(.67,spanX*rightDepth*.125);
-    const start=-.52+.32*phone;
-    const count=Math.max(1,Math.round((start-brush)/brushWidth));
-    for(let i=0;i<count;i++)step(brush+(start-brush)*i/count,leftDepth-.27-.17*i,brushWidth,i===0?'brush':null);
+    const fromWorld=pondFrame.clone().invert();
+    const pathHead=new T.Vector3(-.17,0,1.26).applyMatrix4(shore).applyMatrix4(fromWorld);
+    const junction=landings[7].clone().applyMatrix4(fromWorld);
+    const length=Math.hypot(pathHead.x-junction.x,pathHead.z-junction.z);
+    const count=max(1,Math.round((length-.36*(1-phone))/(brushWidth*1.1)));
+    for(let i=0;i<count;i++){
+      const f=i*brushWidth*1.1/length,at=pathHead.clone().lerp(junction,f);
+      step(at.x,-at.z-.22*sin(PI*f),brushWidth,i===0?'brush':null);
+    }
     step(stars,rightDepth-.315-.22*wide,starWidth,'stars');
     if(stars>1.55)step((stars+.43)*.5,rightDepth-.22,.493);
 
@@ -2135,7 +2317,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       motes.instanceMatrix.needsUpdate=true;
     }
     const matrix=new T.Matrix4(),rgb=new T.Color();
-    let lightbox, displayed, walker, shadow, drawn, block, carved;
+    let displayed, hasReel, costume, walker, shadow, drawn, block, carved;
     function expose(strip, sheet){
       const map=strip.material.map,pen=map.image.getContext('2d');
       pen.imageSmoothingEnabled=false;
@@ -2152,13 +2334,29 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       }
       map.needsUpdate=true;
     }
-    function advance(door){
-      const map=counter.material.map,pen=map.image.getContext('2d');
-      pen.fillStyle='#462340';pen.fillRect(0,0,320,96);
-      pen.fillStyle='#fffbd6';print(pen,door.source,160,6,5,304);
-      const blank=door.blank && door.index===door.selected;
-      pen.fillStyle='#67d2ad';print(pen,`${door.index+1}/${door.count}${blank?' BLANK':''}`,160,53,5,304);
-      map.needsUpdate=true;
+    function project(frame,t){
+      const version=frame ? frame.version : Math.floor(t*8)%4;
+      if(displayed===version && !!frame===hasReel)return;
+      displayed=version;hasReel=!!frame;
+      const size=screenMap.image.width;
+      projector.clearRect(0,0,size,size);
+      if(frame){
+        // Keep the original colors and alpha, including an intentionally
+        // empty cel. The same surface is drawn in the pond reflection.
+        projector.drawImage(frame.canvas,0,0,size,size);
+      }else{
+        // The stand-in uses the same five inks as the easel sample.
+        const inks={r:'#d04648',k:'#140c1c',w:'#fffafa',y:'#dad45e',g:'#8595a1'};
+        const foot=['......y...y...','......y.......','.....y....y...','.........y....'][version];
+        const rows=[...stamp,foot,foot,foot.replaceAll('y..','yyy')];
+        rows.forEach((row,y)=>{
+          for(let x=0;x<row.length;x++)if(row[x]!=='.'){
+            projector.fillStyle=inks[row[x]];
+            projector.fillRect((x+1)*8,(y+1)*8,8,8);
+          }
+        });
+      }
+      screenMap.needsUpdate=true;
     }
     // A little relief print walks the actual tread centres, not a sprite that
     // turns with the visitor. Extrude runs of adjacent pixels from the active
@@ -2167,7 +2365,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       const {width:w,height:h}=image;
       if(!walker || walker.instanceMatrix.count<w*h){
         if(walker){scene.remove(walker);walker.dispose();walker.material.dispose();}
-        // Light the face from within like the door. Blue edges reveal the
+        // Light the face from within like the stage. Blue edges reveal the
         // thickness without turning the visitor's whites into brown at night.
         if(!block){
           block=cube.clone();
@@ -2216,10 +2414,13 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       shadow.position.copy(foot);shadow.scale.set(.31*size,.145*size,1);
       shadow.material.opacity=.64*(1-lift);
     }
-    function update(t,{tint='#fffafa',pondDoor,pondSheet,motion}){
-      pixels.visible=!pondDoor;
-      if(!pondDoor)chicken(t,tint);
-      counter.visible=!!pondDoor;strip.visible=!!pondSheet;
+    function update(t,{pondDoor,pondSheet,motion}){
+      project(pondDoor,t);
+      drape.visible=!!pondDoor?.drape;
+      if(drape.visible && (fabric.image!==pondDoor.drape || costume!==pondDoor.costume)){
+        fabric.image=pondDoor.drape;fabric.needsUpdate=true;costume=pondDoor.costume;
+      }
+      strip.visible=!!pondSheet;
       if(pondSheet && drawn!==pondSheet.version){
         drawn=pondSheet.version;
         expose(strip,pondSheet);
@@ -2231,34 +2432,28 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
         paper.material.map.needsUpdate=true;paper.visible=true;
       }
       clock.value=t;
-      if (pondDoor && !lightbox) {
-        const map = new T.CanvasTexture(pondDoor.canvas);
-        map.colorSpace=T.SRGBColorSpace;
-        map.magFilter=map.minFilter=T.NearestFilter;
-        map.generateMipmaps=false;
-        lightbox=add(new T.Mesh(flat,new T.MeshBasicMaterial({map,transparent:true})));
-        lightbox.position.copy(doorPoint);
-        lightbox.rotation.setFromRotationMatrix(houseFrame);
-        lightbox.scale.set(1.36,1.36,1);
-      }
       hop(pondDoor);
       drift(t);
-      if(lightbox)lightbox.visible=!!pondDoor;
-      if(pondDoor && displayed!==pondDoor.version){
-        displayed=pondDoor.version;
-        advance(pondDoor);
-        lightbox.material.map.needsUpdate=true;
-      }
       // Low reuses a stationary mirror during playback. Edits to either print
       // and the frame restored on pause must still refresh it at a fixed pose.
-      mirrorKey=pondDoor ? `${drawn}:${motion ? pondDoor.published : pondDoor.version}` : lastTint;
+      mirrorKey=pondDoor ? `${drawn}:${costume}:${motion ? pondDoor.published : pondDoor.version}` : displayed;
     }
-    return {...view,update,draw,keepsakes,fork,
+    // Stand back from the original easel pivot as the horizontal field
+    // narrows. Keep both the right eave and the outside leg in frame.
+    const angle=55+phone*20;
+    const halfWidth=aspect*Math.tan(angle*PI/360);
+    const retreat=max(min(4.04,.60+2.05*spanX),3.2/halfWidth-2.36,1.6/halfWidth+.2);
+    const islandView={
+      aim:new T.Vector3(.835,0,-1.25).applyMatrix4(shore),
+      eye:new T.Vector3(.835,1.53+.82*phone,retreat).applyMatrix4(shore),
+      pitch:-Math.atan(.435/5)-.099*phone,fov:angle
+    };
+    return {...view,update,draw,keepsakes,fork,islandView,
       dispose(){tileInk?.dispose();samples?.dispose();plantPlate?.dispose();view.dispose();},
       pick(ray){
         if(walker?.visible && ray.intersectObject(walker,false).length)return true;
         const hit=ray.intersectObjects(scene.children,true).find(NVPerch.solid);
-        return !!hit && (cottage.includes(hit.object) || hit.object===counter || hit.object===pixels);
+        return !!hit && cottage.includes(hit.object);
       }
     };
   }

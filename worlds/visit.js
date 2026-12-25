@@ -6,6 +6,7 @@ const Nightfall = (() => {
   // and number of native pixels passing the pond material's alphaTest (.5).
   // A damaged PNG can fire load and even keep its silhouette with wrong colours.
   const pondDrawings=[
+    ['arch',0x68374ddf,5703],['theater',0x76921993,18045],
     ['sky',0x105e2dbc,119680],['sun',0x44420592,1806],['mountains',0x28b9da27,12267],
     ['hills',0x3d7d861e,8636],['pines',0xf58774e3,5417],['workshop',0x857a24de,3430],
     ['facade',0x378e7ac6,3430],['tiles',0x5107fd83,2645],['wall',0x4a657093,1595],

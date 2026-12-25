@@ -161,9 +161,25 @@ window.createPassage = function createPassage(T, {host, enabled, wake, resetLook
     camera.position.copy(eye);camera.lookAt(target);
     const [wide,high]=space.limits || [52,21];
     camera.rotation.reorder('YXZ');
+    const bearing=camera.rotation.y;
     camera.rotation.y-=radians(wide)*yaw*(1-inspect);
+    // Follow the gap between the paper and stage as we round the fork.
+    // Finish the dolly before the turn: small adjustments near the easel
+    // are pure pans and retain the same plant samples and reflection eye.
+    const side=space.islandView;
+    const reach=side && yaw<0 ? 1-T.MathUtils.smoothstep(distance,1,2) : 0;
+    if(reach){
+      const turn=-yaw,amount=T.MathUtils.smoothstep(turn,0,.8)*reach;
+      const aim=side.aim, start=Math.atan2(eye.x-aim.x,eye.z-aim.z);
+      if(amount===1)camera.position.copy(side.eye);
+      else camera.position.lerp(side.eye,amount);
+      const toward=Math.atan2(camera.position.x-aim.x,camera.position.z-aim.z);
+      camera.rotation.y=T.MathUtils.lerp(camera.rotation.y,toward+(bearing-start)*(1-turn),reach);
+      camera.rotation.x=T.MathUtils.lerp(camera.rotation.x,side.pitch,amount);
+      fov=T.MathUtils.lerp(fov,side.fov,amount);
+    }
     if (clasp.isConnected) {
-      const angle=`${Math.round(-wide*yaw)}deg`;
+      const angle=`${Math.round(reach ? T.MathUtils.radToDeg(camera.rotation.y-bearing) : -wide*yaw)}deg`;
       if (home.style.getPropertyValue('--needle')!==angle) home.style.setProperty('--needle',angle);
     }
     camera.rotation.x=clamp(camera.rotation.x+radians(high)*pitch*(1-inspect),-1.53,1.53);

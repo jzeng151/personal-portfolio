@@ -98,6 +98,70 @@ const cottage = page => button(page, 'Enter the cottage: Doodle-Do editor');
 const app = page => page.frameLocator('iframe[title="Doodle-Do editor"]:visible');
 const frames = page => app(page).getByRole('group',{name:'Frames',exact:true}).getByRole('button');
 const leave = page => button(page,'Back to garden').click();
+for (const phone of [false,true]) {
+  test(`illustrated ${phone?'phone':'desktop'}: the easel plays in color beside it, never on the cottage`, async t => {
+    const page = await garden(t,{phone});
+    await page.locator('body[data-graphics-error] #art[src]').evaluate(img=>img.decode());
+    const easel = button(page,'Paint at the easel'), door = cottage(page);
+    const screen = door.locator('canvas');
+    const [s,e,d] = await Promise.all([screen.boundingBox(),easel.boundingBox(),door.boundingBox()]);
+    assert.ok(s && s.x >= e.x+e.width && s.x < e.x+2*e.width && s.y+s.height <= e.y+e.height &&
+      (s.x+s.width <= d.x || s.y >= d.y+d.height), 'the screen belongs to the easel bank, away from the entrance');
+
+    // Read the rendered paper, not just the colored RGBA backing canvas.
+    const paper = async () => page.evaluate(async png => {
+      const image = new Image(); image.src='data:image/png;base64,'+png; await image.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.drawImage(image,0,0);
+      return [0.28,0.78].map(x=>Array.from(ctx.getImageData(image.width*x,image.height*.53,1,1).data));
+    },(await screen.screenshot()).toString('base64'));
+    const press = (target,options) => phone ? target.tap(options) : target.click(options);
+    await press(easel);
+    await press(button(page,'Frame 3'));
+    await press(button(page,'Clear frame'));
+    await press(button(page,'Garden'));
+    const entry = await door.screenshot();
+    const blank = await paper();
+    assert.ok(blank.every(([r,g,b])=>r>210 && g>180 && b>120),'clearing the cel reveals lit paper');
+    await press(easel);
+    await press(button(page,'Mint'));
+    const sheet = page.getByLabel('Drawing sheet',{exact:true});
+    const box = await sheet.boundingBox();
+    await press(sheet,{position:{x:box.width*.28,y:box.height*.53}});
+    await press(button(page,'Garden'));
+    const [ink,empty] = await paper();
+    assert.deepEqual(ink,[99,201,165,255],'the mint drawing keeps its color onstage');
+    assert.deepEqual(empty,blank[1]);
+    assert.equal((await door.screenshot()).equals(entry),true,'the entrance does not play the drawing');
+    assert.equal(await door.locator('.planet-reel').isVisible(),false);
+  });
+}
+
+test('panning the illustrated cottage away keeps its shortcut clear of the stage',async t => {
+  const page = await garden(t,{phone:true,viewport:{width:320,height:568}});
+  const right = button(page,'Look right'), left = button(page,'Look left');
+  await right.tap();await right.tap();
+  const door = cottage(page);
+  // The left edge still shows part of the real door at this width.
+  const edge = await door.boundingBox();
+  assert.ok(edge.x<0 && edge.x+edge.width>0);
+  await page.touchscreen.tap((edge.x+edge.width)/2,edge.y+edge.height/2);
+  await button(app(page),'Add frame').waitFor();
+  await leave(page);
+  for(let i=0;i<4;i++)await left.tap();
+  await page.locator('.planet-cottage.planet-offpath').waitFor();
+  await button(page,'Paint at the easel').focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await door.evaluate(el=>el.matches(':focus-visible')));
+  const [d,s] = await Promise.all([door.boundingBox(),door.locator('canvas').boundingBox()]);
+  assert.ok(s.x+s.width<=d.x || s.y>=d.y+d.height,'the shortcut must not cover the performance');
+  assert.equal(await door.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  await page.keyboard.press('Enter');
+  await button(app(page),'Add frame').waitFor();
+  await leave(page);
+  await button(page,'Read the Doodle-Do book').tap();
+  await page.getByRole('dialog',{name:'Project books'}).waitFor();
+});
 
 test('the cottage opens the real editor, carries a copy and keeps both versions through conflict and reload', async t => {
   const page = await garden(t);

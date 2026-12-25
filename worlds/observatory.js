@@ -168,7 +168,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     if (place.stops) {
       const ease = !s.motion || force ? 1 : 1-Math.exp(-dt*9);
       if (!host.classList.contains('inspecting')) easeLook(yaw,pitch,ease);
-      passage.frame(camera,now,s,drawnX/.43,drawnY/.15,host.dataset.inspection==='remix');
+      passage.frame(camera,now,s,drawnX/(drawnX<0 ? leftSweep() : .43),drawnY/.15,host.dataset.inspection==='remix');
       projectTools();
       if (place.keepsakes) window.NVPerch?.align?.(place.perch,place.keepsakes,camera,width,height);
       if (place.draw) place.draw(renderer,scene,camera);
@@ -282,7 +282,8 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     release(); key=null; labels=[]; selection=[];
     canvas.remove(); canvas.classList.remove('dragging');
   }
-  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-.43,.43); hoverX=0; wake();}
+  const leftSweep=()=>place?.islandView ? .30 : .43;
+  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-leftSweep(),.43); hoverX=0; wake();}
   const events = new AbortController();
   const listen = (obj,type,handler) => obj.addEventListener(type,handler,{signal:events.signal});
   function returnToDesk() {
@@ -334,7 +335,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
           passage.move(pointer.walk-dy/Math.max(140,height*.42));
           return;
         }
-        yaw=clamp(pointer.yaw-dx/width*.95,-.43,.43);
+        yaw=clamp(pointer.yaw-dx/width*.95,-leftSweep(),.43);
         pitch=clamp(pointer.pitch+dy/height*.35,-.15,.15);
         hoverX=hoverY=0; canvas.classList.add('dragging'); wake();
       }

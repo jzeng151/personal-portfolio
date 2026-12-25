@@ -1,13 +1,13 @@
 /* Two small shores flank the last run of stepping stones. */
 .nv-place[data-place=planet] {
-  --pond-pan:0%; --pond-left:clamp(86px,calc(19% + var(--pond-pan)),34%);
+  --pond-pan:0vw; --pond-left:clamp(57px,calc(16vw + var(--pond-pan)),30vw);
+  --bank-bottom:23dvh; --stage-width:min(23vw,calc(1.48 * var(--pond-easel)));
   --pond-right:clamp(66%,calc(82% + var(--pond-pan)),100% - 92px);
   --pond-easel:clamp(92px,min(17vw,23dvh),236px);
   --pond-book:clamp(130px,min(21vw,29dvh),286px);
   --pond-gold:#ffce84; --pond-dark:#27172e;
 }
-/* Nightfall's landscape and portrait crops scale the same 320 × 180 print.
-   The moving 16 × 16 cel and the sign live in the door control, not the ink. */
+/* Nightfall's landscape and portrait crops scale the same 320 × 180 print. */
 body[data-screen=planet][data-graphics-error] #art {image-rendering:pixelated}
 .nv-place[data-place=planet]:not(.planet-spatial) {--pond-dot:calc(max(100vw / 320,100dvh / 180) / .91)}
 @media (aspect-ratio < 1) {
@@ -34,7 +34,7 @@ body.with-keepsakes[data-screen=planet]:has(.finder) #shell > :is(#motion,#quiet
 body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.planet-spatial)::before,
 body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.planet-spatial) > :is(.planet-easel,.planet-fork,.planet-islet,.planet-cottage) {visibility:hidden}
 .planet-easel,.planet-cottage,.planet-islet {position:absolute; margin:0; padding:0; border:0; background:transparent; isolation:isolate}
-.planet-easel {left:var(--pond-left);bottom:23%;width:var(--pond-easel);aspect-ratio:66/83;transform:translateX(-50%)}
+.planet-easel {left:var(--pond-left);bottom:var(--bank-bottom);width:var(--pond-easel);aspect-ratio:66/83;transform:translateX(-50%)}
 .planet-islet {left:var(--pond-right);bottom:16%;width:var(--pond-book);aspect-ratio:2.45;transform:translateX(-50%)}
 .planet-islet .nv-perch {inset:0;width:100%}
 .planet-easel::before,.planet-islet::before {
@@ -42,12 +42,13 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
   background:url(planet-bank.svg) center bottom/contain no-repeat; transform:translate(-50%,56%);
   pointer-events:none;
 }
-.planet-easel::before {width:186%;transform:translate(-50%,52%) scaleX(-1)}
+.nv-place:not(.planet-spatial) .planet-easel {z-index:1}
+.planet-easel::before {left:101%;width:281%;transform:translate(-50%,65%) scaleX(-1)}
 .planet-stand {display:block;position:absolute;inset:0;background:url(planet-easel.svg) center/contain no-repeat}
 .planet-stand canvas {position:absolute;left:27.5%;top:30%;width:40%;height:auto}
 .planet-easel:is(:hover,:focus-visible) .planet-stand {filter:drop-shadow(0 0 12px #ffcb77)}
 .planet-easel:focus-visible {outline:3px solid #ffdc85;outline-offset:5px;box-shadow:0 0 0 5px #19112e}
-.planet-fork {position:absolute;left:var(--pond-left);right:calc(100% - var(--pond-right));top:79%;height:clamp(16px,3.4vw,60px);transform:rotate(2deg);transform-origin:left center;pointer-events:none}
+.planet-fork {position:absolute;left:var(--pond-left);right:calc(100% - var(--pond-right));top:calc(102dvh - var(--bank-bottom));height:clamp(16px,3.4vw,60px);transform:rotate(2deg);transform-origin:left center;pointer-events:none}
 .planet-fork::before,.planet-fork::after {
   content:'';position:absolute;inset:0 31% 0 6%;
   background:round left center/25% 100% url("data:image/svg+xml,%3Csvg viewBox='0 0 25 11' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath fill='%2329273e' d='M5 0h14v1h3v2h1v5h-2v2H4V9H2V7H1V3h2V1h2z'/%3E%3Cpath fill='%23494c60' d='M3 5h19v2h-2v2H5V8H3z'/%3E%3Cpath fill='%23b8b8bc' d='M5 1h14v1h2v2h1v2h-3v1H5V6H3V5H2V3h2V2h1z'/%3E%3Cpath fill='%23dedbd2' d='M5 1h11v1H5zM4 2h4v1H4z'/%3E%3C/svg%3E");
@@ -58,7 +59,7 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
   top:99%;left:112%;pointer-events:auto;filter:drop-shadow(0 4px 1px #130e28b3);
 }
 .planet-islet .nv-perch > [data-chart] .planet-stone {left:auto; right:166%; top:88%}
-.planet-cottage {left:60%;top:46%;width:40px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:5%}
+.planet-cottage {left:var(--door-x,60%);top:var(--door-y,46%);width:40px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:5%}
 .planet-sign {
   position:absolute;left:50%;bottom:107%;transform:translateX(-50%);
   font:bold clamp(13px,1.2vw,19px)/1.16 Consolas,monospace;white-space:nowrap;
@@ -67,31 +68,46 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
   padding:1px 7px;
 }
 .planet-sign::before,.planet-sign::after {color:#ffb851;content:'✦';font-size:.6em;vertical-align:middle;margin:0 3px}
-.planet-cottage:not(.planet-live,.planet-offpath) {min-width:calc(16 * var(--pond-dot))}
 .planet-cottage:not(.planet-live,.planet-offpath) .planet-sign {
   bottom:108%;min-width:calc(46 * var(--pond-dot));padding:0 4px;
   font-size:max(11px,calc(5 * var(--pond-dot)));line-height:1.55;
   color:#ffeab2;background:#462340;text-shadow:none;outline:none;
   border:var(--pond-dot) solid #22183f;box-shadow:inset 0 var(--pond-dot) #a24b51;
 }
-/* The WebGL sign is painted on the timber itself. Leave picking its face
-   to the cottage raycast so a turned view has no invisible hit over the sky. */
-.planet-live :is(.planet-sign,.planet-reel),.planet-live.planet-offpath::before {display:none}
-.planet-cottage canvas {width:100%;height:100%;background:#352347;border:2px solid #e8ae67;box-shadow:0 0 3px 2px #331b29,0 0 12px #ffbb5a}
-.planet-cottage:not(.planet-live,.planet-offpath) canvas {background:none;border:0;box-shadow:none}
-.planet-cottage.planet-live canvas {display:none}
+/* The compositor stays in the cottage control for both renderers. Offset its
+   illustrated presentation from the moving doorway to the easel's bank. */
+.planet-reel,.planet-theater,.planet-live .planet-sign,.planet-offpath .planet-sign {display:none}
+body[data-graphics-error] .planet-cottage:not(.planet-live,.planet-offpath)::after {
+  content:'';position:absolute;left:50%;bottom:-17%;width:151%;aspect-ratio:87/82;
+  transform:translateX(-50%);background:url(planet-arch.png) center/contain no-repeat;
+  image-rendering:pixelated;pointer-events:none;
+}
+body[data-graphics-error] .planet-cottage:not(.planet-live) .planet-theater {
+  display:block;position:absolute;pointer-events:none;width:var(--stage-width);aspect-ratio:160/141;
+  left:calc(50% - var(--door-x) + var(--pond-left) + .22 * var(--pond-easel));
+  bottom:calc(50% + var(--door-y) - 100dvh + var(--bank-bottom) + .13 * var(--pond-easel));
+  background:url(planet-theater.png) center/contain no-repeat;image-rendering:pixelated;
+}
+/* Keep even the departing print inside the 48 × 48 patch of lit paper. */
+.planet-theater > span {position:absolute;left:calc(54 / 160 * 100%);top:calc(64 / 141 * 100%);width:30%;aspect-ratio:1;overflow:hidden}
+.planet-theater canvas {width:100%;height:100%;image-rendering:pixelated}
 .planet-cottage:focus-visible,.planet-cottage:not(.planet-live):hover {outline:2px solid #ffe8a7;outline-offset:3px;box-shadow:0 0 20px #fdb75c}
-.planet-offpath::before {position:absolute;content:'';inset:-48% -27% -21%;z-index:-1;background:linear-gradient(#fbac69,#904340 40%,#542737 41%);clip-path:polygon(50% 0,100% 33%,92% 33%,92% 100%,8% 100%,8% 33%,0 33%)}
+.planet-cottage.planet-offpath {pointer-events:none}
+@media(max-aspect-ratio:5/4) {
+  .nv-place[data-place=planet] {--bank-bottom:19dvh;--stage-width:min(22dvh,calc(1.48 * var(--pond-easel)))}
+}
 @media(max-aspect-ratio:4/5) {
-  .nv-place[data-place=planet] {--pond-easel:clamp(82px,25vw,166px);--pond-left:23%;--pond-right:75%;--pond-book:clamp(120px,34vw,192px)}
+  .nv-place[data-place=planet] {--pond-easel:clamp(82px,25vw,166px);--pond-left:17vw;--pond-right:75%;--pond-book:clamp(120px,34vw,192px);
+    --bank-bottom:21dvh;--stage-width:min(19dvh,calc(1.32 * var(--pond-easel)))}
+  .planet-easel::before {left:92%;width:min(275%,57vw)}
   .nv-place[data-place=planet]:not(.planet-spatial)::before {content:'';position:absolute;top:0;left:0;width:min(22vw,12dvh);aspect-ratio:1/2;background:url(planet-vine.svg) center/contain no-repeat;pointer-events:none}
-  .planet-easel {bottom:27%} .planet-islet {bottom:17%}
-  .planet-fork {top:74%;transform:rotate(20deg);height:4.7vw}
+  .planet-islet {bottom:17%}
+  .planet-fork {transform:rotate(10deg);height:4.7vw}
   .planet-stone {left:88%;top:106%}
   .planet-islet .nv-perch > [data-chart] .planet-stone {right:147%;top:124%}
 }
 @media(max-height:490px) {
-  .planet-easel {bottom:23%} .planet-islet {bottom:22%}
+  .planet-islet {bottom:22%}
   .planet-islet .nv-perch > [data-chart] .planet-stone {top:93%;right:151%}
 }
 
@@ -114,17 +130,13 @@ body.with-activity:not([data-graphics-error]) .nv-place[data-place=planet]:not(.
   inset:auto auto max(14px,env(safe-area-inset-bottom)) 14px;transform:none;
   width:1px;height:1px;pointer-events:none;opacity:0;
 }
-.planet-spatial :is(.planet-easel:not(.on-shore),.planet-offpath):focus-visible {
+.planet-spatial .planet-easel:not(.on-shore):focus-visible,.planet-cottage.planet-offpath:focus-visible {
   opacity:1;width:auto;height:auto;aspect-ratio:auto;padding:10px;
   background:#2a192f;color:#ffedc5;font:600 14px Georgia,serif;
 }
-.planet-spatial :is(.planet-easel:not(.on-shore),.planet-offpath):focus-visible::after {
+.planet-spatial .planet-easel:not(.on-shore):focus-visible::after,.planet-cottage.planet-offpath:focus-visible::after {
   content:attr(aria-label);position:static;display:block;background:none;
 }
-.planet-reel {position:absolute;top:111%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
-  font:600 clamp(11px,1vw,15px) Georgia,serif;color:#ffefc6;background:#452338;border:1px solid #eeab70;
-  padding:3px 7px;box-shadow:0 2px 0 2px #30152b,0 5px 12px #19132c91}
-.planet-offpath .planet-reel {display:none}
 
 /* The working position: a clamped canvas, monitor housing and paint tray. */
 .nv-place[data-place=planet] dialog {position:fixed;inset:0;margin:auto;border:0;padding:0;font:600 15px/1.25 'DM Sans','Segoe UI',sans-serif;color:#fff2d5;max-height:100dvh;max-width:100vw;overscroll-behavior:contain}

@@ -56,7 +56,7 @@
       </button>
       <button class="planet-cottage" aria-label="Enter the cottage: Doodle-Do editor" aria-haspopup="dialog">
         <span class="planet-sign" aria-hidden="true">Doodle-Do</span>
-        <canvas width="128" height="128" aria-hidden="true"></canvas>
+        <span class="planet-theater" aria-hidden="true"><span><canvas width="128" height="128"></canvas></span></span>
         <span class="planet-reel" aria-hidden="true"></span>
       </button>
       <div class="planet-islet"></div>
@@ -569,26 +569,27 @@
       if (studio.open && editor && !editor.hidden) capture();
     },{signal});
 
-    // Only the illustration has to supply an image of the door.
+    // The illustrated theater shares the compositor but not the door's position.
     const plate = document.getElementById('plate');
     function illustrate() {
       if (!document.body.dataset.graphicsError) return;
       const b = plate.getBoundingClientRect(), a=host.getBoundingClientRect();
-      const cx=b.left-a.left+b.width*.603,cy=b.top-a.top+b.height*.469,unit=b.width*.022;
+      const cx=b.left-a.left+b.width*.603,cy=b.top-a.top+b.height*.469;
+      const size=Math.max(32,b.width*16/320); // Door spans sixteen dots of the print.
       const w=host.clientWidth, h=host.clientHeight;
-      if (!w || !h || !Number.isFinite(cx+cy+unit)) return;
-      const away = cx<20 || cx>w-20 || cy<50 || cy>h-20 || unit<=0;
-      const size = away ? 44 : Math.max(32,unit);
+      if (!w || !h || !Number.isFinite(cx+cy+size)) return;
+      const away = !b.width || cx+size/2<=0 || cx-size/2>=w || cy+size/2<=0 || cy-size/2>=h;
       host.classList.remove('planet-spatial');
       bank=lens=null;
       brushStone.hidden=stars.hidden=true;
       cottage.classList.remove('planet-live');
       cottage.classList.toggle('planet-offpath',away);
-      cottage.style.left = (away ? w*.5 : cx)+'px';
-      cottage.style.top = (away ? h*.64 : cy)+'px';
-      cottage.style.width = size+'px';
+      // Keep only the keyboard shortcut in the viewport once the door leaves.
+      cottage.style.setProperty('--door-x',away ? '50vw' : cx+'px');
+      cottage.style.setProperty('--door-y',away ? '50dvh' : cy+'px');
+      cottage.style.width = away ? '' : size+'px';
       const shift = clamp((cx/w-(w<h ? .56 : .62))*45,-6,6);
-      host.style.setProperty('--pond-pan',shift+'%');
+      host.style.setProperty('--pond-pan',shift+'vw');
     }
     const observe = new MutationObserver(illustrate);
     observe.observe(plate,{attributes:true,attributeFilter:['style']});

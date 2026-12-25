@@ -98,7 +98,7 @@ test('sunlight reaches the sky, flowering canopy and lotus beds',async t=>{
 });
 test('the pond uses the chicken’s ink weight on the wisteria and workshop',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
-  for(const clip of [{x:100,y:65,width:377,height:268},{x:592,y:184,width:240,height:225}]) {
+  for(const clip of [{x:24,y:64,width:350,height:248},{x:592,y:184,width:240,height:225}]) {
     const shots=await crops(page,clip);
     const {coverage,lines,median}=await shots.evaluate(([{width,data}],palette)=>{
       const colours=new Set(palette),spans=[];
@@ -145,16 +145,16 @@ async function crossSections(t,cuts){
   },cuts);
 }
 test('the flanking wisteria trunks and silk lantern have round sections, not painted fronts',async t=>{
-  const sections=await crossSections(t,[[-4.82,1.54,9.32,1],[7.58,1.66,10.33,1],[-3.48,2.35,9.68,.45]]);
+  const sections=await crossSections(t,[[-4.656,1.5,12.703,1],[7.58,1.66,10.33,1],[-3.739,1.795,12.362,.45]]);
   for(const [width,depth] of sections)assert.ok(Math.min(width,depth)>.28 && depth>width*.5,JSON.stringify(sections));
 });
 test('the first lotus blooms above the water in both directions, and the flowerbed has a back',async t=>{
-  const [lily,bed]=await crossSections(t,[[2.454,.214,14.367,.32],[-5.28,.27,10.28,.7]]);
+  const [lily,bed]=await crossSections(t,[[2.454,.214,14.367,.32],[-4.68,.28,13.52,.5]]);
   assert.ok(Math.min(...lily)>.16,`bloom: ${lily}`);
   assert.ok(bed[1]>.34,`hedge: ${bed}`);
 });
 test('a stepping stone has a continuous rim from just under the tread to the pond',async t=>{
-  const cuts=await crossSections(t,[.04,.125,.194].map(y=>[.55,y,14.33,.83]));
+  const cuts=await crossSections(t,[.04,.125,.194].map(y=>[.50,y,14.64,.83]));
   for(const [width,depth] of cuts)assert.ok(width>.85 && depth>.48,JSON.stringify(cuts));
 });
 test('the two mountain ranges have sloping ground below the ridgelines',async t=>{
@@ -172,6 +172,166 @@ test('the two mountain ranges have sloping ground below the ridgelines',async t=
     place.dispose();return ranges;
   });
   assert.ok(slopes.every(d=>d>3),`run to the foothills: ${slopes}`);
+});
+test('a left turn at the pond faces the easel across one continuous bank',async t=>{
+  const page=await garden(t,1600,900);
+  const pose=async()=>page.evaluate(async()=>{
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const visit=NVVisits.active,frame=visit.frame;
+    let lens,bank;
+    visit.frame=(camera,place)=>{lens=camera;bank=place.fork;frame.call(visit,camera,place);};
+    try{viewer.projectTools();}finally{visit.frame=frame;}
+    const [a,b,c]=bank.easel,front=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    const look=lens.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    return {angle:Math.atan2(look.x,-look.z),alignment:look.dot(front)};
+  });
+  const start=await pose();
+  for(const key of 'aa')await page.keyboard.press(key);
+  const turned=await pose();
+  const degrees=(start.angle-turned.angle)*180/Math.PI;
+  assert.ok(Math.abs(degrees-50)<1,`expected the easel at the shorter left turn, got ${degrees}°`);
+  assert.ok(turned.alignment<-.999,'the paper faces the path');
+  // The ground between the easel and stage is a walk, not an open water channel.
+  const turf=await crops(page,{x:760,y:573,width:271,height:63});
+  const coverage=await turf.evaluate(([{data,width,height}])=>{
+    let green=0;
+    for(let i=0;i<data.length;i+=4)if(data[i+1]>105 && data[i+1]>data[i]+30 && data[i+1]>data[i+2])green++;
+    return green/(width*height);
+  });
+  assert.ok(coverage>.27,`expected the shared lawn, got ${coverage}`);
+  await page.keyboard.press('r');
+  assert.deepEqual(await pose(),start);
+});
+test('tiny turns by the two path bushes pan without shifting the planting underfoot',async t=>{
+  const page=await garden(t,1366,768,false,{quality:'high'});
+  await page.mouse.move(440,170);await page.mouse.down();
+  const views=[];
+  for(const x of [815,821,827,821,815]){
+    await page.mouse.move(x,170);
+    views.push(await page.evaluate(async()=>{
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const visit=NVVisits.active,frame=visit.frame;
+      let pose;
+      visit.frame=(camera,place)=>{
+        pose={eye:camera.position.toArray(),angle:camera.rotation.y};
+        frame.call(visit,camera,place);
+      };
+      try{viewer.projectTools();}finally{visit.frame=frame;}
+      return pose;
+    }));
+  }
+  await page.mouse.up();
+  // A stationary eye reuses the same samples for each petal, even in reverse.
+  assert.ok(views[2].angle>views[1].angle && views[1].angle>views[0].angle);
+  for(const view of views)assert.deepEqual(view.eye,views[0].eye);
+  assert.deepEqual(views[0],views[4]);assert.deepEqual(views[1],views[3]);
+});
+async function stageInks(page,clip){
+  const frames=await crops(page,clip);
+  return frames.evaluate(([{data}])=>{
+    const ink={red:0,yellow:0,white:0,slate:0,mint:0,outline:0,paper:0};
+    const swatches={0xd04648:'red',0xdad45e:'yellow',0xfffafa:'white',0x8595a1:'slate',
+      0x63c9a5:'mint',0x140c1c:'outline',0xfffbd6:'paper'};
+    for(let i=0;i<data.length;i+=4){
+      const key=swatches[data[i]<<16|data[i+1]<<8|data[i+2]];
+      if(key)ink[key]++;
+    }
+    return ink;
+  });
+}
+test('the island leaves open water under the lotus pads on both sides of the stage',async t=>{
+  const p=await garden(t,390,844);
+  const stranded=await p.evaluate(async()=>{
+    const T=window.THREE,images=await Nightfall.load('wisteria'),failed=[];
+    for(const aspect of [390/844,1,1280/800,16/9]){
+      const scene=new T.Scene(),place=NightVisits.buildGarden(T,scene,{aspect,keepsakes:true,images});
+      scene.updateMatrixWorld();
+      const shore=scene.children.filter(o=>['island bank','slate','pearl','stone','brush','stars'].includes(o.name));
+      const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),point=new T.Vector3();
+      for(const mesh of scene.children.filter(o=>o.name.startsWith('lotus '))){
+        const vertices=mesh.geometry.attributes.position;
+        // Include the new fork and the main path. Neither turf nor a tread
+        // should cut through a pad at the waterline.
+        const seen=new Set();
+        for(let i=0;i<vertices.count;i++){
+          point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);
+          if(point.y>.04)continue;
+          const key=Math.round(point.x*8)+':'+Math.round(point.z*8);
+          if(seen.has(key))continue;
+          seen.add(key);
+          point.y=1;ray.set(point,down);
+          if(ray.intersectObjects(shore,false).length){failed.push([aspect,mesh.name]);break;}
+        }
+      }
+      place.dispose();
+    }
+    return failed;
+  });
+  assert.deepEqual(stranded,[]);
+});
+test('the two theater lanterns have round lit shades, not dark slabs behind a print',async t=>{
+  const page=await garden(t,1280,720);
+  const shades=await page.evaluate(async()=>{
+    const T=window.THREE,scene=new T.Scene(),images=await Nightfall.load('wisteria');
+    const place=NightVisits.buildGarden(T,scene,{aspect:16/9,keepsakes:true,images});
+    scene.updateMatrixWorld();
+    const stage=scene.getObjectByName('garden theater'),u=3.96/160;
+    const samples=[-1,1].map(side=>{
+      const center=new T.Vector3(side*73.5*u,(141-54.5)*u-.06,.235);
+      return Array.from({length:16},(_,i)=>{
+        const angle=(i+.25)*Math.PI/8,normal=new T.Vector3(Math.sin(angle),0,Math.cos(angle));
+        const origin=center.clone().addScaledVector(normal,7*u).applyMatrix4(stage.matrixWorld);
+        const ray=new T.Raycaster(origin,normal.negate().transformDirection(stage.matrixWorld));
+        const hit=ray.intersectObject(stage,false)[0];
+        return hit ? stage.worldToLocal(hit.point).distanceTo(center)/u : 0;
+      });
+    });
+    place.dispose();return samples;
+  });
+  for(const radii of shades){
+    assert.ok(Math.min(...radii)>4.5 && Math.max(...radii)<6.6 &&
+      Math.max(...radii)-Math.min(...radii)<.5,`shade around the whole lamp: ${radii}`);
+  }
+});
+test('theater joinery leaves the curtain hem whole, pendants clear and flowers off the planks',async t=>{
+  const p=await garden(t,1280,720);
+  const result=await p.evaluate(async()=>{
+    const T=window.THREE,scene=new T.Scene(),images=await Nightfall.load('wisteria');
+    const place=NightVisits.buildGarden(T,scene,{aspect:16/9,keepsakes:true,images});
+    scene.updateMatrixWorld();
+    const stage=scene.getObjectByName('garden theater'),inverse=stage.matrixWorld.clone().invert();
+    const point=new T.Vector3(),direction=new T.Vector3(0,0,-1).transformDirection(stage.matrixWorld);
+    // Sample the actual front surfaces in the native artwork grid, not the flat PNG.
+    function depth(x,y){
+      point.set((x+.5-80)*3.96/160,(140.5-y)*3.96/160-.06,1).applyMatrix4(stage.matrixWorld);
+      const hit=new T.Raycaster(point,direction).intersectObject(stage,false)[0];
+      return hit ? Math.round((1-hit.distance)*1000) : null;
+    }
+    // The stationary backdrop must not contain a second pair of tied wings.
+    const paint=document.createElement('canvas').getContext('2d');
+    paint.drawImage(images.theater,0,0);
+    const plain=[30,129].every(x=>paint.getImageData(x,54,1,54).data.every((v,i)=>i%4!==0 || v>220));
+    const hems=[28,131].map(x=>[108,111,112,115,118].map(y=>depth(x,y)));
+    const lamps=[0,1].map(side=>[7,13,16].map(x=>depth(side?159-x:x,53)));
+    let flowers=0,beds=0;
+    for(const bed of scene.children.filter(o=>['east bed','west bed','edging','woodland'].includes(o.name))){
+      const vertices=bed.geometry.attributes.position,local=new T.Matrix4().multiplyMatrices(inverse,bed.matrixWorld);
+      for(let i=0;i<vertices.count;i++){
+        point.fromBufferAttribute(vertices,i).applyMatrix4(local);
+        if(Math.abs(point.x)<4 && Math.abs(point.z)<1 && point.y>.06){
+          beds++;
+          if(Math.abs(point.x)<1.96 && point.z>-.38 && point.z<.48 && point.y<.47)flowers++;
+        }
+      }
+    }
+    place.dispose();return {plain,hems,lamps,flowers,beds};
+  });
+  assert.ok(result.plain,'there is only light behind the gathered fabric');
+  assert.ok(result.beds>0);
+  assert.deepEqual({steps:result.hems.map(row=>new Set(row).size),
+    clear:result.lamps.map(([lamp,gap,post])=>lamp>0 && gap===null && post>0),flowers:result.flowers},
+    {steps:[1,1],clear:[true,true],flowers:0});
+  assert.ok(result.hems.flat().every(z=>z>0));
 });
 test('the easel board has a back and the cottage sign and window boxes stand proud of the door',async t=>{
   const page=await garden(t,1366,768);
@@ -218,20 +378,22 @@ test('the ridges beside the cottage use distinct, saturated bands instead of a s
   assert.ok(top12>.45 && largest<.65 && runs>.62,`expected clusters of several tones: ${top12}, ${largest}, ${runs}`);
   assert.ok(saturation>.43,`washed-out ridges: ${saturation}`);
 });
-test('the door still shows the chicken if the optional easel tools are unavailable',async t=>{
+test('the garden theater still plays the sample if the optional easel tools are unavailable',async t=>{
   const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
   t.after(()=>page.close());
   await page.route('**/visits/planet.js',route=>route.abort());
   await page.goto(url);
   await page.locator('body.immersive .passage').waitFor();
-  const {paper}=await sample(page,{x:690,y:343,width:34,height:32});
-  assert.ok(paper>.14,`expected the white chicken, got ${paper}`);
+  for(const key of 'aaa')await page.keyboard.press(key);
+  const ink=await stageInks(page,{x:713,y:271,width:135,height:132});
+  assert.ok(ink.red>60 && ink.yellow>90 && ink.white>1200 && ink.outline>600 && ink.paper>3500,JSON.stringify(ink));
 });
 test('the left shore leaves all four thumbnail papers visible at the fork',async t=>{
   const page=await garden(t,1366,768);
+  for(const key of 'aaa')await page.keyboard.press(key);
   // The painted strip can be behind a bank even when its touch target works.
-  for(const x of [201,228,255,282]) {
-    const {paper}=await sample(page,{x,y:583,width:19,height:20});
+  for(const x of [458,493,529,564]) {
+    const {paper}=await sample(page,{x,y:517,width:19,height:20});
     assert.ok(paper>.48,`thumbnail at ${x} obscured: ${paper}`);
   }
 });
@@ -286,7 +448,7 @@ test('the workshop and island have separate high and low flowers among the leave
 });
 test('the walking stones are gray granite, not the same green as the pads',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
-  for(const y of [611,653,711]){
+  for(const y of [632,672,733]){
     const shots=await crops(page,{x:655,y,width:72,height:8});
     const stone=await shots.evaluate(([{data}])=>{
       let n=0;
@@ -306,7 +468,7 @@ for(const quality of ['high','low'])test(`the lotus and pad keep sharp blocks of
   // edges must move with the plant, not snap back to every third scanline.
   for(const [name,x,y,width,height,tones] of [
     ['petals',310,669,88,53,petals],
-    ['right lotus',970,669,86,56,petals],
+    ['right lotus',970,678,86,56,petals],
     ['pads',280,726,135,42,[0x22536b,0x168282,0x2eac92,0x67d2ad,0xd1f3ae,0x4ae6d6]]
   ]){
     await page.keyboard.press('r');
@@ -371,7 +533,7 @@ test('the side lotuses keep separate petals as they pass the book and easel',asy
   // At the edges these flowers are wider than when turned into the centre.
   // Check the strokes separating the stacked petals, then look at the bank.
   await checkInk(page,'book lotus',1155,708,119,74,.06,.105);
-  await checkInk(page,'easel lotus',125,677,110,57,.07,.105);
+  await checkInk(page,'easel lotus',463,690,110,57,.07,.105);
   await page.mouse.move(825,630);await page.mouse.down();
   await page.mouse.move(460,630,{steps:12});
   await checkInk(page,'turned lotus',640,655,71,52,.12);
@@ -387,7 +549,7 @@ test('the near bed, petals and lily pad retain their fine ink on approach',async
   await checkInk(page,'leaf veins',1001,644,80,23,.08);
   await page.mouse.up();
   await page.keyboard.press('w');
-  await checkInk(page,'Firefly bend flowers',42,650,136,109,.06);
+  await checkInk(page,'Firefly bend flowers',311,454,136,109,.06);
   await page.keyboard.press('w');
   await checkInk(page,'workshop bed',22,584,202,140,.06);
 });
@@ -424,7 +586,7 @@ test('the garden does not smear its pixel edges when the backing store is scaled
   }
 });
 for(const [name,step,x,y,width,height] of [
-  ['lotus',0,302,664,94,66],['island bed',1,249,400,203,82]
+  ['lotus',0,302,664,94,66],['island bed',1,302,432,203,82]
 ])test(`the ${name} keeps its paint as it travels across the screen`,async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
   if(step)await page.keyboard.press('w');
@@ -465,7 +627,7 @@ for(const quality of ['high','low'])test(`plant detail does not flash on and off
   ] : [
     [0,'near lotus',.006,{x:300,y:664,width:101,height:73}],
     [0,'lily pad',.012,{x:270,y:728,width:137,height:39}],
-    [1,'island leaves',.002,{x:222,y:398,width:247,height:96}]
+    [1,'island leaves',.002,{x:284,y:421,width:247,height:96}]
   ];
   for(const [steps,name,limit,clip] of clips){
     await page.keyboard.press('r');
@@ -493,10 +655,10 @@ for(const quality of ['high','low'])test(`plant detail does not flash on and off
 });
 test('reflections have broad connected areas rather than rows of bright dashes',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
-  // The gap on the left is framed by two flowers and a pad. Sample the
-  // water between and below them, not the sharp outlines of the petals.
+  // Sample open water alongside the workshop and below the new fork,
+  // not the sharp outlines of the petals or the granite rims.
   for(const [x,y,width,height] of [
-    [713,465,70,80],[868,562,70,80],[378,540,37,32],[433,599,120,18],[521,528,40,65]
+    [713,465,70,80],[868,562,70,80],[532,714,37,32],[457,739,120,18],[532,691,40,65]
   ]){
     const shots=await crops(page,{x,y,width,height});
     const breaks=await shots.evaluate(([{data,width}])=>{
@@ -538,25 +700,30 @@ test('at Water lilies the windows stay put while light plays over their reflecti
   assert.ok(moving>80,`expected some moving light, got ${moving} pixels`);
 });
 for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',false],['Cottage','low',true]]) {
-  test(`at Water lilies a blank ${source} frame clears the reflection without a turn (${quality}, ${playing?'playing':'paused'})`,async t=>{
+  test(`at the theater a blank ${source} frame clears the reflection without a turn (${quality}, ${playing?'playing':'paused'})`,async t=>{
     const page=await garden(t,1366,768,false,{quality});
     const painted=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const reflectedInk=async()=>{
       await painted();
-      // The chicken's white breast, dimmed by the water below the door.
-      const shots=await crops(page,{x:815,y:597,width:22,height:16});
+      // The yellow foot picks up the plum water tint. Distinguish it from
+      // both the cool silhouette and the warm paper left by an empty frame.
+      const shots=await crops(page,{x:779,y:693,width:16,height:9});
       return shots.evaluate(([{data}])=>{
         let ink=0;
-        for(let i=0;i<data.length;i+=4)if(Math.min(data[i],data[i+1],data[i+2])>90)ink++;
+        for(let i=0;i<data.length;i+=4){
+          const r=data[i],g=data[i+1],b=data[i+2];
+          if(r>g+12 && b>g+15 && r<120)ink++;
+        }
         return ink;
       });
     };
     await page.keyboard.press('w');
     await page.locator('.bearing span',{hasText:'Water lilies'}).waitFor();
-    assert.ok(await reflectedInk()>150,'the original white print should reflect');
+    for(const key of 'aaa')await page.keyboard.press(key);
+    assert.ok(await reflectedInk()>92,'the original painted foot should reflect');
     if(playing)await page.locator('#motion').click();
     if(source==='Cottage') {
-      await page.touchscreen.tap(827,327);
+      await button(page,'Enter the cottage: Doodle-Do editor').press('Enter');
       const app=page.frameLocator('iframe:visible');
       await button(app,'Add frame').tap();
       if(playing) {
@@ -567,7 +734,7 @@ for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',f
       }
       await button(page,'Back to garden').tap();
     } else {
-      for(const key of ['Tab','Tab','Tab','Enter'])await page.keyboard.press(key);
+      await button(page,'Paint at the easel').press('Enter');
       await button(page,'Clear frame').tap();
       await button(page,'Garden').tap();
     }
@@ -579,12 +746,12 @@ for(const [source,quality,playing] of [['Cottage','high',false],['Easel','low',f
     await painted();
     await page.keyboard.press('a');
     const returned=await reflectedInk();
-    assert.ok(returned<30 && still<30,`white pixels with a blank print: ${still} at rest, ${returned} after turning`);
+    assert.ok(returned<30 && still<30,`reflected ink with a blank print: ${still} at rest, ${returned} after turning`);
     if(source==='Easel') {
       await button(page,'Paint at the easel').press('Enter');
-      await button(page,'Frame 2').tap();
+      await button(page,'Undo').tap();
       await button(page,'Garden').tap();
-      assert.ok(await reflectedInk()>150,'switching to a painted frame restores the reflection');
+      assert.ok(await reflectedInk()>92,'switching to a painted frame restores the reflection');
     }
   });
 }
@@ -609,8 +776,9 @@ test('the left roofline slopes up to the ridge without tall square steps',async 
 });
 test('the hanging paper lantern has wood divisions across its lit face',async t=>{
   const page=await garden(t,1366,768,false,{quality:'high'});
+  for(const key of 'aaa')await page.keyboard.press(key);
   // Look inside the paper, not at the dark outline or its wooden caps.
-  const shot=await crops(page,{x:210,y:322,width:57,height:47});
+  const shot=await crops(page,{x:285,y:253,width:57,height:47});
   const rows=await shot.evaluate(([{data,width,height}])=>{
     const frame=new Set([0x733746,0xa24b51,0x462340,0xca8a45]);
     let divided=0;
@@ -630,8 +798,9 @@ test('the hanging paper lantern has wood divisions across its lit face',async t=
 });
 test('the paper lantern under the left tree has a wide middle and narrow shoulders',async t=>{
   const page=await garden(t,1366,768);
-  const band=y=>sample(page,{x:208,y,width:63,height:8});
-  const middle=await band(340),shoulder=await band(316);
+  for(const key of 'aaa')await page.keyboard.press(key);
+  const band=y=>sample(page,{x:283,y,width:63,height:8});
+  const middle=await band(270),shoulder=await band(246);
   assert.ok(middle.amber>.54 && middle.amber>shoulder.amber+.13,
     `paper lantern: ${middle.amber} across the middle, ${shoulder.amber} at the top`);
 });
@@ -871,7 +1040,7 @@ test('turning past the shore retires pointer targets, not keyboard actions, on a
     await button(p,'Garden').tap();
   }
 });
-test('at the workshop the print belongs to the door, not a caption in front of it',async t=>{
+test('the workshop keeps the handoff accessible without a frame counter on the door',async t=>{
   const p=await garden(t,390,844);
   await button(p,'Paint at the easel').tap();
   await button(p,'Clear frame').tap();
@@ -988,20 +1157,20 @@ for(const height of [180,184,200,210]){
 }
 test('the oak side opens the desk without selecting a hidden miniature',async t=>{
   const p=await garden(t,1366,768);
-  for(const key of 'waaa')await p.keyboard.press(key);
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  // The tray covers the third paper at this angle. Check the rendered tap site.
-  const wood=await sample(p,{x:133,y:668,width:9,height:9});
+  // Seen obliquely at the fork, the left support is next to the papers.
+  const wood=await sample(p,{x:236,y:584,width:9,height:9});
   assert.equal(wood.paper,0);
-  await p.touchscreen.tap(137,672);
+  await p.touchscreen.tap(240,588);
   assert.equal(await button(p,'Frame 1').getAttribute('aria-pressed'),'true');
   await button(p,'Frame 2').tap();
   await button(p,'Garden').tap();
-  await p.touchscreen.tap(137,672);
+  await p.touchscreen.tap(240,588);
   assert.equal(await button(p,'Frame 2').getAttribute('aria-pressed'),'true');
 });
 for(const flat of [false,true])test(`easel insert, remove and undo preserve the adjoining drawings and reload (${flat?'illustrated':'3D'})`,async t=>{
   const p=await garden(t,375,667,flat);
+  if(!flat)for(const key of 'aaa')await p.keyboard.press(key);
   const desk=button(p,'Paint at the easel');
   await desk.press('Enter');
   const timeline=p.getByRole('group',{name:'Choose a frame'});
@@ -1040,6 +1209,7 @@ for(const flat of [false,true])test(`easel insert, remove and undo preserve the 
 });
 for(const flat of [false,true])test(`duplicate frame inserts an independent drawing and can be undone (${flat?'illustrated':'3D'})`,async t=>{
   const p=await garden(t,320,568,flat);
+  if(!flat)for(const key of 'aaa')await p.keyboard.press(key);
   await button(p,'Paint at the easel').press('Enter');
   const duplicate=button(p,'Duplicate frame');
   const fourInView=()=>p.getByRole('group',{name:'Choose a frame'}).evaluate(strip=>
@@ -1091,12 +1261,24 @@ test('one drawing is a still; inserting a second restarts the timed easel previe
   await button(p,'Garden').press('Enter');await p.clock.runFor(50);
   assert.match(await p.locator('.planet-cottage').getAttribute('aria-description'),/2 of 2, blank/);
 });
+test('the oak crossbar follows the selected end of a longer film and picks its actual cels',async t=>{
+  const p=await garden(t,1280,800);
+  for(const key of 'aaa')await p.keyboard.press(key);
+  await button(p,'Paint at the easel').press('Enter');
+  const add=button(p,'Add frame');assert.equal(await add.count(),1);
+  await button(p,'Frame 4').tap();for(let i=0;i<3;i++)await add.tap();
+  await button(p,'Garden').tap();await p.touchscreen.tap(515,570);
+  assert.equal(await button(p,'Frame 7').getAttribute('aria-pressed'),'true');
+  await button(p,'Garden').tap();await p.touchscreen.tap(393,570);
+  assert.equal(await button(p,'Frame 4').getAttribute('aria-pressed'),'true');
+});
 test('the last miniature on the oak crossbar opens frame four',async t=>{
   const p=await garden(t,1280,800);
-  await p.touchscreen.tap(277,614);
+  for(const key of 'aaa')await p.keyboard.press(key);
+  await p.touchscreen.tap(515,570);
   assert.equal(await button(p,'Frame 4').getAttribute('aria-pressed'),'true');
   await button(p,'Garden').tap();
-  await p.touchscreen.tap(195,619);
+  await p.touchscreen.tap(393,570);
   assert.equal(await button(p,'Frame 1').getAttribute('aria-pressed'),'true');
 });
 for (const flat of [true,false]) {
