@@ -103,13 +103,18 @@ test('curved arrows lift the paper on hover without committing a turn', async t 
     const paper = book.locator('.nv-spread:not([hidden]) .nv-leaf').nth(label === 'Next spread' ? 1 : 0);
     const clip = () => paper.evaluate(el => getComputedStyle(el).clipPath);
     const flat = await clip();
+    const print = arrow.locator('svg');
+    const ink = await print.boundingBox();
     await arrow.hover();
+    assert.deepEqual(await print.boundingBox(), ink, 'the arrow stays printed as the corner lifts');
     await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.deepEqual(await print.boundingBox(), ink, 'the lifted corner leaves the ink in place');
     assert.notEqual(await clip(), flat);
     assert.equal(await book.locator('.nv-turning').count(), 0);
     await page.mouse.move(5,5);
     await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     assert.equal(await clip(), flat);
+    assert.deepEqual(await print.boundingBox(), ink);
     await arrow.click();
     await book.locator('.nv-turning').waitFor({state:'detached'});
   }

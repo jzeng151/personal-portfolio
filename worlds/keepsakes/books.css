@@ -103,7 +103,7 @@
 .nv-books .nv-shelf {justify-self:start; white-space:nowrap; gap:4px}
 .nv-books .nv-shelf b {font-weight:inherit}
 .nv-books .nv-corner {position:absolute; bottom:0; box-sizing:border-box; width:88px; height:54px;
-  justify-content:flex-end; padding-right:17px; color:var(--cloth); outline-offset:-5px}
+  justify-content:flex-end; padding-right:48px; color:var(--cloth); outline-offset:-5px}
 .nv-books .nv-corner svg {width:34px; pointer-events:none}
 .nv-books .nv-next {right:0}
 .nv-books .nv-previous {left:0; transform:scaleX(-1)}
@@ -126,10 +126,8 @@
     background:linear-gradient(142deg,#9e713d 48%,#e2bd83 60%,#fae5ba 82%)}
   .nv-books .nv-corner::after {clip-path:polygon(0 100%,9% 63%,17% 26%,23% 9%,45% 5%,100% 0);
     background:linear-gradient(142deg,#ad773e 9%,#efd29b 18%,#fff7df 31%,#f6d9a3 42%,#a67440 51%)}
-  .nv-books .nv-corner svg {transition:transform var(--peel)}
   body:not(.still,.paused) .nv-books:not(.nv-moving,.nv-turning) {
     & .nv-corner:hover::before, & .nv-corner:hover::after {transform:scale(1)}
-    & .nv-corner:hover svg {transform:translate(-31px,-7px) rotate(-12deg)}
     & .nv-spread:has(.nv-next:hover) .nv-leaf:nth-child(2) {
       clip-path:polygon(0 0,100% 0,100% calc(100% - 50px),calc(100% - 64px) 100%,0 100%,0 100%)}
     @container (min-width:740.01px) {
