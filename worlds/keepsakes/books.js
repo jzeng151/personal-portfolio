@@ -441,6 +441,92 @@
 
   const demonstrations = {planet: chicken, soilsense: research, popengine: permits, renshuu: receipts, betwixt: writing};
 
+  // Keep the real spine in its grid slot while it comes forward. The closed
+  // cover meets it in the centre, then swings about the book's sewn edge.
+  async function moveBook(root, id, render, returning = false) {
+    if (root.matches('.nv-moving')) return;
+    if (!root.animate || document.body.matches('.still,.paused') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      render();
+      return;
+    }
+    const dialog = root.closest('dialog');
+    const play = (node, frames, duration) => node.animate(frames, {
+      duration, direction: returning ? 'reverse' : 'normal', fill: 'both', easing: 'ease-in-out'
+    });
+    async function stage(node, animations) {
+      const back = root.querySelector('.nv-shelf');
+      if (back) back.disabled = true;
+      root.querySelector('.nv-dismiss').focus({preventScroll: true});
+      node.inert = true;
+      await Promise.allSettled(animations.map(animation => animation.finished));
+      animations.forEach(animation => animation.cancel());
+      node.inert = false;
+      if (back) back.disabled = false;
+    }
+    function lift() {
+      const shelf = root.querySelector('.nv-case');
+      const spine = shelf.querySelector(`[data-volume="${id}"]`);
+      const box = spine.getBoundingClientRect();
+      const view = (dialog || root).getBoundingClientRect();
+      const x = view.left + view.width / 2 - box.left - box.width / 2;
+      const y = view.top + view.height / 2 - box.top - box.height / 2;
+      const turn = box.width > box.height ? 'rotateX' : 'rotateY';
+      spine.style.zIndex = '2';
+      return stage(shelf, [
+        play(spine, [
+          {transform: 'none'},
+          {transform: 'translateY(-14px) scale(1.09)', offset: .32},
+          {transform: `translate(${x}px,${y}px) scale(1.23) ${turn}(-72deg)`}
+        ], 750),
+        play(shelf, [{opacity: 1}, {opacity: 1, offset: .65}, {opacity: 0}], 750)
+      ]).finally(() => spine.style.removeProperty('z-index'));
+    }
+    async function unfold() {
+      const binding = root.querySelector('.nv-binding');
+      const board = document.createElement('div');
+      board.className = 'nv-board';
+      board.setAttribute('aria-hidden', 'true');
+      board.innerHTML = `${emblem(id)}<strong>${volumes[id].title}</strong>`;
+      binding.append(board);
+      const wide = getComputedStyle(board).getPropertyValue('--fold').trim() === 'half';
+      const closed = wide ? 'translateX(-25%) scale(.82)' : 'translateX(0%) scale(.82)';
+      const animations = [
+        play(binding, [
+          {transform: closed, opacity: 0}, {transform: closed, opacity: 1, offset: .19},
+          {transform: 'translateX(0%) scale(1)', opacity: 1}
+        ], 950),
+        play(board, [
+          {transform: 'perspective(1800px) rotateY(20deg)'},
+          {transform: 'perspective(1800px) rotateY(0deg)', offset: .24},
+          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 1, offset: .62},
+          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 0, offset: .63},
+          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 0}
+        ], 950)
+      ];
+      if (wide) {
+        const leaf = binding.querySelector('.nv-spread:not([hidden]) .nv-leaf');
+        animations.push(play(leaf, [
+          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 0, offset: 0},
+          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 0, offset: .62},
+          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 1, offset: .63},
+          {transform: 'perspective(1800px) rotateY(0deg)'}
+        ], 950));
+      }
+      await stage(binding, animations);
+      board.remove();
+    }
+    root.classList.add('nv-moving');
+    try {
+      await (returning ? unfold() : lift());
+      if (!root.isConnected || (dialog && !dialog.open)) return;
+      render();
+      await (returning ? lift() : unfold());
+    } finally {
+      root.classList.remove('nv-moving');
+      root.querySelector(returning ? `[data-volume="${id}"]` : 'h2')?.focus({preventScroll: true});
+    }
+  }
+
   function open(host, options, initial) {
     // Standalone Wellspring opens its own book. The attic can preselect any spine.
     const {visit, close, outcome, keepsake, currentWorld = initial} = options;
@@ -470,7 +556,8 @@
           <div class="nv-timber"></div>
         </div>`, returnTo ? `[data-volume="${returnTo}"]` : '.nv-cover');
       for (const cover of root.querySelectorAll('.nv-cover')) {
-        cover.onclick = () => read(cover.dataset.volume);
+        const id = cover.dataset.volume;
+        cover.onclick = () => moveBook(root, id, () => read(id));
       }
       if (returnTo) find(`[data-volume="${returnTo}"]`).scrollIntoView({block: 'nearest'});
     }
@@ -523,6 +610,7 @@
       };
       const [front, back] = root.querySelectorAll('.nv-spread');
       function turn(forward) {
+        (forward ? back : front).classList.add('nv-turned');
         front.hidden = forward;
         back.hidden = !forward;
         scroller.scrollTop = 0;
