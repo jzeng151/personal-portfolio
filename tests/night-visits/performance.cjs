@@ -1,0 +1,194 @@
+// Check real backing stores and route behavior, not timing thresholds on the CI host.
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const base=process.env.NIGHT_VISITS_URL || 'http://127.0.0.1:8908/explore/';
+let browser;
+before(async()=>{browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,args:['--enable-unsafe-swiftshader']});});
+after(()=>browser?.close());
+async function phone(t, motion='reduce') {
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,
+    isMobile:true,hasTouch:true,reducedMotion:motion});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
+  page.setDefaultTimeout(8000);
+  return page;
+}
+const live='body.immersive:has(.passage) #world-view';
+test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.largest=0;
+    const proto=WebGL2RenderingContext.prototype,allocate=proto.texStorage2D;
+    proto.texStorage2D=function(target,mips,format,width,height){
+      window.largest=Math.max(window.largest,width,height);
+      return allocate.apply(this,arguments);
+    };
+  });
+  await p.goto(base+'?view=popengine&quality=low');
+  const canvas=await p.waitForSelector(live);
+  const size=await canvas.evaluate(c=>[c.width,c.height,window.largest]);
+  assert.ok(size[0]<=390 && size[1]<=844 && size[2]>0 && size[2]<=2048,JSON.stringify(size));
+  await p.keyboard.press('w');
+  assert.equal(await p.locator('.bearing span').innerText(),'Street stage');
+});
+test('a rejected multisample buffer retries lighter 3D in both viewers before illustration',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:8});
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,options){
+      if(k.startsWith('webgl') && options?.antialias) return null;
+      return get.apply(this,arguments);
+    };
+  });
+  for(const [url,selector] of [['?view=planet',live],['betwixt.html#market','body[data-renderer=webgl] #depth']]) {
+    await p.goto(base+url);
+    await p.waitForSelector(selector+', #retry-3d:visible');
+    assert.equal(await p.locator(selector).count(),1,url);
+    assert.equal(await p.locator('body').getAttribute('data-quality'),'low');
+  }
+});
+test('a restricted webview can still use the default graphics adapter in both viewers',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,options){
+      if(k.startsWith('webgl') && options?.powerPreference==='low-power') throw new Error('adapter unavailable');
+      return get.apply(this,arguments);
+    };
+  });
+  for(const [url,selector] of [['?view=chart','body.immersive #world-view'],['betwixt.html#ruins','body[data-renderer=webgl] #depth']]) {
+    await p.goto(base+url);
+    await p.waitForSelector(selector+', #retry-3d:visible');
+    assert.equal(await p.locator(selector).count(),1,url);
+    assert.equal(await p.locator('body').getAttribute('data-quality'),'low');
+  }
+});
+test('sustained slow animation lowers resolution without restarting either walk',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:8});
+    // Simulate the same initially capable GPU on hardware and software test runners.
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,options){
+      return get.call(this,k,options?.failIfMajorPerformanceCaveat ? {...options,failIfMajorPerformanceCaveat:false} : options);
+    };
+    const raf=requestAnimationFrame;
+    window.requestAnimationFrame=cb=>raf(time=>cb(time*6));
+  });
+  for(const [url,selector] of [['?view=soilsense',live],['betwixt.html#market','body[data-view=market] #depth']]) {
+    await p.goto(base+url);
+    const canvas=await p.waitForSelector(selector);
+    await p.keyboard.press('w');
+    const stop=await p.locator('.bearing span').innerText();
+    const width=await canvas.evaluate(c=>c.width);
+    assert.ok(width>390);
+    await p.click('#motion');
+    await p.waitForFunction(c=>c.width<390,canvas,{timeout:4500});
+    assert.equal(await canvas.evaluate(c=>c.isConnected),true);
+    assert.equal(await p.locator('.bearing span').innerText(),stop);
+    assert.equal(await p.locator('body').getAttribute('data-quality'),'low');
+  }
+});
+test('3D skips fallback-only art, then loads it on a real context loss',async t=>{
+  const p=await phone(t),posters=[];
+  p.on('request',r=>{
+    const path=new URL(r.url()).pathname;
+    if(/assets\/night\/(seaside|garden|orbit|arcade|wellspring)\.js$/.test(path)) posters.push(path);
+  });
+  for (const view of ['planet','renshuu','renshuu&street=arcade','soilsense']) {
+    await p.goto(base+'?view='+view);
+    await p.waitForSelector(live);
+    assert.deepEqual(posters,[]);
+  }
+  async function lose(selector) {
+    const supported=await p.locator(selector).evaluate(c=>{
+      const ext=(c.getContext('webgl2')||c.getContext('webgl')).getExtension('WEBGL_lose_context');
+      ext?.loseContext();return !!ext;
+    });
+    if(supported) await p.waitForSelector('body[data-graphics-error="context-lost"] #retry-3d');
+    return supported;
+  }
+  if(!await lose(live)) return t.skip('WEBGL_lose_context unavailable');
+  await p.waitForFunction(()=>document.querySelector('#art').naturalWidth>0);
+  assert.equal(posters.length,1);
+  await p.tap('#retry-3d');await p.waitForSelector(live);
+  assert.equal(await p.locator('body').getAttribute('data-graphics-error'),null);
+  await p.goto(base+'betwixt.html?quality=low#ruins');
+  await p.waitForSelector('body[data-renderer=webgl][data-view=ruins] #depth');
+  assert.equal(posters.length,1);
+  const pull=p.locator('#pull'),box=await pull.boundingBox();
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await p.mouse.down();await p.mouse.move(195,box.y+box.height/2,{steps:5});await p.mouse.up();
+  const split=Number(await pull.getAttribute('aria-valuenow'));
+  assert.ok(split>35 && split<65,`comparison at ${split}`);
+  await lose('#depth');
+  await p.waitForSelector('body[data-renderer=illustration] #art:visible');
+  assert.equal(posters.length,2);
+  assert.equal(Number(await pull.getAttribute('aria-valuenow')),split);
+  await p.tap('#telescope');
+  await p.waitForSelector('body[data-screen=home] [data-to=betwixt]');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.to),'betwixt');
+});
+test('a missing quality script still permits illustrated navigation between viewers',async t=>{
+  const p=await phone(t);
+  await p.route('**/worlds/quality.js',r=>r.abort());
+  await p.goto(base+'?view=betwixt&controls=classic');
+  await p.waitForSelector('body[data-renderer=illustration] #telescope');
+  await p.tap('#telescope');
+  await p.waitForSelector('body[data-graphics-error=assets] #retry-3d');
+  assert.equal(new URL(p.url()).searchParams.get('view'),'chart');
+});
+test('leaving the chart releases its textures even if the next world cannot load',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.released=0;
+    const proto=WebGL2RenderingContext.prototype,drop=proto.deleteTexture;
+    proto.deleteTexture=function(texture){
+      if (texture) window.released++;
+      return drop.apply(this,arguments);
+    };
+  });
+  await p.route('**/scenes/borough.js',r=>r.abort());
+  await p.goto(base+'?view=chart');
+  await p.waitForSelector('body.immersive #world-view');
+  const start=await p.evaluate(()=>released);
+  await p.tap('[data-to=popengine]');
+  await p.waitForSelector('body[data-graphics-error=assets] #retry-3d');
+  assert.ok(await p.evaluate(()=>released)>start);
+  await p.tap('.nv-perch [data-chart]');
+  await p.waitForSelector('body.immersive #world-view');
+  await p.tap('[data-to=planet]');
+  await p.waitForSelector(live);
+});
+test('a small memory hint scales reflections and reuses them at rest, but not after travel',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:2});
+    const proto=WebGL2RenderingContext.prototype,bind=proto.bindFramebuffer,clear=proto.clear;
+    let offscreen=false;
+    window.passes={mirror:0,main:0};
+    proto.bindFramebuffer=function(target,buffer){
+      if(target!==this.READ_FRAMEBUFFER) offscreen=!!buffer;
+      return bind.apply(this,arguments);
+    };
+    proto.clear=function(){
+      window.passes[offscreen?'mirror':'main']++;
+      return clear.apply(this,arguments);
+    };
+  });
+  for(const [url,selector] of [['?view=planet',live],['?view=renshuu',live],['betwixt.html#ruins','body[data-view=ruins] #depth']]){
+    await p.goto(base+url);
+    await p.waitForSelector(selector);
+    await p.tap('#motion');
+    const initial=await p.evaluate(()=>passes);
+    await p.waitForFunction(n=>passes.main>=n+5,initial.main);
+    const still=await p.evaluate(()=>passes);
+    assert.ok(still.mirror>0 && still.mirror-initial.mirror<still.main-initial.main,JSON.stringify({url,initial,still}));
+    await p.keyboard.press('w');
+    await p.waitForFunction(n=>passes.mirror>n,still.mirror);
+    assert.equal(await p.locator('body').getAttribute('data-quality'),'low');
+  }
+});

@@ -1,3 +1,7 @@
 .gitattributes
 .DS_STORE
 .gstack/
+node_modules/
+/.wrangler/
+.dev.vars*
+.env*

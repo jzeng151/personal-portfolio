@@ -1,0 +1,75 @@
+/* The surface supporting these keepsakes belongs to the destination. */
+.nv-perch {
+  position:absolute; bottom:13%; right:6%; display:flex; align-items:stretch;
+  width:clamp(122px,17vw,214px); aspect-ratio:2.45; isolation:isolate;
+  pointer-events:none; user-select:none; -webkit-user-select:none;
+}
+.nv-perch::before {
+  content:''; position:absolute; inset:79% 0 -8%; z-index:-1;
+  background:radial-gradient(ellipse closest-side,#19111cee,transparent 99%);
+}
+.nv-perch > button {
+  display:flex; gap:0; align-items:flex-end; justify-content:center;
+  min-width:0; min-height:0; flex:1; width:auto; height:100%; cursor:pointer;
+  padding:0; margin:0; touch-action:manipulation; pointer-events:auto;
+  border:0; border-radius:10%; color:inherit; background:transparent; box-shadow:none;
+  filter:drop-shadow(1px 2px 1px #130a21b0) drop-shadow(0 0 4px #ffcd6866);
+}
+.nv-perch > button[data-book] {flex:0 0 max(44px,29%)}
+.nv-perch > button:is(:hover,:focus-visible) {filter:brightness(1.2) drop-shadow(0 0 6px #ffcb79)}
+.nv-perch > button:focus-visible {outline:3px solid #ffde8d; outline-offset:1px; box-shadow:0 0 0 5px #120d23}
+.nv-perch > button > :is(svg,img) {display:block; height:100%; width:100%; object-fit:contain; object-position:bottom; pointer-events:none}
+.nv-perch > [data-chart] svg {width:44%; height:94%}
+.nv-perch > [data-chart] img {width:56%; height:100%}
+
+/* In a live scene only the hit areas travel over the glass. Position them in
+   viewport space, even where the flat composition angled the supporting shelf. */
+body:is(.immersive,[data-renderer=webgl]) :is(.planet-islet,.pe-ledge,.rn-shelf,#wb-ground):has(> :is(.nv-modeled,.nv-away)) {
+  transform:none!important; translate:none!important; filter:none!important;
+}
+body:is(.immersive,[data-renderer=webgl]) :is(.planet-islet,.pe-ledge,.rn-shelf,#wb-ground):has(> .nv-modeled)::before,
+body:is(.immersive,[data-renderer=webgl]) :is(.planet-islet,.pe-ledge,.rn-shelf,#wb-ground):has(> .nv-modeled)::after,
+body:is(.immersive,[data-renderer=webgl]) .rn-shelf:has(> .nv-modeled) > i {display:none}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled {
+  position:fixed!important; inset:0 auto auto 0!important; translate:var(--nv-place)!important;
+  transform:none!important; width:var(--nv-width)!important; height:var(--nv-height)!important;
+}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled > button[data-book] {
+  flex-basis:var(--nv-book-width);
+}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled::before,
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled::after,
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled > button > :is(img,svg):not(.planet-stone) {display:none}
+body:is(.immersive,[data-renderer=webgl]) .nv-modeled > button:is(:hover,:focus-visible) {
+  background:radial-gradient(ellipse at 50% 75%,#ffed9e38,transparent 75%);
+}
+/* In the illustration only, captions sit directly on the two objects. The
+   live scene prints on the cloth instead. Show text on keyboard focus. */
+.nv-perch > button {position:relative}
+body:is(.immersive,[data-renderer=webgl]) .nv-modeled > button:not(:focus-visible) .nv-tag {display:none}
+.nv-perch:not(.nv-away) .nv-tag {
+  position:absolute; bottom:-8px; left:50%; translate:-50% 0;
+  max-width:100%; padding:3px 4px; font:600 12px/1.05 Georgia,serif; white-space:nowrap;
+  color:#ffebbd; background:linear-gradient(#543725,#2f1a14); text-shadow:0 1px 1px #1b0c02;
+  border:1px solid #cba46d; border-radius:3px; box-shadow:0 2px 2px #160b0b97;
+}
+.nv-perch:not(.nv-away) [data-book] .nv-tag {background:var(--cloth,#234134)}
+.nv-place[data-place=soilsense] .nv-perch:not(.nv-away) .nv-tag {border-color:#a8c6c4; background:#152d38; font-family:monospace; font-size:11px}
+.nv-perch:not(.nv-away) > button:is(:focus-visible,:hover) .nv-tag {background:#ffe1a1;color:#341e15;text-shadow:none}
+.nv-perch:not(.nv-away) > button:active .nv-tag {translate:-50% 1px}
+/* Once the shelf leaves the frame, release its entire pointer footprint.
+   Keep both shortcuts available to a visitor tabbing through the scene. */
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away {
+  position:fixed; inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto!important;
+  display:flex; gap:2px; height:44px; width:137px; align-items:stretch;
+}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away:not(:has(:focus-visible)) {opacity:0}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button,
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button * {pointer-events:none!important}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button {
+  display:grid; place-items:center; border:1px solid #9e7953; border-radius:3px;
+  background:linear-gradient(#513831,#291a1c); color:#ffedc5; box-shadow:inset 0 0 0 2px #24171a;
+  font:600 13px/1.1 Georgia,serif; white-space:nowrap;
+}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button > :is(img,svg) {display:none}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button::after {display:none}

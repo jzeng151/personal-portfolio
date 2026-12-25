@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Two histories · Betwixt and Between</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../worlds/twin-peaks.css" />
+    <link rel="stylesheet" href="../worlds/roam.css" />
+    <link rel="stylesheet" href="../worlds/arrival.css" />
+    <link rel="stylesheet" href="../worlds/keepsakes/books.css" />
+    <link rel="stylesheet" href="../worlds/visits/perch.css" />
+    <link rel="stylesheet" href="../worlds/visits/betwixt.css" />
+  </head>
+  <body data-view="loading">
+    <script src="../worlds/keepsakes/landing.js"></script>
+    <main id="main" tabindex="-1">
+      <canvas id="art" aria-hidden="true"></canvas><canvas id="depth" aria-hidden="true" hidden></canvas>
+      <div id="shade" class="ui"></div>
+      <div class="sr" id="picture"></div>
+      <div
+        id="scene"
+        role="group"
+        aria-label="Look around Wellspring"
+        tabindex="0"
+        aria-describedby="picture help"
+        hidden
+      ></div>
+      <p class="sr" id="help">
+        <span id="object-help">Pick the bear to follow Nell’s story, or the red jug for the story wiki.</span>
+        Drag the square or use left and right to look around. In 3D, scroll or use W and S to move.
+        Home centres the view. Drag the comparison handle or
+        focus it and use arrow keys to compare. H hides controls. Escape restores them or returns to the telescope.
+      </p>
+      <header class="ui">
+        <a id="telescope" href="index.html?view=chart#betwixt" aria-label="Back to telescope"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8" /></svg
+          ><span>Back to</span> telescope</a
+        >
+        <h1 class="sr">Betwixt and Between</h1>
+        <div class="tools">
+          <button id="about" aria-haspopup="dialog" title="Project details" aria-label="Project details">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5M16 9.5l2-.5M16 13.5l2-.5"/></svg></button
+          ><button id="reset" title="Centre view (Home)" aria-label="Centre view">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <button id="motion" aria-label="Pause motion" title="Pause motion">
+            <svg viewBox="0 0 24 24">
+              <path class="run" d="M8 5v14M16 5v14" stroke-width="2.4" />
+              <path class="still" d="M6 4l13 8-13 8z" />
+            </svg>
+          </button>
+          <button id="hide" aria-label="Hide controls" title="Hide controls (H)">
+            <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>
+          </button>
+        </div>
+      </header>
+      <button class="ui" type="button" id="retry-3d" hidden>Illustrated view · Retry 3D</button>
+
+      <section class="ui" id="town" aria-labelledby="title" hidden>
+        <h2 id="title" class="sr"></h2>
+        <button id="feature" class="landmark" aria-label="Examine the scene" aria-haspopup="dialog"></button>
+        <button id="moss" class="landmark" aria-label="Examine Moss" aria-haspopup="dialog" hidden></button>
+        <div id="cut" aria-hidden="true"></div>
+        <div
+          id="pull"
+          role="slider"
+          tabindex="0"
+          aria-label="Compare the two histories"
+          aria-describedby="how"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        >
+          <svg class="tug" viewBox="0 0 24 24"><path d="M16 5l-7 7 7 7" /></svg
+          ><span class="coin"
+            ><svg viewBox="0 0 24 24">
+              <path d="M12 2.5v19M8 8.5 4.5 12 8 15.5M16 8.5l3.5 3.5-3.5 3.5" /></svg></span
+          ><svg class="tug after" viewBox="0 0 24 24"><path d="M16 5l-7 7 7 7" /></svg>
+        </div>
+        <p class="sr" id="how">
+          Drag left to uncover the ruins, right to restore the market. Home selects ruins, End market. Enter
+          toggles. Leave it partway to look around both.
+        </p>
+        <div id="choice">
+          <button id="toMarket">
+            <svg viewBox="0 0 24 24"><path d="M22 12H2m8-8-8 8 8 8" /></svg>The market</button
+          ><span>Drag the divider to compare. Drag elsewhere to look around.</span
+          ><button id="toRuins">
+            The ruins<svg viewBox="0 0 24 24"><path d="M2 12h20m-8-8 8 8-8 8" /></svg>
+          </button>
+        </div>
+        <footer>
+          <button id="inspect" aria-haspopup="dialog" aria-label="Follow the bear’s story" title="Follow the bear’s story">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10C-2 7 5 0 9 6q3-1 6 0c4-6 11 1 5 4 4 14-20 14-16 0Z"/>
+              <ellipse cx="12" cy="15" rx="4" ry="3"/><path d="m11 14 1 1 1-1Zm-5-4h.6m8.8 0h.6"/></svg>
+          </button>
+          <button id="story-wiki" aria-haspopup="dialog" hidden>Story wiki</button>
+          <button id="change">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4" /></svg><span></span>
+          </button>
+        </footer>
+      </section>
+      <div id="horizon" aria-hidden="true"></div>
+      <p id="loading" role="status">Opening Wellspring…</p>
+      <p id="announce" role="status" class="sr"></p>
+    </main>
+    <dialog id="book" aria-labelledby="label">
+      <div class="paper">
+        <div class="topline">
+          <span id="label"></span><button class="close" aria-label="Close">×</button>
+        </div>
+        <section id="intro" hidden>
+          <h2>Betwixt and Between</h2>
+          <p>
+            Where did a character last appear? A writer might have the answer in a scene outline, a map or a page
+            of notes.
+          </p>
+          <p>
+            Jason Zeng built Betwixt and Between so writers can follow the same character, place or event between a
+            wiki, story graph, timeline and map.
+          </p>
+          <p>
+            In this example, two towns meet to negotiate a truce at the mountain pass. What changes for one
+            child if the talks fail? Find her bear in the square to try both versions of the story.
+          </p>
+          <div class="links">
+            <button id="real">See the app</button
+            ><a href="https://github.com/jzeng151/betwixt-and-between" rel="noopener noreferrer" target="_blank"
+              >Source code ↗</a
+            >
+          </div>
+        </section>
+        <section id="tale" hidden>
+          <h2>The mountain pass</h2>
+          <div id="outcome" role="group" aria-label="What happens at the talks?">
+            <button id="truce" aria-pressed="true">Truce</button>
+            <button id="war" aria-pressed="false">War</button>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="event"></p>
+            <blockquote id="memory"></blockquote>
+          </div>
+          <div class="links">
+            <button id="seeNell">Nell’s wiki entry</button>
+            <button id="timeline">See the app’s Timeline</button>
+          </div>
+        </section>
+        <section id="entry" hidden>
+          <p id="kind"></p>
+          <h2 id="entity" tabindex="-1"></h2>
+          <p id="description"></p>
+          <div id="related"></div>
+          <p id="explain" class="note">
+            Follow a link to open another entry. These story notes use the project’s own wiki link code.
+          </p>
+          <div class="links">
+            <button id="readWiki">See the app’s Wiki</button><button id="journal">Read her journal</button>
+          </div>
+        </section>
+        <section id="test" hidden>
+          <h2>Who is Nell’s sister?</h2>
+          <p>Change her name and see which link still opens her entry.</p>
+          <div id="choices" role="group" aria-label="Name in the character entry">
+            <button id="lina" aria-pressed="true">Lina</button><button id="mira" aria-pressed="false">Mira</button>
+          </div>
+          <div class="record">
+            <div>By name <code>[[Lina]]</code></div>
+            <div id="byName"></div>
+          </div>
+          <div class="record">
+            <div>By ID <code>[[#7]]</code></div>
+            <div id="byID"></div>
+          </div>
+          <p id="finding" class="note" role="status"></p>
+          <div class="links">
+            <button id="seeTime">See the app’s Timeline</button><button id="source">How it works</button>
+          </div>
+          <p class="note" id="mechanism" hidden>
+            Each entry has a permanent ID. The app’s <b>Copy Wiki link</b> command copies that ID between brackets.
+            This sample runs the same lookup code with a short example ID. The name you choose carries over to the
+            market until you reload.
+          </p>
+        </section>
+        <section id="diary" hidden>
+          <h2 id="signature"></h2>
+          <blockquote id="quote"></blockquote>
+          <p id="diaryNote"></p>
+          <div class="links"><button id="readAgain">Open character entry</button><button id="readMoss">Find Moss</button></div>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="album" aria-labelledby="screenTitle">
+      <div class="gallery">
+        <div class="topline">
+          <h2 id="screenTitle"></h2>
+          <button class="close" aria-label="Close app screens">×</button>
+        </div>
+        <div
+          class="screen"
+          tabindex="0"
+          aria-label="App screenshot. Select to enlarge, then scroll to inspect."
+          role="group"
+        >
+          <button id="enlarge" aria-label="Enlarge screenshot" aria-pressed="false">
+            <img id="capture" alt="" />
+          </button>
+        </div>
+        <div id="pages">
+          <button id="prev" aria-label="Previous screenshot">←</button><span id="count"></span
+          ><button id="next" aria-label="Next screenshot">→</button><button id="zoom">Actual size</button>
+        </div>
+        <p id="caption"></p>
+        <p class="note" id="album-note">
+          App screenshot · <i>The Last Crossing</i> sample story. The author supplied the illustrations.
+        </p>
+      </div>
+    </dialog>
+
+    <dialog id="wb-project" aria-label="Project books"></dialog>
+    <dialog id="wb-page" aria-labelledby="wb-heading"></dialog>
+    <script src="../worlds/projects.js"></script>
+    <script src="../worlds/keepsakes/books.js"></script>
+    <script src="../worlds/visits/betwixt.js"></script>
+    <script src="../worlds/quality.js"></script>
+    <script src="../worlds/vendor/three.min.js"></script>
+
+    <script src="../worlds/scenes/wiki-links.js"></script>
+    <script src="../worlds/roam.js"></script>
+    <script src="../worlds/scenes/moss.js"></script>
+    <script src="../worlds/scenes/wellspring.js"></script>
+    <script src="../worlds/scenes/twin-peaks.js"></script>
+  </body>
+</html>

@@ -1,0 +1,110 @@
+/* One row of wayfinding; the dots correspond to camera stops, not slides. */
+.passage {
+  position:absolute;z-index:3;left:50%;top:max(18px,3dvh,env(safe-area-inset-top));
+  transform:translateX(-50%);display:flex;align-items:center;color:#fff7e8;
+  filter:drop-shadow(0 1px 4px #080915);pointer-events:auto;
+}
+.passage button {
+  background:none;border:none;display:grid;place-items:center;gap:0;
+  height:44px;min-height:44px;min-width:44px;padding:0;color:inherit;cursor:pointer;
+  font:550 14px/1.2 'DM Sans',DM,Arial,sans-serif;text-shadow:0 1px 6px #03040a;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.passage button:hover {color:#ffe1a3;text-decoration:none}
+.passage button:focus-visible {outline:2px solid #ffdf99;outline-offset:1px;border-radius:7px}
+.passage button[aria-disabled=true] {opacity:.4;cursor:default}
+.passage svg {width:22px;height:22px}
+.passage .passage-stop {display:none; pointer-events:none; position:absolute; top:100%; left:50%;
+  transform:translateX(-50%); width:max-content; max-width:100%; padding:5px 9px; text-align:center;
+  color:#fff0c9; background:#211921ed; border:1px solid #b38a55; border-radius:3px; font:600 13px/1.3 Georgia,serif}
+.passage button:focus-visible .passage-stop {display:block}
+@media (hover:hover) {.passage button:hover .passage-stop {display:block}}
+.passage:has(button:hover) button:not(:hover) .passage-stop {display:none}
+.passage button[aria-disabled=false] svg {color:#ffe1a6; filter:drop-shadow(0 1px 2px #180d1a); stroke-width:2.25}
+.passage button:first-child svg {transform:rotate(180deg)}
+.passage .bearing {grid-template-rows:22px 9px;align-content:center;min-width:132px;max-width:min(230px,58vw);padding:0 6px}
+.bearing span {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bearing i {display:flex;align-items:center;gap:6px}
+.bearing b {background:#ffeed293;width:4px;height:4px;border-radius:2px}
+.bearing .here {width:16px;background:#ffd792}
+.route-help {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.inspecting .passage,.quiet .passage,body[data-view=loading] .passage {display:none}
+.cinema #main:has(.passage) #turn {display:none}
+#main:has(.passage) #world-view {cursor:grab}
+#main:has(.passage) #world-view.dragging {cursor:grabbing}
+@media(max-width:750px){
+  .passage {top:max(54px,calc(env(safe-area-inset-top) + 48px))}
+  .passage button {font-size:13px}
+  .passage .bearing {min-width:118px}
+}
+@media(max-width:960px){body[data-renderer] .passage {top:calc(var(--cap) + 46px)}}
+@media(max-height:490px) and (min-width:540px){.cinema .passage {top:max(6px,env(safe-area-inset-top))}}
+
+/* A brass finder crimped onto the upper rim, not a caption over the vista. */
+body:is(.with-keepsakes,.wb-visit) #main .passage.finder {
+  top:env(safe-area-inset-top);left:max(var(--rim-gap),env(safe-area-inset-left));transform:none;
+  color:#ffe6ad;gap:0;border-radius:0 0 14px 14px;padding:0 2px 3px;
+  background:linear-gradient(115deg,#77422a,#f7d47e 19%,#795137 46%,#e2af5d 79%,#663e1b);
+  box-shadow:0 1px 1px #250e0b;filter:drop-shadow(0 3px 3px #130c1a73);
+}
+.passage.finder::before {content:'';position:absolute;inset:0 2px 3px;border-radius:0 0 12px 12px;z-index:-1;
+  background:linear-gradient(#081116,#283b40 28%,#152126 94%,#080e10);box-shadow:inset 0 -2px 3px #080e10}
+.passage.finder > button {width:44px;min-width:44px;padding:0;border-radius:10px}
+.passage.finder > button:focus-visible {outline-offset:-3px}
+.passage.finder > button:active {box-shadow:inset 0 3px 8px #000b}
+.passage.finder .bearing {position:relative;display:grid;place-items:center;grid-template-rows:1fr;max-width:none}
+.passage.finder .bearing::before {content:'';position:absolute;width:32px;height:32px;border-radius:50%;
+  background:radial-gradient(circle,#13292c 0 48%,transparent 50% 60%,#141414 61% 64%,transparent 66%),
+    repeating-conic-gradient(#ffebbc 0 3deg,#3b4d49 4deg 30deg);
+  border:2px solid #c79650;box-shadow:0 1px 1px black,inset 0 0 5px #080911}
+.passage.finder .bearing::after {content:'';width:9px;height:27px;rotate:var(--needle,0deg);
+  background:linear-gradient(90deg,#0000 50%,#111b233d 50%),linear-gradient(#fa6b47 50%,#fff1b8 50%);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.passage.finder .bearing :is(i,span) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.passage.finder .guide-clasp {border-left:1px solid #d7b16a65;border-radius:0 0 10px 0;background:linear-gradient(85deg,#39201b,#6c3926,#492317)}
+.passage.finder .guide-clasp svg {width:24px;height:24px}
+body[data-screen=soilsense] #main .passage.finder {background:linear-gradient(110deg,#344752,#b7cfda,#506475)}
+body[data-screen=soilsense] .finder .guide-clasp {background:#23353f}
+
+/* Fit both halves of the carried viewer to the same rim. Four travel keys
+   and up to three lens keys each keep 44px, even with the radio playing. */
+body:has(.passage.finder) {
+  --rim-gap:clamp(4px,calc((100vw - 312px)/2),10px);
+  --rim-end:max(var(--rim-gap),env(safe-area-inset-right));
+  --trim:#d1a15f;
+}
+body[data-screen=soilsense]:has(.finder) {--trim:#98b2c4}
+body.with-keepsakes:has(.finder) #shell > #quiet {right:var(--rim-end)}
+body.with-keepsakes:has(.finder) #shell > #motion {right:calc(var(--rim-end) + 44px)}
+body.with-keepsakes:has(.finder) #shell > #mute-room {right:calc(var(--rim-end) + 88px)}
+body.wb-visit:has(.finder) header {top:env(safe-area-inset-top);right:var(--rim-end)}
+body.wb-visit:has(.finder) .tools {margin:0;gap:0}
+body.wb-visit:has(.finder) #reset {position:static}
+body.with-keepsakes:has(.finder) #shell > :is(#motion,#quiet,#mute-room),
+body.wb-visit:has(.finder) .tools button {
+  top:env(safe-area-inset-top);width:44px;height:44px;color:#ffe6ad;filter:none;
+  border:0;border-radius:0;outline-offset:-3px;
+  background:linear-gradient(#081116,#283b40 28%,#152126 94%,#080e10);
+  box-shadow:inset 1px 0 #dab4794d,0 2px var(--trim),0 4px 4px #130c1a73;
+}
+body.with-keepsakes:has(.finder) #shell > #mute-room,
+body.with-keepsakes:has(.finder) #mute-room[hidden] ~ #motion,
+body.wb-visit:has(.finder) :is(#reset,#motion) {border-bottom-left-radius:10px}
+body.wb-visit.offset:has(.finder) #motion {border-radius:0}
+body.with-keepsakes:has(.finder) #shell > #quiet,body.wb-visit:has(.finder) #hide {border-bottom-right-radius:10px}
+body dialog.route-folio {
+  position:fixed;inset:0;margin:auto;width:min(350px,92vw);height:fit-content;max-height:94dvh;
+  padding:22px 22px 20px 30px;text-align:left;color:#39221b;font:16px/1.48 Georgia,serif;
+  border:4px solid #572e24;border-radius:5px 12px 12px 5px;box-shadow:inset 3px 0 #a3683e,inset 7px 0 #41201a,0 9px 25px #0a0415a3;
+  background:linear-gradient(90deg,#b5804a,#f9e6ba 8%,#fff1d2 68%,#efd5a5);overflow:auto;
+}
+dialog.route-folio::backdrop {background:#0b12237d}
+.route-folio small {font:600 12px Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#73422d}
+.route-folio h2 {font:700 24px/1.15 Georgia,serif;margin:10px 0 5px;color:#39221b}
+.route-folio p {color:inherit;font:inherit;margin:0 0 14px}
+.route-folio p:first-of-type {font:italic 15px/1.5 Georgia,serif;border-bottom:1px solid #a8774f;padding-bottom:9px}
+.route-folio > div {display:flex;flex-wrap:wrap;gap:6px}
+dialog.route-folio button {min-height:44px;cursor:pointer;background:#2a4243;color:#fff3c9;font:600 15px Georgia,serif;
+  border:3px double #d9b67d;border-radius:3px;flex:1;min-width:98px;padding:4px}
+dialog.route-folio > button {position:absolute;top:3px;right:3px;min-width:44px;font:25px/1 Georgia,serif;color:#381f1b;background:none;border:0}
+dialog.route-folio button:focus-visible {outline:3px solid #742f17;outline-offset:1px}

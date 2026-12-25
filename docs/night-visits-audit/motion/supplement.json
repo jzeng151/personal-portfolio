@@ -1,0 +1,573 @@
+{
+  "atticAmbient": {
+    "ms": 1215.1000000238419,
+    "n": 70,
+    "first": {
+      "at": 612.8999999761581,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 0.1268000000000001,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "last": {
+      "at": 1759.6000000238419,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.2767999999999995,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "visible": "visible"
+  },
+  "atticPaused": {
+    "ms": 1214.1000000238419,
+    "n": 1,
+    "first": {
+      "at": 1809.5,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.3101999999999994,
+      "moth": 0,
+      "speed": 1,
+      "playing": false
+    },
+    "last": {
+      "at": 1809.5,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.3101999999999994,
+      "moth": 0,
+      "speed": 1,
+      "playing": false
+    },
+    "visible": "visible"
+  },
+  "background": {
+    "ms": 1216,
+    "n": 1,
+    "first": {
+      "at": 4376.199999988079,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.7702339999999999,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "last": {
+      "at": 4376.199999988079,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.7702339999999999,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "visible": "visible"
+  },
+  "foreground": {
+    "ms": 1201.3999999761581,
+    "n": 72,
+    "first": {
+      "at": 4726.100000023842,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 1.950234,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "last": {
+      "at": 5909.699999988079,
+      "kind": "study",
+      "calls": 45,
+      "tris": 21460,
+      "eye": [
+        0,
+        2.85,
+        6
+      ],
+      "t": 3.133634000000001,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "visible": "visible"
+  },
+  "vis": [],
+  "beltDrift": {
+    "ms": 1215.3999999761581,
+    "n": 73,
+    "first": {
+      "at": 2228.300000011921,
+      "kind": "belt",
+      "calls": 14,
+      "tris": 52400,
+      "eye": [
+        0,
+        0,
+        16
+      ],
+      "t": 0.16460000003576258,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "last": {
+      "at": 3426.5,
+      "kind": "belt",
+      "calls": 14,
+      "tris": 52400,
+      "eye": [
+        0,
+        0,
+        16
+      ],
+      "t": 1.3646000000357605,
+      "moth": 0,
+      "speed": 1,
+      "playing": true
+    },
+    "visible": "visible"
+  },
+  "beltPaused": {
+    "ms": 1213.300000011921,
+    "n": 0,
+    "visible": "visible"
+  },
+  "beltKey": 0,
+  "beltKeyAfter": 175,
+  "embed": {
+    "url": "https://doodledo.xyz/",
+    "body": "Skip to content\nDOODLE-DO\n\nIf you can Doodle, you can Do\n\nDRAW A FRAME.\nWATCH IT LOOP.\n\nDraw frame-by-frame pixel animations in your browser. Watch edits appear in the loop, get tips as you work, and export sprite sheets, GIFs, or individual frames.\n\nSTART DRAWING\nNo account\nNo upload\nWorks offline after the first load\nPause animation\nExample artwork drawn with Doodle-Do's 16-color starter palette. 4 frames · 8 FPS · 125 ms each.\nCHOOSE A VIEW.\n\nFocus, Grid, Loop, and Compare share the current document and editing state. Compare adds a session-only fork you can edit beside the original and play with it.\n\nVIEW\nBEST FOR\nLESS USEFUL FOR\nFOCUS\n\nDrawing one frame with onion skin for context.\n\nComparing several frames.\n\nGRID\n\nEditing frames side by side.\n\nFine detail on one frame.\n\nLOOP\n\nWatching the animation at full speed.\n\nDrawing. Switch back to Focus or Grid.\n\nCOMPARE\n\nEditing two versions side by side, then playing them together.\n\nSmall screens, where the editors stack instead of staying side by side.\n\nHOW TIPS WORK.\n\nTwenty-seven tips are tied to editing actions. They appear one at a time without blocking the canvas, stop repeating, and can be dismissed forever.\n\nThe red ghost is ",
+    "canvas": 0,
+    "buttons": 3
+  },
+  "cold": [
+    {
+      "throttle": false,
+      "paint": [
+        [
+          "first-paint",
+          36
+        ],
+        [
+          "first-contentful-paint",
+          36
+        ]
+      ],
+      "observed": [
+        {
+          "at": 27.099999964237213,
+          "a": [
+            "Through the telescope",
+            "",
+            "Opening room",
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "at": 284.0999999642372,
+          "a": [
+            "Through the telescope",
+            "",
+            "Live 3D",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "first3D": {
+        "at": 284,
+        "kind": "atlas",
+        "calls": 45,
+        "tris": 84776,
+        "eye": [
+          0,
+          0,
+          16
+        ]
+      },
+      "resources": [
+        [
+          "http://127.0.0.1:8877/worlds/worlds.css",
+          6975,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.css",
+          7655,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/worlds.js",
+          27482,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/vendor/three.min.js",
+          669884,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/space.js",
+          25015,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/garden.js",
+          18439,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/study.js",
+          28755,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/assets/telescope-wide.webp",
+          37508,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.js",
+          13235,
+          200
+        ]
+      ]
+    },
+    {
+      "throttle": false,
+      "paint": [
+        [
+          "first-paint",
+          48
+        ],
+        [
+          "first-contentful-paint",
+          48
+        ]
+      ],
+      "observed": [
+        {
+          "at": 27,
+          "a": [
+            "Through the telescope",
+            "",
+            "Opening room",
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "at": 298.10000002384186,
+          "a": [
+            "Through the telescope",
+            "",
+            "Live 3D",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "first3D": {
+        "at": 297.89999997615814,
+        "kind": "atlas",
+        "calls": 45,
+        "tris": 84776,
+        "eye": [
+          0,
+          0,
+          16
+        ]
+      },
+      "resources": [
+        [
+          "http://127.0.0.1:8877/worlds/worlds.css",
+          6975,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.css",
+          7655,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/worlds.js",
+          27482,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/vendor/three.min.js",
+          669884,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/study.js",
+          28755,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/garden.js",
+          18439,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/space.js",
+          25015,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/assets/telescope-wide.webp",
+          37508,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.js",
+          13235,
+          200
+        ]
+      ]
+    },
+    {
+      "throttle": false,
+      "paint": [
+        [
+          "first-paint",
+          48
+        ],
+        [
+          "first-contentful-paint",
+          48
+        ]
+      ],
+      "observed": [
+        {
+          "at": 27.700000047683716,
+          "a": [
+            "Through the telescope",
+            "",
+            "Opening room",
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "at": 302.4000000357628,
+          "a": [
+            "Through the telescope",
+            "",
+            "Live 3D",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "first3D": {
+        "at": 302.30000001192093,
+        "kind": "atlas",
+        "calls": 45,
+        "tris": 84776,
+        "eye": [
+          0,
+          0,
+          16
+        ]
+      },
+      "resources": [
+        [
+          "http://127.0.0.1:8877/worlds/worlds.css",
+          6975,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.css",
+          7655,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/worlds.js",
+          27482,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/vendor/three.min.js",
+          669884,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/space.js",
+          25015,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/assets/telescope-wide.webp",
+          37508,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/study.js",
+          28755,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/garden.js",
+          18439,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.js",
+          13235,
+          200
+        ]
+      ]
+    },
+    {
+      "throttle": true,
+      "paint": [
+        [
+          "first-paint",
+          444
+        ],
+        [
+          "first-contentful-paint",
+          444
+        ]
+      ],
+      "observed": [
+        {
+          "at": 530.2000000476837,
+          "a": [
+            "Through the telescope",
+            "",
+            "Opening room",
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "at": 6048,
+          "a": [
+            "Through the telescope",
+            "",
+            "Live 3D",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "first3D": {
+        "at": 6047.300000011921,
+        "kind": "atlas",
+        "calls": 45,
+        "tris": 84776,
+        "eye": [
+          0,
+          0,
+          16
+        ]
+      },
+      "resources": [
+        [
+          "http://127.0.0.1:8877/worlds/worlds.css",
+          6975,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.css",
+          7655,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/worlds.js",
+          27482,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/vendor/three.min.js",
+          669884,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/space.js",
+          25015,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/study.js",
+          28755,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/scenes/garden.js",
+          18439,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/assets/telescope-wide.webp",
+          37508,
+          200
+        ],
+        [
+          "http://127.0.0.1:8877/worlds/observatory.js",
+          13235,
+          200
+        ]
+      ]
+    }
+  ]
+}
