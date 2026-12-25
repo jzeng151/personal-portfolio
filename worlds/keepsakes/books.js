@@ -557,11 +557,11 @@
         </div>`, returnTo ? `[data-volume="${returnTo}"]` : '.nv-cover');
       for (const cover of root.querySelectorAll('.nv-cover')) {
         const id = cover.dataset.volume;
-        cover.onclick = () => moveBook(root, id, () => read(id));
+        cover.onclick = () => moveBook(root, id, () => read(id, true));
       }
       if (returnTo) find(`[data-volume="${returnTo}"]`).scrollIntoView({block: 'nearest'});
     }
-    function read(id) {
+    function read(id, fromShelf = false) {
       const book = volumes[id];
       root.dataset.volume = id;
       show(`<div class="nv-rail">
@@ -599,7 +599,14 @@
         find('.nv-portal').before(note);
       }
       demonstrations[id]?.({root, outcome, evidence: find('.nv-evidence'), notes: find('.nv-notes'), example: find('.nv-example')});
-      find('.nv-shelf').onclick = () => shelf(id);
+      const putAway = () => moveBook(root, id, () => shelf(id), true);
+      find('.nv-shelf').onclick = putAway;
+      // A direct visit has no shelf to return through. Escape always exits
+      // immediately, including while the cover is moving.
+      if (fromShelf) find('.nv-dismiss').onclick = async () => {
+        if (!root.matches('.nv-moving')) await putAway();
+        if (root.isConnected && root.closest('dialog')?.open) close();
+      };
       // Only the open volume requests a full-size capture. The shelf stays lightweight.
       const photo = find('.nv-portal img');
       photo.onerror = () => { photo.onerror = null; photo.src = poster(id); };

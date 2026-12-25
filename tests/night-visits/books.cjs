@@ -94,6 +94,20 @@ test('each illustrated book opens, turns both ways and leads straight to its own
   assert.equal(await book.isVisible(), false);
 });
 
+test('a selected spine lifts, opens, folds shut and returns to its own slot', async t => {
+  const {book, button} = await mount(t, undefined, {reducedMotion:'no-preference'});
+  const spine = button('SoilSense Crop planning');
+  await spine.click();
+  await book.locator('.nv-case[inert]').waitFor();
+  await book.locator('.nv-board').waitFor({state:'attached'});
+  await button('Next spread').click();
+  await button('Back to shelf').click();
+  await book.locator('.nv-board').waitFor({state:'attached'});
+  await book.locator('.nv-case[inert]').waitFor();
+  await book.locator('.nv-case:not([inert])').waitFor();
+  assert.ok(await spine.evaluate(el => el === document.activeElement));
+});
+
 test('direct entry, printed links and on-demand recordings with a keyboard return', async t => {
   const {book, button, page} = await mount(t, 'planet');
   assert.equal(await book.getByRole('link', {name: /Open editor/}).getAttribute('href'), 'https://doodledo.xyz/canvas');
