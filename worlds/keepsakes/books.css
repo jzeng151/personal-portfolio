@@ -108,35 +108,38 @@
 .nv-books .nv-next {right:0}
 .nv-books .nv-previous {left:0; transform:scaleX(-1)}
 
-/* Peel the actual leaf back from the outer corner. The button stays still so
-   following the moving crease never drops the hover or moves the click target. */
+/* Keep the ink on the flat margin. Only the paper beyond it rolls back. */
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   body:not(.still,.paused) .nv-books:not(.nv-moving,.nv-turning) .nv-spread {
-    --peel:420ms cubic-bezier(.22,.7,.26,1);
+    --peel:480ms cubic-bezier(.32,.08,.22,1);
   }
   .nv-books:not(.nv-moving,.nv-turning) .nv-leaf {
     clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%,0 100%);
     transition:clip-path var(--peel);
   }
   .nv-books .nv-corner::before,.nv-books .nv-corner::after {content:''; position:absolute; right:0; bottom:0;
-    width:64px; height:50px; transform:scale(0); transform-origin:right bottom;
-    transition:transform var(--peel); pointer-events:none}
-  /* Underlying sheet and the shaded reverse of the curled tip. */
-  .nv-books .nv-corner::before {clip-path:polygon(0 100%,100% 0,100% 100%);
-    background:linear-gradient(142deg,#9e713d 48%,#e2bd83 60%,#fae5ba 82%)}
-  .nv-books .nv-corner::after {clip-path:polygon(0 100%,9% 63%,17% 26%,23% 9%,45% 5%,100% 0);
-    background:linear-gradient(142deg,#ad773e 9%,#efd29b 18%,#fff7df 31%,#f6d9a3 42%,#a67440 51%)}
+    width:48px; height:42px; transform:scale(0); transform-origin:right bottom;
+    transition:transform var(--peel),clip-path var(--peel); pointer-events:none}
+  /* Contact shadow at the fold, fading out over the sheet underneath. */
+  .nv-books .nv-corner::before {border-bottom-right-radius:4px;
+    background:linear-gradient(139deg,transparent 32%,#67391035 46%,#62341180 50%,#66340926 59%,transparent 75%),
+      linear-gradient(139deg,transparent 49%,#ead1a4 49%,#fae6bd 86%,#d0aa72)}
+  /* The ends stay on the crease while the free edges bow away from it. */
+  .nv-books .nv-corner::after {
+    clip-path:path('M0 42 Q12 31 24 20 Q36 10 48 0 Q25 22 0 42Z');
+    background:linear-gradient(139deg,#b78e57 5%,#edd4a4 23%,#fff9e4 39%,#fff3ce 45%,#d7b781 51%,#946132 55%)}
   body:not(.still,.paused) .nv-books:not(.nv-moving,.nv-turning) {
     & .nv-corner:hover::before, & .nv-corner:hover::after {transform:scale(1)}
+    & .nv-corner:hover::after {clip-path:path('M0 42 Q13 33 11 7 Q31 12 48 0 Q28 26 0 42Z')}
     & .nv-spread:has(.nv-next:hover) .nv-leaf:nth-child(2) {
-      clip-path:polygon(0 0,100% 0,100% calc(100% - 50px),calc(100% - 64px) 100%,0 100%,0 100%)}
+      clip-path:polygon(0 0,100% 0,100% calc(100% - 42px),calc(100% - 48px) 100%,0 100%,0 100%)}
     @container (min-width:740.01px) {
       & .nv-spread:has(.nv-previous:hover) .nv-leaf:first-child {
-        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,64px 100%,0 calc(100% - 50px))}
+        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,48px 100%,0 calc(100% - 42px))}
     }
     @container (max-width:740px) {
       & .nv-spread:has(.nv-previous:hover) .nv-leaf:nth-child(2) {
-        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,64px 100%,0 calc(100% - 50px))}
+        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,48px 100%,0 calc(100% - 42px))}
     }
   }
 }
