@@ -575,6 +575,35 @@ test('swiping from the easel reaches the theater and the next edge tap paints',a
   await button(p,'Garden').tap();
   assert.match(await pull.getAttribute('aria-label'),/Open/);
 });
+for(const flat of [false,true])test(`the first tap after a fast drawing stroke edits the right frame (${flat?'illustrated':'3D'})`,async t=>{
+  const p=await garden(t,390,844,flat,{mobile:true});
+  await button(p,'Paint at the easel').tap();
+  const sheet=p.getByLabel('Drawing sheet',{exact:true});
+  const picture=()=>sheet.evaluate(c=>c.toDataURL());
+  const first=await picture();
+  const two=button(p,'Frame 2');
+  const second=await two.locator('canvas').evaluate(c=>c.toDataURL());
+  const b=await sheet.boundingBox();
+  const cdp=await p.context().newCDPSession(p);
+  // A real touch sequence can launch a browser fling even on a non-scrolling
+  // canvas. A dispatched click or a mouse drag cannot reproduce the lost tap.
+  const touch=(type,t)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:t===undefined?[]:[{
+    x:b.x+b.width*(.03+.79*t),y:b.y+b.height*(.05+.88*t)
+  }]});
+  await touch('touchStart',0);
+  for(let i=1;i<=6;i++)await touch('touchMove',i/6);
+  await touch('touchEnd');
+  await cdp.detach();
+  const painted=await picture();
+  assert.notEqual(painted,first);
+  await two.tap();
+  assert.equal(await two.getAttribute('aria-pressed'),'true','one tap must select frame 2');
+  assert.equal(await picture(),second);
+  await sheet.tap({position:{x:5,y:5}});
+  assert.notEqual(await picture(),second);
+  await button(p,'Frame 1').tap();
+  assert.equal(await picture(),painted,'the next mark must not land on the first drawing');
+});
 for(const touch of [true,false])test(`short ${touch?'touch':'mouse'} swipes on the easel and door only turn the camera`,async t=>{
   const p=await garden(t,...(touch?[390,844]:[1440,900]),false,{mobile:touch});
   const easel=button(p,'Paint at the easel'), door=button(p,'Enter the cottage: Doodle-Do editor');

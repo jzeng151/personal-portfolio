@@ -548,6 +548,11 @@
       brush(e);
     };
     sheet.onpointermove = e => { if (stroke?.id === e.pointerId) brush(e); };
+    // A fast stroke can start a browser fling that swallows the next button
+    // tap. Cancel only single-finger drawing moves, not frame-strip scrolling.
+    sheet.addEventListener('touchmove',e=>{
+      if (stroke && e.touches.length===1 && e.cancelable) e.preventDefault();
+    },{passive:false,signal});
     sheet.onlostpointercapture = e => { if (stroke?.id === e.pointerId) finish(); };
     function mark() {
       cursor.hidden = false;
