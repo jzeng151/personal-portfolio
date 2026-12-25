@@ -109,6 +109,7 @@ body[data-graphics-error] .nv-place:not(.planet-spatial) .planet-pull {
 }
 .planet-cottage:focus-visible,.planet-cottage:not(.planet-live):hover {outline:2px solid #ffe8a7;outline-offset:3px;box-shadow:0 0 20px #fdb75c}
 .planet-cottage.planet-offpath {pointer-events:none}
+.planet-easel,.planet-cottage,[data-place=planet] [data-stone] {touch-action:pinch-zoom;user-select:none}
 @media(max-aspect-ratio:5/4) {
   .nv-place[data-place=planet] {--bank-bottom:19dvh;--stage-width:min(22dvh,calc(1.48 * var(--pond-easel)))}
 }
@@ -136,7 +137,7 @@ body[data-graphics-error] .nv-place:not(.planet-spatial) .planet-pull {
 .planet-spatial .planet-islet::before,.planet-spatial .planet-islet::after {display:none}
 .planet-spatial .planet-easel.on-shore,.planet-live:not(.planet-offpath),.planet-spatial [data-stone],.planet-spatial .planet-pull {
   position:absolute;left:var(--x);top:var(--y);bottom:auto;width:var(--w);height:var(--h);
-  transform:none;pointer-events:auto;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transform:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
 .nv-place[data-place=planet] .planet-pull {touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
 .nv-place[data-place=planet] .planet-pull:active {cursor:grabbing}

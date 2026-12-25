@@ -194,6 +194,31 @@
     const brushStone = $('[data-stone="brush"]'), stars = $('[data-stone="stars"]');
     brushStone.onclick = () => easel.click();
     stars.onclick = () => ctx.perch.querySelector('[data-chart]').click();
+    // Keep real clicks (including the thumbnail coordinates) on the control.
+    // Once a drag starts, the active renderer owns capture through release.
+    let press, panning=false;
+    // The second finger may land on water, outside this layer entirely.
+    window.addEventListener('pointerdown',e=>{
+      if (!e.isPrimary) {press=null;panning=false;}
+    },{signal,capture:true});
+    for(const prop of [easel,cottage,brushStone,stars]) {
+      prop.onpointerdown=e=>{
+        if (!e.isPrimary || e.button!==0) return;
+        prop.setPointerCapture(e.pointerId);
+        press=e; panning=false;
+      };
+      prop.onpointermove=e=>{
+        if (press?.pointerId!==e.pointerId || Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)<=5) return;
+        panning=true;
+        dragSceneFrom(press,e);
+      };
+      prop.onlostpointercapture=()=>{press=null;};
+      // Touch events still target the original prop after capture transfers.
+      // Stop the fling and any compatibility click, never the following tap.
+      for(const type of ['touchmove','touchend']) prop.addEventListener(type,e=>{
+        if (panning && e.cancelable && e.touches.length===(type==='touchmove'?1:0)) e.preventDefault();
+      },{passive:false,signal});
+    }
     const desk = $('.planet-desk'), sheet = $('.planet-board canvas'), cursor = $('.planet-board i');
     const monitor = $('.planet-monitor canvas'), player = $('.planet-switch');
     const cels=$('.planet-cels'), count=$('.planet-count');

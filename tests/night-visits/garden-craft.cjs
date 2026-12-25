@@ -523,6 +523,71 @@ async function propPoint(target,u=.5){
     return {x,y};
   },u);
 }
+async function panFrom(p,target,dx,touch){
+  const {x,y}=await propPoint(target);
+  if(touch){
+    const cdp=await p.context().newCDPSession(p);
+    const send=(type,step)=>cdp.send('Input.dispatchTouchEvent',{
+      type,touchPoints:step===undefined?[]:[{x:x+dx*step/12,y}]
+    });
+    await send('touchStart',0);
+    for(let i=1;i<=12;i++)await send('touchMove',i);
+    await send('touchEnd');
+    await cdp.detach();
+  }else{
+    await p.mouse.move(x,y);await p.mouse.down();
+    await p.mouse.move(x+dx,y,{steps:12});await p.mouse.up();
+  }
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(p.url(),url,'a pan must not navigate Back');
+  assert.equal(await p.locator('dialog[open]').count(),0,'a drag is not a tap');
+}
+for(const first of ['easel','pond'])test(`pinching from the ${first} across both surfaces zooms without turning`,async t=>{
+  const p=await garden(t,390,844,false,{mobile:true});
+  const {x,y}=await propPoint(button(p,'Paint at the easel'));
+  const water=x+p.viewportSize().width/6;
+  assert.ok(await p.locator('#world-view').evaluate((el,[x,y])=>document.elementFromPoint(x,y)===el,[water,y]));
+  // Compare layout coordinates, not Playwright's zoomed visual viewport.
+  const doorX=()=>button(p,'Enter the cottage: Doodle-Do editor').evaluate(el=>el.getBoundingClientRect().x);
+  const before=await doorX();
+  const cdp=await p.context().newCDPSession(p);
+  const send=(type,d)=>{
+    const points=d===undefined?[]:[{x:x-d,y},{x:water+d,y}];
+    if(first==='pond')points.reverse();
+    return cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  };
+  await send('touchStart',0);
+  for(let i=1;i<=7;i++)await send('touchMove',i*x/10);
+  await send('touchEnd');
+  await p.waitForFunction(()=>visualViewport.scale>1.1,null,{timeout:3000});
+  assert.equal(await doorX(),before,'no simultaneous camera pan');
+  assert.equal(await p.locator('dialog[open]').count(),0);
+});
+test('swiping from the easel reaches the theater and the next edge tap paints',async t=>{
+  const p=await garden(t,390,844,false,{mobile:true});
+  const easel=button(p,'Paint at the easel');
+  await panFrom(p,easel,p.viewportSize().width*.74,true);
+  const pull=p.getByRole('button',{name:/curtains/i});
+  assert.ok(await pull.isVisible(),'the theater is in view');
+  const {x,y}=await propPoint(easel,.1);
+  await p.touchscreen.tap(x,y);
+  await button(p,'Garden').waitFor({timeout:3000});
+  await button(p,'Garden').tap();
+  assert.match(await pull.getAttribute('aria-label'),/Open/);
+});
+for(const touch of [true,false])test(`short ${touch?'touch':'mouse'} swipes on the easel and door only turn the camera`,async t=>{
+  const p=await garden(t,...(touch?[390,844]:[1440,900]),false,{mobile:touch});
+  const easel=button(p,'Paint at the easel'), door=button(p,'Enter the cottage: Doodle-Do editor');
+  for(const [target,dx,exit] of [[easel,10,'Garden'],[door,-10,'Back to garden']]){
+    const before=await center(door);
+    await panFrom(p,target,dx,touch);
+    assert.ok(((await center(door)).x-before.x)*Math.sign(dx)>1,`turn from ${await target.getAttribute('aria-label')}`);
+    const {x,y}=await propPoint(target);
+    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
+    await button(p,exit).waitFor({timeout:3000});
+    await button(p,exit).click();
+  }
+});
 for(const touch of [true,false])test(`a downward ${touch?'touch':'mouse'} pull past the gold ring toggles exactly once`,async t=>{
   const p=await garden(t,...(touch?[375,667]:[1100,720]));
   await button(p,'Open field guide').tap();
@@ -1304,6 +1369,19 @@ for(const [width,height,part,x,y] of [
     await app.getByRole('group',{name:'Frames',exact:true}).getByRole('button').nth(2).waitFor();
   });
 }
+test('illustrated cottage: swipes from the easel and door pan just like the open pond',async t=>{
+  const p=await garden(t,390,844,true,{mobile:true});
+  const door=button(p,'Enter the cottage: Doodle-Do editor'), easel=button(p,'Paint at the easel');
+  const plate=p.locator('#plate'), start=await center(plate);
+  await panFrom(p,door,-10,true);
+  assert.deepEqual(await center(plate),start,'below the illustrated turn threshold');
+  await panFrom(p,door,-90,false);
+  assert.ok((await center(plate)).x<start.x,'leftward drag turns right');
+  await panFrom(p,easel,p.viewportSize().width*.74,true);
+  assert.deepEqual(await center(plate),start,'one turn back');
+  await door.tap();
+  await button(p,'Back to garden').waitFor({timeout:5000});
+});
 test('illustrated cottage: Look left crops the doorway, not the theater or the keyboard shortcut',async t=>{
   const p=await garden(t,390,844,true);
   await p.locator('#art[src]').evaluate(image=>image.decode());

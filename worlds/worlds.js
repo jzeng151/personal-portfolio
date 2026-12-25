@@ -469,16 +469,23 @@ function turn(amount) { if (viewer) viewer.turn(amount*.05); else Nightfall.pose
 el('turn').onclick = e => { if (e.target.dataset.turn) turn(Number(e.target.dataset.turn) * 3); };
 let swipe;
 const illustratedWorld = () => document.body.dataset.graphicsError && !inspection && !dialog.open && Nightfall.world;
+function startSwipe(e,drag=false) {
+  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY, drag};
+  stage.setPointerCapture(e.pointerId);
+}
+function dragSceneFrom(start,e) {
+  if (viewer) viewer.dragFrom(start,e);
+  else if (illustratedWorld()) startSwipe(start,true);
+}
 stage.addEventListener('pointerdown', e => {
   if (!e.isPrimary) {swipe=null;return;} // A pinch never turns the camera.
   if (!illustratedWorld() || e.button !== 0 || e.target.closest('button,a,input')) return;
-  swipe = {id:e.pointerId, x:e.clientX, y:e.clientY};
-  stage.setPointerCapture(e.pointerId);
+  startSwipe(e);
 });
 stage.addEventListener('pointerup', e => {
   if (swipe?.id !== e.pointerId) return;
-  const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y; swipe=null;
-  if (illustratedWorld() && Math.hypot(dx,dy)<6 && !Nightfall.restoreControls() && Nightfall.hit(e.clientX,e.clientY)) {
+  const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y, tap=!swipe.drag && Math.hypot(dx,dy)<6; swipe=null;
+  if (illustratedWorld() && tap && !Nightfall.restoreControls() && Nightfall.hit(e.clientX,e.clientY)) {
     // A touch on the painted cottage can expose the cached editor before
     // the compatibility click. Consume this release, not the next tap.
     if (screen==='planet' && e.pointerType==='touch' && e.isPrimary) {
