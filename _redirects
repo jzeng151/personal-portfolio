@@ -1,5 +1,6 @@
 # Keep explicit .html bookmarks and support directory entry points.
-/          /index.html           200
+/          /explore/index.html?view=attic  302
+/index.html /explore/index.html?view=attic 302
 /explore   /explore/             301
 /explore/  /explore/index.html   200
 /worlds    /worlds/              301
