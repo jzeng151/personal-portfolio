@@ -168,7 +168,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     if (place.stops) {
       const ease = !s.motion || force ? 1 : 1-Math.exp(-dt*9);
       if (!host.classList.contains('inspecting')) easeLook(yaw,pitch,ease);
-      passage.frame(camera,now,s,drawnX/.43,drawnY/.15,host.dataset.inspection==='remix');
+      passage.frame(camera,now,s,drawnX/(drawnX<0 ? leftSweep() : .43),drawnY/.15,host.dataset.inspection==='remix');
       projectTools();
       if (place.keepsakes) window.NVPerch?.align?.(place.perch,place.keepsakes,camera,width,height);
       if (place.draw) place.draw(renderer,scene,camera);
@@ -282,7 +282,8 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     release(); key=null; labels=[]; selection=[];
     canvas.remove(); canvas.classList.remove('dragging');
   }
-  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-.43,.43); hoverX=0; wake();}
+  const leftSweep=()=>place?.islandView ? .30 : .43;
+  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-leftSweep(),.43); hoverX=0; wake();}
   const events = new AbortController();
   const listen = (obj,type,handler) => obj.addEventListener(type,handler,{signal:events.signal});
   function returnToDesk() {
@@ -310,14 +311,18 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   const onPointer=(type,handler)=>host.addEventListener(type,handler,{capture:true,signal:events.signal});
   onPointer('pointerdown',e=>{
     const street=e.pointerType==='touch' && place?.stops && window.NVVisits?.active?.walkOnSwipe;
-    if (e.target!==canvas && !(street && e.target.closest('.rn-sign,.rn-shelf .nv-modeled button'))) return;
+    // A pinch can start on the water and finish on a projected tool.
+    if (e.target===canvas || (!e.isPrimary && context?.kind==='garden') ||
+        (street && e.target.closest('.rn-sign,.rn-shelf .nv-modeled button'))) startPointer(e,e.target,street);
+  });
+  function startPointer(e,surface=canvas,street=false) {
     if (!e.isPrimary) {pointer=null;canvas.classList.remove('dragging');return;}
     if (!context || e.button !== 0 || pointer || flight || context.focus || host.classList.contains('inspecting')) return;
-    pointer={id:e.pointerId,surface:e.target,street,x:e.clientX,y:e.clientY,yaw,pitch,drag:false};
-    e.target.setPointerCapture(e.pointerId);
-    if (e.target!==canvas) guardSwipe(e.target);
-  });
-  onPointer('pointermove',e=>{
+    pointer={id:e.pointerId,surface,street,x:e.clientX,y:e.clientY,yaw,pitch,drag:false};
+    surface.setPointerCapture(e.pointerId);
+    if (surface!==canvas) guardSwipe(surface);
+  }
+  function movePointer(e) {
     if (flight || !context || context.focus || host.classList.contains('inspecting')) return;
     if (pointer && pointer.id===e.pointerId) {
       const dx=e.clientX-pointer.x, dy=e.clientY-pointer.y;
@@ -334,7 +339,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
           passage.move(pointer.walk-dy/Math.max(140,height*.42));
           return;
         }
-        yaw=clamp(pointer.yaw-dx/width*.95,-.43,.43);
+        yaw=clamp(pointer.yaw-dx/width*.95,-leftSweep(),.43);
         pitch=clamp(pointer.pitch+dy/height*.35,-.15,.15);
         hoverX=hoverY=0; canvas.classList.add('dragging'); wake();
       }
@@ -342,7 +347,14 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       const rect=canvas.getBoundingClientRect();
       hoverX=((e.clientX-rect.left)/width-.5)*.06; hoverY=(.5-(e.clientY-rect.top)/height)*.045; wake();
     }
-  });
+  }
+  onPointer('pointermove',movePointer);
+  // A projected control can hand off a drag after the tap threshold. Include
+  // that first movement, even if the next event will be the release.
+  function dragFrom(start,e) {
+    startPointer(start);
+    if (pointer?.id===e.pointerId) movePointer(e);
+  }
   listen(canvas,'pointerleave',e=>{
     if (flight) return;
     if (e.relatedTarget?.closest?.('.pin')) {
@@ -386,7 +398,10 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       if (Nightfall.restoreControls()) return;
       const action=place.controlAt?.(ray);
       if (action) {handled=true;NVVisits.press(action);return;}
-      if (place.pick(ray)) pick('remix');
+      const hit=place.pick(ray);
+      if (hit==='curtain') {handled=true;NVVisits.press('curtain');}
+      else if (hit==='island') {handled=true;passage.faceIsland();}
+      else if (hit) {handled=true;pick('remix');}
       return;
     }
     for (const h of ray.intersectObjects(scene.children,true)) {
@@ -405,6 +420,8 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   });
   function cancelPointer(e) {
     if (pointer?.id!==e.pointerId) return;
+    // The garden prop loses capture when its drag transfers to the canvas.
+    if (e.type==='lostpointercapture' && e.target!==pointer.surface) return;
     pointer=null; canvas.classList.remove('dragging');
   }
   onPointer('pointercancel',cancelPointer);
@@ -426,6 +443,6 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     cancelAnimationFrame(frame); endFlight(); events.abort(); observer.disconnect(); release(); renderer.dispose(); canvas.remove(); onFailure(error);
   }
   listen(canvas,'webglcontextlost',()=>fail(new Error('3D graphics context lost')));
-  return {set,refreshPins,fly,inspect,dismiss,turn,wake,suspend,fail,controlAt,projectTools};
+  return {set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
 };
 })();

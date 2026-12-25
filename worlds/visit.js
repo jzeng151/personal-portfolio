@@ -2,8 +2,67 @@
 const Nightfall = (() => {
   let world, sample, pan = 0, tint = '#fffafa', sunrise = false;
   let surveyPrint;
-  async function load(art, keys) {
-    await loadScript(`assets/night/${art}.js`);
+  // Static wisteria.js art only: name, FNV-1a of the complete PNG data URL,
+  // and number of native pixels passing the pond material's alphaTest (.5).
+  // A damaged PNG can fire load and even keep its silhouette with wrong colours.
+  const pondDrawings=[
+    ['arch',0x68374ddf,5703],['theater',0x76921993,18045],
+    ['sky',0x105e2dbc,119680],['sun',0x44420592,1806],['mountains',0x28b9da27,12267],
+    ['hills',0x3d7d861e,8636],['pines',0xf58774e3,5417],['workshop',0x857a24de,3430],
+    ['facade',0x378e7ac6,3430],['tiles',0x5107fd83,2645],['wall',0x4a657093,1595],
+    ['steps',0x2e96d96b,248],['easel',0x358bd45f,1303],['slate',0x2ed4c812,320],
+    ['pearl',0xe0f53aa7,321],['stone',0x2d08a1ae,320],['brush',0xdbd554d7,320],
+    ['stars',0x8dd1235c,320],['grass',0x768c8fd2,3578],['earth',0xbf1aaf29,3578],
+    ['tree',0xcfcd37ba,49408],['grove',0x9ea28ce9,9984],['pigment',0x4d3d2abd,950400]
+  ];
+  function pondChecksum(src) {
+    if (typeof src!=='string' || !src.startsWith('data:image/png;base64,')) return;
+    let hash=0x811c9dc5;
+    for (let i=0;i<src.length;i++) hash=Math.imul(hash^src.charCodeAt(i),0x01000193);
+    return hash>>>0;
+  }
+  let retryPond=false;
+  async function load(art, keys, preload=false) {
+    const pond=art==='wisteria', src=`assets/night/${art}.js`;
+    const ready=()=>{
+      const layers=NightVisits.artwork[art];
+      if (!pond) return !!layers;
+      // Check the whole drawing set even when a flight only warms the script.
+      if (pondDrawings.every(([name,checksum])=>pondChecksum(layers?.[name])===checksum)) return true;
+      delete NightVisits.artwork[art];
+      return false;
+    };
+    const request=loadScript(src,{ready,refresh:pond && retryPond});
+    try {
+      await request;
+      if (preload) return;
+      const images=await loadImages(art,keys);
+      if (pond) checkPondDrawings(images);
+      return images;
+    } catch (error) {
+      if (pond) {
+        // Chromium may reuse a bad 200 while the optional tools are pending.
+        retryPond=true;
+        if (invalidateScript(src,request)) delete NightVisits.artwork[art];
+      }
+      throw error;
+    }
+  }
+  function checkPondDrawings(images) {
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    for (const [name,,expected] of pondDrawings) {
+      const img=images[name];
+      canvas.width=img.naturalWidth;
+      canvas.height=img.naturalHeight;
+      ctx.drawImage(img,0,0);
+      const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+      let visible=0;
+      for (let i=3;i<data.length;i+=4) if (data[i]>=128) visible++;
+      if (visible!==expected) throw new Error(`Incomplete texture: wisteria/${name}`);
+    }
+  }
+  async function loadImages(art, keys) {
     const layers = NightVisits.artwork[art], images = {};
     await Promise.all((keys || Object.keys(layers)).map(async name => {
       const src = layers[name];
@@ -67,7 +126,7 @@ const Nightfall = (() => {
     plate.style.transform=`translate(${-view.left*scale}px,${-view.top*scale}px)`;
   }
   function hit(x,y) {
-    if (!world || !art.naturalWidth) return;
+    if (!world || !art.naturalWidth) return false;
     const box=plate.getBoundingClientRect();
     if (world.art==='orbit') {
       // Visible range of the sphere on each scanline, baked with the same
@@ -75,16 +134,12 @@ const Nightfall = (() => {
       const mask=cabinPrint(box.width,box.height)?.mask;
       const row=Math.floor((y-box.top)/box.height*(mask?.length || 0));
       const u=(x-box.left)/box.width;
-      if (mask?.[row] && u>mask[row][0] && u<mask[row][1]) selectObject('remix');
-      return;
+      return !!mask?.[row] && u>mask[row][0] && u<mask[row][1];
     }
     const u=(x-box.x)*1024/box.width, v=(y-box.y)*576/box.height;
-    if (world.illustratedHit) {
-      if (world.illustratedHit(u,v)) selectObject('remix');
-      return;
-    }
+    if (world.illustratedHit) return world.illustratedHit(u,v);
     const [cx,cy,w,h]=world.hit;
-    if (Math.abs(u-cx)<w/2 && Math.abs(v-cy)<h/2) selectObject('remix');
+    return Math.abs(u-cx)<w/2 && Math.abs(v-cy)<h/2;
   }
   function illustrate() {
     if (screen==='survey') {
@@ -107,7 +162,8 @@ const Nightfall = (() => {
       return;
     }
     if (!world) return;
-    if (world.art==='orbit') {pose();return;}
+    // Keep the garden poster selected by fallback() when the easel redraws.
+    if (world.art==='orbit' || world.art==='garden') {pose();return;}
     const daylight=world.art==='office' && window.NightStudio && !NightStudio.original;
     const layers=daylight ? NightStudio.officePrint : NightVisits.artwork[world.art];
     if (layers) art.src = world.art==='office' && step ? layers.hall : layers.still || layers.image;
