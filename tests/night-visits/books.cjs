@@ -110,6 +110,8 @@ test('curved arrows lift the paper on hover without committing a turn', async t 
     await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     assert.deepEqual(await print.boundingBox(), ink, 'the lifted corner leaves the ink in place');
     assert.notEqual(await clip(), flat);
+    const curl = await arrow.evaluate(el => getComputedStyle(el, '::after').width);
+    assert.ok(parseFloat(curl) > 48, 'the curl reaches further into the paper');
     assert.equal(await book.locator('.nv-turning').count(), 0);
     await page.mouse.move(5,5);
     await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));

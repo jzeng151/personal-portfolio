@@ -118,7 +118,7 @@
     transition:clip-path var(--peel);
   }
   .nv-books .nv-corner::before,.nv-books .nv-corner::after {content:''; position:absolute; right:0; bottom:0;
-    width:48px; height:42px; transform:scale(0); transform-origin:right bottom;
+    width:60px; height:52px; transform:scale(0); transform-origin:right bottom;
     transition:transform var(--peel),clip-path var(--peel); pointer-events:none}
   /* Contact shadow at the fold, fading out over the sheet underneath. */
   .nv-books .nv-corner::before {border-bottom-right-radius:4px;
@@ -126,20 +126,20 @@
       linear-gradient(139deg,transparent 49%,#ead1a4 49%,#fae6bd 86%,#d0aa72)}
   /* The ends stay on the crease while the free edges bow away from it. */
   .nv-books .nv-corner::after {
-    clip-path:path('M0 42 Q12 31 24 20 Q36 10 48 0 Q25 22 0 42Z');
+    clip-path:path('M0 52 Q15 39 30 25 Q45 12 60 0 Q31 27 0 52Z');
     background:linear-gradient(139deg,#b78e57 5%,#edd4a4 23%,#fff9e4 39%,#fff3ce 45%,#d7b781 51%,#946132 55%)}
   body:not(.still,.paused) .nv-books:not(.nv-moving,.nv-turning) {
     & .nv-corner:hover::before, & .nv-corner:hover::after {transform:scale(1)}
-    & .nv-corner:hover::after {clip-path:path('M0 42 Q13 33 11 7 Q31 12 48 0 Q28 26 0 42Z')}
+    & .nv-corner:hover::after {clip-path:path('M0 52 Q16 41 14 9 Q39 15 60 0 Q35 32 0 52Z')}
     & .nv-spread:has(.nv-next:hover) .nv-leaf:nth-child(2) {
-      clip-path:polygon(0 0,100% 0,100% calc(100% - 42px),calc(100% - 48px) 100%,0 100%,0 100%)}
+      clip-path:polygon(0 0,100% 0,100% calc(100% - 52px),calc(100% - 60px) 100%,0 100%,0 100%)}
     @container (min-width:740.01px) {
       & .nv-spread:has(.nv-previous:hover) .nv-leaf:first-child {
-        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,48px 100%,0 calc(100% - 42px))}
+        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,60px 100%,0 calc(100% - 52px))}
     }
     @container (max-width:740px) {
       & .nv-spread:has(.nv-previous:hover) .nv-leaf:nth-child(2) {
-        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,48px 100%,0 calc(100% - 42px))}
+        clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,60px 100%,0 calc(100% - 52px))}
     }
   }
 }
