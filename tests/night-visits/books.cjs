@@ -94,6 +94,29 @@ test('each illustrated book opens, turns both ways and leads straight to its own
   assert.equal(await book.isVisible(), false);
 });
 
+test('the illustration stays unfiltered and both spreads share one desktop binding', async t => {
+  const {book, button} = await mount(t, undefined, {viewport:{width:1366,height:768}});
+  for (const [name, subject] of Object.values(projects)) {
+    await button(`${name} ${subject}`).click();
+    const image = book.locator('.nv-portal img');
+    await image.evaluate(el => el.decode());
+    await image.hover();
+    assert.equal(await image.evaluate(el => getComputedStyle(el).filter), 'none', name);
+    const binding = book.locator('.nv-binding');
+    const size = await binding.boundingBox();
+    await button('Next spread').click();
+    assert.deepEqual(await binding.boundingBox(), size, name);
+    assert.equal(await image.isVisible(), false);
+    if (name === 'SoilSense') {
+      const paper = await book.locator('.nv-path button').first().evaluate(el => getComputedStyle(el, '::before').backgroundImage);
+      assert.equal(paper, 'none');
+    }
+    await button('Previous spread').click();
+    assert.deepEqual(await binding.boundingBox(), size, name);
+    await button('Back to shelf').click();
+  }
+});
+
 test('a selected spine lifts, opens, folds shut and returns to its own slot', async t => {
   const {book, button} = await mount(t, undefined, {reducedMotion:'no-preference'});
   const spine = button('SoilSense Crop planning');
