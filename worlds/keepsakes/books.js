@@ -479,8 +479,7 @@
       root.dataset.volume = id;
       show(`<div class="nv-rail">
           <button type="button" class="nv-shelf" aria-label="Back to shelf"><span aria-hidden="true">←</span><b>Back to</b> shelf</button>
-          <button type="button" class="nv-corner nv-next">Next spread</button>
-          <button type="button" class="nv-corner nv-previous" hidden>Previous spread</button>${dismiss}
+          ${dismiss}
         </div>
         <article class="nv-binding">
           <div class="nv-spread">
@@ -494,6 +493,7 @@
               <h3>${book.origin}</h3><p>${book.story}</p>
               <div class="nv-evidence"></div>
             </div>
+            <button type="button" class="nv-corner nv-next">Next spread</button>
           </div>
           <div class="nv-spread" hidden>
             <div class="nv-leaf"><div class="nv-folio">${emblem(id)} ${book.title}</div>
@@ -501,6 +501,7 @@
               <div class="nv-notes"></div>
             </div>
             <div class="nv-leaf nv-example"></div>
+            <button type="button" class="nv-corner nv-previous">Previous spread</button>
           </div>
         </article>`, 'h2');
       printResources(root, id);
@@ -524,8 +525,6 @@
       function turn(forward) {
         front.hidden = forward;
         back.hidden = !forward;
-        find('.nv-next').hidden = forward;
-        find('.nv-previous').hidden = !forward;
         scroller.scrollTop = 0;
         const heading = forward ? back.querySelector('h3') : find('h2');
         heading.tabIndex = -1;

@@ -72,7 +72,14 @@ test('each illustrated book opens, turns both ways and leads straight to its own
     assert.ok((await cover.locator('img').getAttribute('src')).endsWith(`assets/spines/${id}.webp`));
     await cover.press('Enter');
     assert.ok(await book.getByRole('heading', {name, exact: true}).isVisible());
+    const corner = async (label, side) => assert.ok(await button(label).evaluate((el, side) => {
+      const page = el.closest('.nv-binding').getBoundingClientRect();
+      const target = el.getBoundingClientRect();
+      return Math.abs(page[side] - target[side]) < 24 && Math.abs(page.bottom - target.bottom) < 24;
+    }, side));
+    await corner('Next spread', 'right');
     await button('Next spread').press('Enter');
+    await corner('Previous spread', 'left');
     assert.ok(await button('Previous spread').isVisible());
     await button('Previous spread').press('Space');
     const scene = button(/^Visit /);
