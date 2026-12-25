@@ -15,7 +15,7 @@
 .nv-books button {display:inline-flex; align-items:center; justify-content:center; gap:7px;
   border:none; padding:0; min-height:44px; background:none; color:inherit; font:inherit; cursor:pointer}
 .nv-books :is(button,a,summary,input,textarea):focus-visible {outline:3px solid #ffdb83; outline-offset:3px}
-.nv-books [tabindex="-1"]:focus {outline:none}
+.nv-books:focus,.nv-books [tabindex="-1"]:focus {outline:none}
 .nv-books .nv-rail {display:flex; align-items:center; justify-content:space-between; padding:5px 15px;
   z-index:3; gap:10px; position:sticky; top:0; background:linear-gradient(#1c100fee 85%,transparent)}
 .nv-books .nv-rail button {font-size:15px; font-weight:600; padding:2px 6px}
@@ -204,23 +204,30 @@
   .nv-books .nv-cover .nv-number {display:none}
   .nv-books .nv-rail {padding-inline:6px}
 }
-.nv-books.nv-moving {overflow:clip}
-.nv-moving .nv-binding {position:relative; animation:none!important}
-.nv-moving .nv-leaf {animation:none!important; transform-origin:right}
-.nv-moving .nv-board {--fold:half; position:absolute; inset:0 0 0 50%; transform-origin:left;
+.nv-books:is(.nv-moving,.nv-turning) {position:relative; overflow:clip; overflow-anchor:none}
+.nv-moving .nv-leaf {backface-visibility:hidden; transform-origin:right}
+.nv-moving .nv-board {position:absolute; z-index:2; box-sizing:border-box; pointer-events:none; backface-visibility:hidden;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px;
   background:var(--grain),linear-gradient(95deg,#16080877,transparent 7%,#ffe9bb19),var(--cloth);
   color:var(--trim); box-shadow:inset 0 0 0 7px var(--cloth),inset 0 0 0 9px var(--trim),0 8px 24px #12070688;
-  border-radius:4px 12px 12px 4px; text-align:center; padding:5%; font:700 clamp(26px,4cqi,46px) var(--serif)}
+  border-radius:4px 12px 12px 4px; text-align:center; padding:16px; font:700 clamp(24px,3.5cqi,42px) var(--serif)}
 .nv-moving .nv-board svg {width:24%}
 @container (min-width:740.01px) {
   .nv-moving .nv-binding {background:none; box-shadow:none}
   .nv-moving .nv-spread {box-shadow:none}
   .nv-moving .nv-spread::after {display:none}
 }
-@container (max-width:740px) {
-  .nv-moving .nv-board {--fold:full; left:0; justify-content:flex-start; padding-top:24dvh}
-}
+.nv-turning .nv-binding {position:relative; isolation:isolate}
+.nv-turning .nv-spread {grid-area:1/1}
+.nv-turning .nv-spread::after {display:none}
+.nv-turning .nv-leaf {backface-visibility:hidden}
+.nv-turning .nv-leaf:first-child {transform-origin:right}
+.nv-turning .nv-leaf:nth-child(2) {transform-origin:left}
+.nv-turning .nv-corner {visibility:hidden}
+.nv-turning .nv-swing {z-index:2}
+.nv-turning .nv-spread.nv-swing {transform-origin:left; backface-visibility:hidden}
+.nv-turning .nv-spread.nv-swing:last-child {transform-origin:right}
+.nv-turning .nv-under {z-index:1}
 @media (prefers-reduced-motion:no-preference) {
   body:not(.still) .nv-books .nv-cover {transition:translate .23s,filter .23s}
   body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:0 -6px}

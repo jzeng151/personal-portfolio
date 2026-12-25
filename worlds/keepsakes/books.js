@@ -441,22 +441,39 @@
 
   const demonstrations = {planet: chicken, soilsense: research, popengine: permits, renshuu: receipts, betwixt: writing};
 
-  // Keep the real spine in its grid slot while it comes forward. The closed
-  // cover meets it in the centre, then swings about the book's sewn edge.
+  const still = root => !root.animate || document.body.matches('.still,.paused') ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Carry the same cloth board through both stages, meeting at one closed pose.
   async function moveBook(root, id, render, returning = false) {
-    if (root.matches('.nv-moving')) return;
-    if (!root.animate || document.body.matches('.still,.paused') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      render();
-      return;
-    }
+    if (root.matches('.nv-moving,.nv-turning')) return;
+    if (still(root)) return render();
     const dialog = root.closest('dialog');
+    const view = (dialog || root).getBoundingClientRect();
+    const wide = root.clientWidth > 740;
+    const width = Math.min(view.width * (wide ? .39 : .84), view.height * .69);
+    const height = Math.min(view.height * .81, width * 1.52);
+    const board = document.createElement('div');
+    board.className = 'nv-board';
+    board.dataset.volume = id;
+    board.setAttribute('aria-hidden', 'true');
+    board.innerHTML = `${emblem(id)}<strong>${volumes[id].title}</strong>`;
+    board.style.width = `${width}px`;
+    board.style.height = `${height}px`;
+    function placeBoard() {
+      root.append(board);
+      const bounds = root.getBoundingClientRect();
+      board.style.left = `${view.left + (view.width - width) / 2 - bounds.left}px`;
+      board.style.top = `${view.top + (view.height - height) / 2 - bounds.top}px`;
+      return board.getBoundingClientRect();
+    }
     const play = (node, frames, duration) => node.animate(frames, {
       duration, direction: returning ? 'reverse' : 'normal', fill: 'both', easing: 'ease-in-out'
     });
     async function stage(node, animations) {
       const back = root.querySelector('.nv-shelf');
       if (back) back.disabled = true;
-      root.querySelector('.nv-dismiss').focus({preventScroll: true});
+      root.focus({preventScroll: true});
       node.inert = true;
       await Promise.allSettled(animations.map(animation => animation.finished));
       animations.forEach(animation => animation.cancel());
@@ -466,63 +483,76 @@
     function lift() {
       const shelf = root.querySelector('.nv-case');
       const spine = shelf.querySelector(`[data-volume="${id}"]`);
+      // Freeze any in-flight hover offset before the shelf loses focus.
+      const offset = getComputedStyle(spine).translate;
+      spine.style.transition = 'none';
+      spine.style.translate = offset;
       const box = spine.getBoundingClientRect();
-      const view = (dialog || root).getBoundingClientRect();
-      const x = view.left + view.width / 2 - box.left - box.width / 2;
-      const y = view.top + view.height / 2 - box.top - box.height / 2;
-      const turn = box.width > box.height ? 'rotateX' : 'rotateY';
-      const surroundings = shelf.querySelectorAll('.nv-timber,.nv-cover:not([data-volume="' + id + '"])');
+      const cover = placeBoard();
+      // Project perpendicular faces about their common edge. On a narrow
+      // shelf the books lie flat, so the board rises from the top edge.
+      const edge = wide ? [box.right, box.top + box.height / 2] : [box.left + box.width / 2, box.top];
+      const joint = wide ? [cover.left, cover.top + height / 2] : [cover.left + width / 2, cover.bottom];
+      const side = [], face = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const angle = Math.max(0, (t - .18) / .82) * Math.PI / 2;
+        const reveal = Math.sin(angle), depth = Math.cos(angle);
+        const rise = Math.sin(Math.PI * t);
+        const x = (joint[0] - edge[0]) * t + (wide ? box.width * rise * .32 : 0);
+        const y = (joint[1] - edge[1]) * t - rise * (wide ? 30 : box.height * .38);
+        const length = wide ? box.height + (height - box.height) * t : box.width + (width - box.width) * t;
+        const spineScale = wide ? [depth, length / box.height] : [length / box.width, depth];
+        const coverScale = wide ? [reveal, length / height] : [length / width, reveal];
+        side.push({transform:`translate(${x}px,${y}px) scale(${spineScale})`});
+        face.push({transform:`translate(${edge[0] + x - joint[0]}px,${edge[1] + y - joint[1]}px) scale(${coverScale})`});
+      }
+      const surroundings = shelf.querySelectorAll(`.nv-timber,.nv-cover:not([data-volume="${id}"])`);
       spine.style.zIndex = '2';
+      spine.style.transformOrigin = wide ? 'right' : 'top';
+      board.style.transformOrigin = wide ? 'left' : 'bottom';
       return stage(shelf, [
-        play(spine, [
-          {transform: 'none'},
-          {transform: 'translateY(-14px) scale(1.09)', offset: .32},
-          {transform: `translate(${x}px,${y}px) scale(1.23) ${turn}(-72deg)`}
-        ], 750),
-        ...Array.from(surroundings, node => play(node, [{opacity: 1}, {opacity: 1, offset: .5}, {opacity: 0}], 750))
-      ]).finally(() => spine.style.removeProperty('z-index'));
+        play(spine, side, 960), play(board, face, 960),
+        ...Array.from(surroundings, node => play(node, [{opacity: 1}, {opacity: 1, offset: .25}, {opacity: 0}], 960))
+      ]).finally(() => {
+        for (const name of ['z-index','translate','transition','transform-origin']) spine.style.removeProperty(name);
+      });
     }
     async function unfold() {
       const binding = root.querySelector('.nv-binding');
-      const board = document.createElement('div');
-      board.className = 'nv-board';
-      board.setAttribute('aria-hidden', 'true');
-      board.innerHTML = `${emblem(id)}<strong>${volumes[id].title}</strong>`;
-      binding.append(board);
-      const wide = getComputedStyle(board).getPropertyValue('--fold').trim() === 'half';
-      const closed = wide ? 'translateX(-25%) scale(.82)' : 'translateX(0%) scale(.82)';
-      // Match the narrow edge of the lifted spine, even for long, scrolled
-      // spreads. Spread out from the middle of the visible dialog, not the text.
+      const cover = placeBoard();
       const box = binding.getBoundingClientRect();
-      const view = (dialog || root).getBoundingClientRect();
-      const dy = view.top + view.height / 2 - box.top - box.height / 2;
-      const sx = wide ? .13 : .94;
-      const sy = (wide ? Math.min(455, view.height * .76) : 30) / box.height;
-      const edge = `translate(${wide ? -25 * sx : 0}%,${dy}px) scale(${sx},${sy})`;
+      const pageWidth = box.width / (wide ? 2 : 1);
+      const x = box.right - pageWidth - cover.left, y = box.top - cover.top;
+      // A stacked spread can be several screens tall. Keep the closed book
+      // sized to the visible paper even when a demo loads during the turn.
+      const paperHeight = wide ? box.height : Math.min(box.height, view.height);
+      const sx = pageWidth / width, sy = paperHeight / height;
+      board.style.transformOrigin = 'left top';
+      binding.style.transformOrigin = wide ? 'center top' : 'left top';
+      const spread = binding.querySelector('.nv-spread:not([hidden])');
+      const duration = 1080;
       const animations = [
         play(binding, [
-          {transform: edge}, {transform: closed, offset: .24},
-          {transform: 'translate(0%,0px) scale(1)'}
-        ], 950),
+          {transform:`translate(${-x}px,${-y}px) scale(${1/sx},${1/sy})`,
+            clipPath:`inset(-100% -100% calc(100% - ${paperHeight}px) -100%)`},
+          {transform:'translate(0px,0px) scale(1,1)', clipPath:'inset(-100% -100% -10% -100%)'}
+        ], duration),
         play(board, [
-          {transform: 'perspective(1800px) rotateY(20deg)'},
-          {transform: 'perspective(1800px) rotateY(0deg)', offset: .24},
-          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 1, offset: .62},
-          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 0, offset: .63},
-          {transform: 'perspective(1800px) rotateY(-90deg)', opacity: 0}
-        ], 950)
+          {transform:'translate(0px,0px) scale(1,1) perspective(2400px) rotateY(0deg)'},
+          {transform:`translate(${x}px,${y}px) scale(${sx},${sy}) perspective(2400px) rotateY(-180deg)`}
+        ], duration)
       ];
       if (wide) {
-        const leaf = binding.querySelector('.nv-spread:not([hidden]) .nv-leaf');
-        animations.push(play(leaf, [
-          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 0, offset: 0},
-          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 0, offset: .62},
-          {transform: 'perspective(1800px) rotateY(90deg)', opacity: 1, offset: .63},
-          {transform: 'perspective(1800px) rotateY(0deg)'}
-        ], 950));
+        animations.push(play(spread.querySelector('.nv-leaf'), [
+          {transform: 'perspective(2400px) rotateY(180deg)'},
+          {transform: 'perspective(2400px) rotateY(0deg)'}
+        ], duration));
+        animations.push(play(spread.querySelector('.nv-corner'),
+          [{opacity:0}, {opacity:0,offset:.8}, {opacity:1}], duration));
       }
       await stage(binding, animations);
-      board.remove();
+      binding.style.removeProperty('transform-origin');
     }
     root.classList.add('nv-moving');
     try {
@@ -531,6 +561,7 @@
       render();
       await (returning ? lift() : unfold());
     } finally {
+      board.remove();
       root.classList.remove('nv-moving');
       root.querySelector(returning ? `[data-volume="${id}"]` : 'h2')?.focus({preventScroll: true});
     }
@@ -541,6 +572,7 @@
     const {visit, close, outcome, keepsake, currentWorld = initial} = options;
     const root = document.createElement('section');
     root.className = 'nv-books';
+    root.tabIndex = -1;
     host.replaceChildren(root);
     const scroller = scrollBox(host);
     const find = selector => root.querySelector(selector);
