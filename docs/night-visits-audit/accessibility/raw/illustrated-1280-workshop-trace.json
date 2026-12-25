@@ -1,0 +1,245 @@
+{
+  "key": "illustrated-1280",
+  "base": "http://127.0.0.1:8877/explore/",
+  "blocked": [
+    "https://doodledo.xyz/"
+  ],
+  "checks": [
+    {
+      "key": "Tab",
+      "from": "title",
+      "to": "BODY"
+    },
+    {
+      "key": "Tab",
+      "from": "BODY",
+      "to": "motion"
+    },
+    {
+      "key": "Tab",
+      "from": "motion",
+      "to": "leave-telescope"
+    },
+    {
+      "key": "Tab",
+      "from": "leave-telescope",
+      "to": "planet"
+    },
+    {
+      "key": "Enter",
+      "from": "planet",
+      "to": "title"
+    },
+    {
+      "key": "Tab",
+      "from": "title",
+      "to": "back"
+    },
+    {
+      "key": "Tab",
+      "from": "back",
+      "to": "BODY"
+    },
+    {
+      "key": "Tab",
+      "from": "BODY",
+      "to": "motion"
+    },
+    {
+      "key": "Tab",
+      "from": "motion",
+      "to": "editor"
+    },
+    {
+      "key": "Enter",
+      "from": "editor",
+      "to": "sheet-title"
+    },
+    {
+      "key": "Tab",
+      "from": "sheet-title",
+      "to": "enter-place"
+    },
+    {
+      "key": "Enter",
+      "from": "enter-place",
+      "to": "A"
+    },
+    {
+      "key": "Tab",
+      "from": "A",
+      "to": "close"
+    },
+    {
+      "key": "Escape",
+      "from": "close",
+      "to": "enter-place"
+    },
+    {
+      "key": "Escape",
+      "from": "enter-place",
+      "to": "editor"
+    }
+  ],
+  "states": [
+    {
+      "name": "workshop-entry",
+      "file": "raw/illustrated-1280-workshop-entry.json",
+      "mode": "ILLUSTRATED VIEW",
+      "focused": "sheet-title",
+      "snapshot": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - img \"Pixel garden under a starry sky, with a lit workshop door and a moth by a pink flower.\"\n  - region \"Doodle-do workshop\":\n    - heading \"Doodle-do workshop\" [level=2]\n    - paragraph: Make your own pixel animation in the editor.\n    - button \"Launch editor\"\n- contentinfo:\n  - text: PROJECT WORLD / DOODLE-DO\n  - heading \"The animation garden\" [level=1]\n  - paragraph: Look left or right, or tap a place to zoom in.\n  - text: ○Illustrated view\n  - button \"← Back to telescope\"",
+      "rects": [
+        {
+          "tag": "SECTION",
+          "id": "",
+          "left": 51.1875,
+          "right": 420.46875,
+          "top": 270.40625,
+          "bottom": 453.78125,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "enter-place",
+          "left": 77.78125,
+          "right": 204.421875,
+          "top": 383.1875,
+          "bottom": 427.1875,
+          "viewport": [
+            1280,
+            800
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "workshop-modal",
+      "file": "raw/illustrated-1280-workshop-modal.json",
+      "mode": "ILLUSTRATED VIEW",
+      "focused": "A",
+      "snapshot": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - img \"Pixel garden under a starry sky, with a lit workshop door and a moth by a pink flower.\"\n  - region \"Doodle-do workshop\":\n    - heading \"Doodle-do workshop\" [level=2]\n    - paragraph: Make your own pixel animation in the editor.\n    - button \"Launch editor\"\n- contentinfo:\n  - text: PROJECT WORLD / DOODLE-DO\n  - heading \"The animation garden\" [level=1]\n  - paragraph: Look left or right, or tap a place to zoom in.\n  - text: ○Illustrated view\n  - button \"← Back to telescope\"\n- dialog:\n  - strong: Doodle-do workshop\n  - link \"Open directly ↗\":\n    - /url: https://doodledo.xyz\n  - button \"Back to planet\"\n  - paragraph: If the editor doesn’t load here, choose Open directly.\n  - iframe",
+      "rects": [
+        {
+          "tag": "SECTION",
+          "id": "",
+          "left": 51.1875,
+          "right": 420.46875,
+          "top": 270.40625,
+          "bottom": 453.78125,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "enter-place",
+          "left": 77.78125,
+          "right": 204.421875,
+          "top": 383.1875,
+          "bottom": 427.1875,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "DIALOG",
+          "id": "workshop",
+          "left": 25.59375,
+          "right": 1254.390625,
+          "top": 32,
+          "bottom": 768,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "left": 598.828125,
+          "right": 709.859375,
+          "top": 55.40625,
+          "bottom": 78.59375,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "close",
+          "left": 1110.90625,
+          "right": 1241.390625,
+          "top": 45,
+          "bottom": 89,
+          "viewport": [
+            1280,
+            800
+          ]
+        },
+        {
+          "tag": "IFRAME",
+          "id": "",
+          "left": 38.59375,
+          "right": 1241.390625,
+          "top": 117.84375,
+          "bottom": 755,
+          "viewport": [
+            1280,
+            800
+          ]
+        }
+      ],
+      "violations": []
+    }
+  ],
+  "exclude": "external iframe document (request aborted, iframe element present)",
+  "errors": [],
+  "dialogAX": [
+    {
+      "role": "dialog",
+      "name": {
+        "type": "computedString",
+        "value": "",
+        "sources": [
+          {
+            "type": "relatedElement",
+            "attribute": "aria-labelledby"
+          },
+          {
+            "type": "attribute",
+            "attribute": "aria-label"
+          },
+          {
+            "type": "attribute",
+            "attribute": "title"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "focusable",
+          "value": {
+            "type": "booleanOrUndefined",
+            "value": true
+          }
+        },
+        {
+          "name": "modal",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "afterModalEscape": "enter-place",
+  "afterSheetEscape": "editor"
+}

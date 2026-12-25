@@ -1,0 +1,233 @@
+/* A case of cloth bindings, then the same book opened flat. */
+.nv-books {
+  --brass:#f0cd83; --paper:#ffedc9; --ink:#38221f; --line:#ae824a;
+  --serif:'Newsreader',Georgia,serif; --sans:'DM Sans','Segoe UI',sans-serif;
+  --grain:repeating-linear-gradient(92deg,#fff6d308 0 1px,#4824160b 1px 3px,transparent 3px 5px);
+  color-scheme:light; color:#ffedcb; container-type:inline-size;
+  display:flex; flex-direction:column; min-height:100%; isolation:isolate;
+  font:500 16px/1.4 var(--sans); text-align:left; overflow-wrap:anywhere;
+  background:radial-gradient(ellipse at 45% 0%,#a3653342,transparent 62%),
+    repeating-linear-gradient(88deg,#1e0f0b33 0 2px,transparent 3px 6px),
+    radial-gradient(ellipse at 50% 80%,#523225,#180f14 85%);
+}
+.nv-books [hidden] {display:none!important}
+.nv-books :is(h2,h3,p) {margin:0}
+.nv-books button {display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border:none; padding:0; min-height:44px; background:none; color:inherit; font:inherit; cursor:pointer}
+.nv-books :is(button,a,summary,input,textarea):focus-visible {outline:3px solid #ffdb83; outline-offset:3px}
+.nv-books [tabindex="-1"]:focus {outline:none}
+.nv-books .nv-rail {display:flex; align-items:center; justify-content:space-between; padding:5px 15px;
+  z-index:3; gap:10px; position:sticky; top:0; background:linear-gradient(#1c100fee 85%,transparent)}
+.nv-books .nv-rail button {font-size:15px; font-weight:600; padding:2px 6px}
+.nv-books .nv-rail span {font:24px/1 Georgia,serif; color:var(--brass)}
+.nv-books .nv-rail button:hover {text-decoration:underline; text-underline-offset:5px}
+.nv-books .nv-dismiss {margin-left:auto}
+.nv-books [data-volume=planet], .nv-books[data-volume=planet] {--cloth:#225953; --trim:#f2d090; --raise:3cqi}
+.nv-books [data-volume=soilsense], .nv-books[data-volume=soilsense] {--cloth:#28436a; --trim:#f2dca3; --raise:0px}
+.nv-books [data-volume=popengine], .nv-books[data-volume=popengine] {--cloth:#833d27; --trim:#ffe3b3; --raise:2cqi}
+.nv-books [data-volume=renshuu], .nv-books[data-volume=renshuu] {--cloth:#702c43; --trim:#fed694; --raise:4cqi}
+.nv-books [data-volume=betwixt], .nv-books[data-volume=betwixt] {--cloth:#443454; --trim:#f6d994; --raise:1cqi}
+
+.nv-books .nv-case {margin:auto 0; padding:12px 0 clamp(32px,9dvh,86px)}
+.nv-books .nv-plaque {width:fit-content; margin:auto; position:relative; color:#351f16;
+  padding:13px 48px 9px; background:linear-gradient(110deg,#ab733c,#f3d297 40%,#dfb171 78%,#9d6239);
+  box-shadow:inset 0 2px #fff5,0 3px 1px #5c382b,0 6px 12px #110811ad; border-radius:6px;
+  outline:1px solid #784917b0; outline-offset:-5px}
+.nv-books .nv-plaque::before,.nv-books .nv-plaque::after {content:''; position:absolute; top:47%; left:16px;
+  width:6px; height:6px; border-radius:50%; background:#513019; box-shadow:0 1px #fdeabc}
+.nv-books .nv-plaque::after {left:auto; right:16px}
+.nv-books h2 {font:700 clamp(32px,4.8cqi,52px)/1.02 var(--serif); letter-spacing:-.025em; text-wrap:balance}
+.nv-books .nv-plaque h2 {font-size:clamp(26px,3.6cqi,40px); text-align:center; text-shadow:0 1px #fff9}
+.nv-books .nv-stack {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:.85cqi;
+  padding:clamp(46px,6dvh,80px) 4cqi 0; position:relative; z-index:1}
+.nv-books .nv-cover {
+  --height:clamp(315px,45dvh,403px);
+  position:relative; display:flex; flex-direction:column; gap:12px; justify-content:space-between;
+  min-height:calc(var(--height) - var(--raise)); padding:20px 10px 22px 2cqi; border-radius:7px 4px 3px 5px;
+  color:var(--trim); background:var(--grain),repeating-linear-gradient(#2314100f 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,#10020a96,transparent 3%,#ffe4b429 6%,#240e18a1 8%,transparent 12% 95%,#16070c41),
+    linear-gradient(148deg,#ffffff12,transparent 40%,#160a143d),var(--cloth);
+  box-shadow:inset 0 3px 2px #ffebbc40,inset -2px -4px 2px #10071d80,1px 0 0 #937450,
+    -6px 5px 10px #070407a1,0 4px 6px #0d0607; text-shadow:0 1px 2px #18090f;
+}
+.nv-books .nv-cover::before {content:''; position:absolute; inset:10px 7px 11px 11%; border:1px solid;
+  opacity:.66; border-block:3px double; border-radius:5px; pointer-events:none}
+.nv-books .nv-number {font:600 15px var(--serif); padding-top:2px; letter-spacing:.08em}
+.nv-books .nv-number::before {content:attr(data-numeral)}
+.nv-books .nv-medallion {display:block; width:80%; aspect-ratio:.83; overflow:hidden; border-radius:50% 50% 3% 3% / 44% 44% 4% 4%;
+  box-shadow:0 0 0 2px var(--trim),0 0 0 5px var(--cloth),0 0 0 6px #ffdd8999,0 7px 9px #0e07143d}
+.nv-books :is(.nv-medallion,.nv-portal) img {display:block; width:100%; height:100%; object-fit:cover}
+.nv-books .nv-name {font:650 clamp(19px,2.5cqi,27px)/1.1 var(--serif); text-wrap:balance; padding:5px 6px 0}
+.nv-books .nv-name small {display:block; margin-top:5px; font:500 13px/1.2 var(--sans);
+  color:#fff1d7; text-transform:none; letter-spacing:normal}
+.nv-books .nv-cover svg {width:28px; height:28px; opacity:.88}
+.nv-books .nv-cover:is(:hover,:focus-visible) {filter:brightness(1.19)}
+.nv-books .nv-timber {height:clamp(34px,5cqi,58px); border-block:2px solid #bf8446;
+  background:linear-gradient(#ebb77c99,transparent 24%,#26090c66 26%,#44211266 80%,#180a0d88),
+    repeating-linear-gradient(2deg,#5e261620 0 2px,#ac693222 2px 4px,transparent 4px 6px),#764629;
+  box-shadow:inset 0 1px #ffd3a2,0 4px #40251f,0 25px 24px #0b0708a1}
+
+/* Deckled edges and the shadow of the sewn gutter. */
+.nv-books .nv-binding {margin:auto 1.8cqi max(2cqi,18px); flex:auto; display:grid; color:var(--ink);
+  padding:7px 7px 11px; border-radius:12px; background:var(--grain),var(--cloth);
+  box-shadow:inset 0 0 0 2px #d9b47977,inset 0 0 0 4px #0b030633,0 12px 30px #0b0306ab}
+.nv-books .nv-spread {display:grid; position:relative; grid-template-columns:repeat(2,minmax(0,1fr));
+  box-shadow:0 2px #af8251,0 4px #f3daac,0 5px #b18e65; border-radius:4px}
+.nv-books .nv-leaf {display:flex; flex-direction:column; align-items:stretch; gap:clamp(13px,1.65cqi,18px);
+  min-width:0; padding:clamp(23px,3.2cqi,36px) 4.2cqi 58px;
+  background:linear-gradient(to left,#6f431d61,transparent 8%),radial-gradient(ellipse at 60% 48%,#fff5d9 10%,#ffedcb 63%,#ead1a3);
+  box-shadow:inset 0 0 1px 1px #c19258; border-radius:6px 4% 0 4px / 4px 9px 0 5px;
+  font:450 clamp(18px,2cqi,21px)/1.34 var(--serif)}
+.nv-books .nv-spread:first-child .nv-leaf:first-child {padding-bottom:17px}
+.nv-books .nv-leaf + .nv-leaf {border-radius:4% 6px 5px 0 / 9px 4px 5px 0;
+  background:linear-gradient(to right,#77401859,transparent 9%),radial-gradient(ellipse at 40% 48%,#fff6e1 10%,#ffedcb 63%,#e9cc9a)}
+.nv-books .nv-spread::after {content:''; position:absolute; inset:6px auto 5px 50%; pointer-events:none;
+  border-left:2px dashed #5436248c; box-shadow:1px 0 #feefc77a}
+.nv-books .nv-binding :is(button,a,summary,input,textarea):focus-visible {outline-color:#6d270f}
+.nv-books .nv-folio {color:var(--cloth); font:700 13px/1.3 var(--sans); letter-spacing:.1em;
+  text-transform:uppercase; display:flex; align-items:center; gap:10px}
+.nv-books .nv-folio svg {width:25px; flex:none}
+.nv-books h3 {font:650 clamp(25px,3.1cqi,34px)/1.12 var(--serif); text-wrap:balance;
+  padding-bottom:12px; border-bottom:1px solid var(--line)}
+.nv-books .nv-portal {display:grid; justify-content:stretch; gap:9px; color:var(--cloth)}
+.nv-books .nv-portal span {display:block; aspect-ratio:1.77; overflow:hidden; padding:3px; background:#8b562a;
+  outline:1px solid #f8cb75; outline-offset:-3px; border-radius:2% 2% 3% 2%; box-shadow:0 2px 3px #6a381a70}
+/* Keep the lower landmarks (easel, stage, Nell) inside the printed frame. */
+.nv-books .nv-portal span:has(img[src$="-tall.webp"]) {aspect-ratio:1}
+.nv-books .nv-portal img[src$="-tall.webp"] {object-position:50% 56%}
+.nv-books .nv-portal b {display:flex; gap:.5em; align-items:center; justify-content:center; padding-top:4px}
+.nv-books .nv-portal b::before,.nv-books .nv-portal b::after {content:''; border-bottom:1px solid var(--line); flex:1}
+.nv-books .nv-portal:is(:hover,:focus-visible) img {filter:brightness(1.2) saturate(1.14)}
+.nv-books .nv-links {display:flex; flex-wrap:wrap; gap:0 20px; border-top:1px solid var(--line);
+  font:700 16px/1.35 var(--sans); color:var(--cloth); justify-content:space-evenly}
+.nv-books .nv-links :is(a,button),.nv-books .nv-viewer :is(a,button) {display:inline-flex; align-items:center;
+  min-height:44px; color:inherit; text-decoration:underline; text-underline-offset:5px}
+.nv-books .nv-links :is(a,button):hover {text-decoration-thickness:3px}
+.nv-books .nv-credit {font:500 13px/1.35 var(--sans)}
+.nv-books .nv-binding a:hover {color:#732407}
+.nv-books .nv-viewer {display:flex; flex-direction:column; align-items:center; gap:14px; padding:12px 3cqi 18px}
+.nv-books .nv-viewer button {align-self:start}
+.nv-books .nv-viewer :is(img,video) {width:100%; max-height:min(62dvh,565px); object-fit:contain; background:#110c0c}
+/* The turned corner stays on the book's top edge even if the text wraps. */
+.nv-books .nv-rail:has(.nv-corner) {display:grid; grid-template-columns:1fr auto 1fr; gap:4px}
+.nv-books .nv-shelf {justify-self:start; white-space:nowrap; gap:4px}
+.nv-books .nv-shelf b {font-weight:inherit}
+.nv-books .nv-rail .nv-corner {color:var(--ink); font:700 15px var(--sans); padding:0 14px;
+  background:linear-gradient(#ffedc9,#e8c998); border-radius:2px 2px 7px 7px;
+  box-shadow:inset 0 0 0 2px #9c683c,0 3px 5px #11090d80}
+.nv-books .nv-previous {flex-direction:row-reverse}
+.nv-books .nv-corner::after {content:''; width:18px; height:21px; border:1px solid #83542b;
+  background:linear-gradient(135deg,#fff6dd 35%,#e8cb9d 60%,#b48356 62%,#754018 63%);
+  box-shadow:-2px 2px 0 #af8251}
+.nv-books .nv-previous::after {transform:scaleX(-1)}
+.nv-books .nv-corner:hover {text-decoration:underline; text-underline-offset:4px}
+
+/* Tipped-in samples, folded notes and the library card. */
+.nv-books :is(.nv-notes,.nv-evidence) {display:grid; gap:16px; min-width:0}
+.nv-books :is(.nv-slip,.nv-caption,.nv-pocket,.nv-choices,.nv-fold) {font:500 16px/1.45 var(--sans)}
+.nv-books .nv-slip {padding:clamp(12px,2cqi,22px); background:#fff6d9; color:#3c2519; position:relative;
+  box-shadow:0 2px 5px #613f2345; border:1px solid #c8a571; display:grid; gap:12px; border-radius:2px}
+.nv-books .nv-slip::before {content:''; position:absolute; width:68px; height:16px; background:#c8ab687a;
+  top:-9px; left:calc(50% - 34px); transform:rotate(-3deg); border-inline:1px dashed #fff5cf}
+.nv-books :is(.nv-choices,.nv-strip) {display:flex; flex-wrap:wrap; gap:6px}
+.nv-books :is(.nv-choices,.nv-strip,.nv-slip,.nv-fold,.nv-notes,.nv-example,.nv-evidence) button {
+  border:1px solid var(--cloth); border-radius:3px; color:var(--cloth); padding:6px 11px;
+  font:650 15px/1.3 var(--sans); background:#fff9e8}
+.nv-books :is(.nv-choices,.nv-strip) button {flex:auto}
+.nv-books .nv-binding button[aria-pressed=true] {background:var(--cloth); color:#fff6e1; box-shadow:inset 0 0 0 2px var(--cloth),inset 0 0 0 3px #fff4}
+.nv-books .nv-binding button:hover {text-decoration:underline; text-underline-offset:3px}
+.nv-books .nv-caption {font-size:15px; color:#664021}
+.nv-books .nv-memento {border-left:3px double var(--cloth); padding:4px 12px;
+  color:var(--cloth); background:#fff9e480; font:italic 600 17px/1.3 var(--serif)}
+.nv-books .nv-memento::before {content:'From your visit'; display:block; letter-spacing:.1em;
+  font:700 11px/1.6 var(--sans); text-transform:uppercase}
+@media (max-height:820px) and (min-width:810px) {
+  .nv-books .nv-leaf {gap:11px; padding:20px 3.5cqi; font-size:18px}
+  .nv-books h2 {font-size:40px}
+  .nv-books .nv-portal span {width:min(100%,46dvh); justify-self:center}
+}
+.nv-books :is(.nv-pocket,.nv-fold) {padding:3px 15px; border-block:1px solid #b88b52;
+  background:linear-gradient(135deg,#f1d59a 8%,transparent 8.5%),#ffefc9; box-shadow:0 2px 4px #64351424}
+.nv-books .nv-pocket {margin-top:auto; background:linear-gradient(0deg,#ba7138,#e7ad69 70%,#f4d99f); border:1px dashed #9d632c; outline:4px solid #d99c5b}
+.nv-books .nv-binding summary {min-height:44px; padding:12px 0; cursor:pointer;
+  font:700 16px/1.45 var(--sans); color:var(--ink)}
+.nv-books .nv-fold > :not(summary) {margin-bottom:12px}
+.nv-books .nv-fold [role=status] {white-space:pre-line}
+.nv-books .nv-pocket > div {padding:16px 12px; background:repeating-linear-gradient(#fff8db 0 23px,#e1cfb4 23px 24px); margin-bottom:20px}
+.nv-books canvas {display:block; image-rendering:pixelated}
+.nv-books .nv-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:center; font-size:14px}
+.nv-books .nv-pair span {display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:6px}
+.nv-books .nv-pair canvas {width:min(94%,100px); background:#dcd9c5; padding:6px}
+.nv-books .nv-strip button {flex:1; flex-direction:column; font-size:13px; padding:6px 2px}
+.nv-books .nv-strip canvas {width:36px}
+.nv-books .nv-sketch {position:relative; aspect-ratio:1.5; border:2px solid; color:#64553b; border-radius:4px;
+  background:linear-gradient(#65533444 8%,transparent 8% 72%,#f9f5dd 72%),linear-gradient(90deg,#dedbca 72%,#fff8de 72%);
+  box-shadow:0 2px 3px #88693866}
+.nv-books .nv-sketch > canvas {position:absolute; left:24%; top:20%; width:25%}
+.nv-books .nv-sketch > div {position:absolute; bottom:6%; left:20%; display:flex; gap:3px; width:57%}
+.nv-books .nv-sketch > div canvas {width:22%; border:1px solid currentColor; background:#f5eee1}
+.nv-books .nv-sketch::after {content:''; position:absolute; top:53%; right:3%; width:22%; height:7%;
+  background:linear-gradient(90deg,#282229 20%,#f6cc87 20% 40%,#9caf81 40% 60%,#698eac 60% 80%,#bd5842 80%)}
+.nv-books .nv-sketch > canvas:last-child {width:21%; top:14%; left:75%; border:2px solid #aa2918; border-radius:50%; padding:3px}
+.nv-books .nv-sketch.nv-inline > canvas:last-child {width:15%; top:auto; bottom:4%; left:2%}
+.nv-books .nv-report {display:grid; gap:20px}
+.nv-books .nv-path {display:grid; gap:7px}
+.nv-books .nv-path button {justify-content:flex-start; gap:16px; padding-inline:22px}
+.nv-books .nv-path button::before {content:''; width:15px; height:20px; border:1px solid;
+  background:repeating-linear-gradient(transparent 0 4px,currentColor 4px 5px) center / 70% 70% no-repeat}
+.nv-books .nv-path button[aria-pressed=true]::before {transform:rotate(-10deg); box-shadow:-4px 2px #fff7}
+.nv-books .nv-excluded p {text-decoration:line-through #92350b 2px}
+.nv-books .nv-receipt {background:#fffaf0; border-block:2px dashed #b28956; font-size:16px}
+.nv-books .nv-receipt [lang=ja] {font:600 clamp(19px,2.3cqi,25px)/1.5 'Yu Gothic',sans-serif; color:var(--cloth)}
+.nv-books :is(.nv-receipt,.nv-fold) label {display:flex; align-items:center; gap:9px; min-height:44px; cursor:pointer}
+.nv-books :is(.nv-receipt,.nv-fold) input {accent-color:var(--cloth); width:20px; height:20px; flex:none}
+.nv-books .nv-draft {margin:0; min-width:0; text-align:center}
+.nv-books .nv-draft figcaption {margin-top:5px; font-size:14px}
+.nv-books .nv-evidence .nv-timeline {display:grid; gap:12px; padding:6px 6px 10px; width:100%; min-width:0; box-shadow:0 3px 5px #4b371742}
+.nv-books .nv-timeline img {display:block; width:100%; min-width:0; aspect-ratio:1.68}
+.nv-books textarea {display:block; width:100%; margin-top:5px; padding:8px; font:17px/1.45 var(--sans); color:var(--ink);
+  border:1px solid #856451; background:#fffdf6; resize:vertical; min-height:72px}
+.nv-books .nv-comparison {display:grid; gap:18px; width:min(100%,640px)}
+.nv-books .nv-sources {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:16px}
+.nv-books .nv-sources > div {border:1px solid var(--brass); padding:14px; border-radius:4px}
+.nv-books .nv-sources p {margin-bottom:10px; white-space:pre-wrap; font:500 21px/1.3 var(--serif)}
+.nv-books .nv-comparison > button {padding:8px 10px; background:var(--paper); color:var(--cloth); font-weight:700}
+.nv-books :is(button,a,summary,input,textarea) {scroll-margin-block:65px 10px}
+
+@container (max-width:740px) {
+  .nv-books .nv-shelf b {display:none}
+  .nv-books .nv-rail .nv-corner {font-size:14px; padding-inline:9px}
+  .nv-books .nv-stack {display:flex; flex-direction:column; align-items:center; padding:26px 0 0; gap:4px}
+  .nv-books .nv-cover {width:calc(95% - var(--raise)); min-height:76px; flex-direction:row; gap:10px;
+    padding:10px 18px; border-radius:6px; background:var(--grain),linear-gradient(#fff2,transparent 16%,#16071222 79%,#12050a88),var(--cloth)}
+  .nv-books .nv-cover::before {inset:5px 9px; border:1px solid; border-inline:4px double}
+  .nv-books .nv-medallion {width:54px; aspect-ratio:1; flex:none; border-radius:50%; box-shadow:0 0 0 2px var(--trim)}
+  .nv-books .nv-name {font-size:clamp(20px,5cqi,26px); flex:1; padding-inline:0}
+  .nv-books .nv-case {padding:6px 0 24px}
+  .nv-books .nv-spread {display:flex; flex-direction:column}
+  .nv-books .nv-spread::after {display:none}
+  .nv-books .nv-binding {margin-inline:1.3cqi; padding:5px 5px 10px}
+  .nv-books .nv-leaf,.nv-books .nv-leaf + .nv-leaf {padding:22px 5cqi; border-radius:3px; background:radial-gradient(ellipse,#fff5da 40%,#f4dcb1)}
+  .nv-books .nv-leaf + .nv-leaf {flex:auto; border-top:1px dashed var(--line); padding-bottom:60px}
+  .nv-books .nv-portal {width:100%; max-width:460px; align-self:center}
+}
+@container (max-width:360px) {
+  .nv-books .nv-rail button {font-size:14px; gap:3px; padding-inline:3px}
+  .nv-books .nv-rail .nv-corner::after {display:none}
+  .nv-books .nv-cover .nv-number {display:none}
+  .nv-books .nv-rail {padding-inline:6px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.still) .nv-books .nv-cover {transition:translate .23s,filter .23s}
+  body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:0 -6px}
+  body:not(.still) .nv-books .nv-portal img {transition:filter .25s}
+  body:not(.still,.paused) .nv-books .nv-binding {animation:nv-lift .36s ease-out}
+  body:not(.still,.paused) .nv-books .nv-spread:last-child .nv-leaf:first-child {transform-origin:right; animation:nv-turn .32s ease-out}
+  body:not(.still,.paused) .nv-books .nv-spread:first-child .nv-leaf + .nv-leaf {transform-origin:left; animation:nv-return .32s ease-out}
+  @container (max-width:740px) {
+    body:not(.still) .nv-books .nv-cover:is(:hover,:focus-visible) {translate:1cqi 0}
+  }
+}
+@keyframes nv-lift {from {transform:translateY(4%) scale(.91); opacity:.6}}
+@keyframes nv-turn {from {transform:perspective(1600px) rotateY(-34deg);filter:brightness(.77)}}
+@keyframes nv-return {from {transform:perspective(1600px) rotateY(34deg);filter:brightness(.77)}}

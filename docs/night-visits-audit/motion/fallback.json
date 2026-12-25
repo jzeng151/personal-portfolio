@@ -1,0 +1,935 @@
+{
+  "mode": "fallback",
+  "url": "http://127.0.0.1:8877/explore/",
+  "start": "2026-12-07T04:28:13.595Z",
+  "scenarios": {
+    "chartAtRest": {
+      "duration": 1009.3000000119209,
+      "n": 0,
+      "visibility": "visible"
+    },
+    "interruptInspection": {
+      "events": [
+        {
+          "at": 1472.300000011921,
+          "type": "click",
+          "id": "movieflix",
+          "key": 1
+        },
+        {
+          "at": 1686.1000000238419,
+          "type": "key",
+          "id": "",
+          "key": "Escape"
+        }
+      ],
+      "states": [
+        {
+          "at": 1472.8999999761581,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 2035,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "Through the telescope",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "movieflix",
+        "cssMoth": null,
+        "plate": "none",
+        "visibility": "visible"
+      }
+    },
+    "keyboardInspection": {
+      "events": [
+        {
+          "at": 2043.699999988079,
+          "type": "key",
+          "id": "",
+          "key": "Enter"
+        },
+        {
+          "at": 2043.800000011921,
+          "type": "click",
+          "id": "movieflix",
+          "key": 0
+        }
+      ],
+      "states": [
+        {
+          "at": 2044.300000011921,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 2620.199999988079,
+          "a": [
+            "Through the telescope",
+            "MovieFlix",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "Through the telescope",
+        "sheet": "MovieFlix",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "sheet-title",
+        "cssMoth": null,
+        "plate": "matrix(1.5, 0, 0, 1.5, -328.65, -355.81)",
+        "visibility": "visible"
+      }
+    },
+    "returnFullInspection": {
+      "events": [
+        {
+          "at": 2654.5,
+          "type": "click",
+          "id": "dismiss-sheet",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 2654.899999976158,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 3234.800000011921,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "Through the telescope",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "movieflix",
+        "cssMoth": null,
+        "plate": "none",
+        "visibility": "visible"
+      }
+    },
+    "interruptTravel": {
+      "events": [
+        {
+          "at": 3270.600000023842,
+          "type": "click",
+          "id": "planet",
+          "key": 1
+        },
+        {
+          "at": 3492.5,
+          "type": "key",
+          "id": "",
+          "key": "Escape"
+        }
+      ],
+      "states": [
+        {
+          "at": 3270.899999976158,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 3835.100000023842,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "Through the telescope",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "planet",
+        "cssMoth": null,
+        "plate": "none",
+        "visibility": "visible"
+      }
+    },
+    "enterGarden": {
+      "events": [
+        {
+          "at": 3870.399999976158,
+          "type": "click",
+          "id": "planet",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 3870.699999988079,
+          "a": [
+            "Through the telescope",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 4438.300000011921,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "title",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.75s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -108.5, 47.84)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "gardenRunning": {
+      "duration": 1608.5,
+      "n": 0,
+      "visibility": "visible"
+    },
+    "turn": {
+      "events": [
+        {
+          "at": 6153.899999976158,
+          "type": "click",
+          "id": "",
+          "key": 1
+        }
+      ],
+      "states": [],
+      "final": {
+        "title": "The animation garden",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.75s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.13, 0, 0, 1.13, 15.8531, 0)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "mothSheet": {
+      "events": [
+        {
+          "at": 6938.600000023842,
+          "type": "click",
+          "id": "remix",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 6938.899999976158,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 7503.399999976158,
+          "a": [
+            "The animation garden",
+            "Luna moth",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Luna moth",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "sheet-title",
+        "tempo": "1×",
+        "play": "Pause",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.75s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -229.6, -310.96)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "tempo": {
+      "events": [
+        {
+          "at": 7509,
+          "type": "key",
+          "id": "tempo",
+          "key": "End"
+        }
+      ],
+      "states": [],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Luna moth",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "tempo",
+        "tempo": "2×",
+        "play": "Pause",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.375s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -229.6, -310.96)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "tempo2x": {
+      "duration": 1003.5,
+      "n": 0,
+      "visibility": "visible"
+    },
+    "toggleLocal": {
+      "events": [
+        {
+          "at": 8554.699999988079,
+          "type": "click",
+          "id": "play",
+          "key": 1
+        }
+      ],
+      "states": [],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Luna moth",
+        "mode": "Illustrated view",
+        "paused": true,
+        "ambient": "true",
+        "inert": true,
+        "focus": "play",
+        "tempo": "2×",
+        "play": "Play",
+        "cssMoth": {
+          "play": "paused",
+          "duration": "0.375s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -229.6, -310.96)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "afterLocalToggle": {
+      "duration": 1010.6000000238419,
+      "n": 0,
+      "visibility": "visible"
+    },
+    "closeMoth": {
+      "events": [
+        {
+          "at": 9736.899999976158,
+          "type": "click",
+          "id": "dismiss-sheet",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 9737.300000011921,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 10318.300000011921,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "mode": "Illustrated view",
+        "paused": true,
+        "ambient": "true",
+        "inert": false,
+        "focus": "remix",
+        "cssMoth": {
+          "play": "paused",
+          "duration": "0.375s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.13, 0, 0, 1.13, 15.8531, 0)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "openWorkshopSheet": {
+      "events": [
+        {
+          "at": 10354.100000023842,
+          "type": "click",
+          "id": "editor",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 10354.199999988079,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 10919,
+          "a": [
+            "The animation garden",
+            "Doodle-do workshop",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Doodle-do workshop",
+        "mode": "Illustrated view",
+        "paused": true,
+        "ambient": "true",
+        "inert": true,
+        "focus": "sheet-title",
+        "cssMoth": {
+          "play": "paused",
+          "duration": "0.375s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -58.16, -221.26)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "enableMothForModal": {
+      "events": [
+        {
+          "at": 10955.5,
+          "type": "click",
+          "id": "motion",
+          "key": 1
+        },
+        {
+          "at": 10987.699999988079,
+          "type": "click",
+          "id": "motion",
+          "key": 1
+        }
+      ],
+      "states": [],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Doodle-do workshop",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "motion",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.375s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -58.16, -221.26)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "launchEditor": {
+      "events": [
+        {
+          "at": 11021.5,
+          "type": "click",
+          "id": "enter-place",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 11026.199999988079,
+          "a": [
+            "The animation garden",
+            "Doodle-do workshop",
+            "Illustrated view",
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Doodle-do workshop",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.375s",
+          "transform": "matrix(0.873333, 0, 0, 1, 1.66667, -2)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -58.16, -221.26)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "modalAtRest": {
+      "duration": 1512.699999988079,
+      "n": 0,
+      "visibility": "visible"
+    },
+    "closeEditor": {
+      "events": [
+        {
+          "at": 12937.300000011921,
+          "type": "click",
+          "id": "close",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 12937.800000011921,
+          "a": [
+            "The animation garden",
+            "Doodle-do workshop",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "sheet": "Doodle-do workshop",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": true,
+        "focus": "enter-place",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.375s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.5, 0, 0, 1.5, -58.16, -221.26)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "dismissWorkshop": {
+      "events": [
+        {
+          "at": 12987.199999988079,
+          "type": "click",
+          "id": "dismiss-sheet",
+          "key": 1
+        }
+      ],
+      "states": [
+        {
+          "at": 12987.399999976158,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "at": 13551.600000023842,
+          "a": [
+            "The animation garden",
+            "",
+            "Illustrated view",
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "final": {
+        "title": "The animation garden",
+        "mode": "Illustrated view",
+        "paused": false,
+        "ambient": "true",
+        "inert": false,
+        "focus": "editor",
+        "cssMoth": {
+          "play": "running",
+          "duration": "0.375s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.13, 0, 0, 1.13, 15.8531, 0)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "globalToggle": {
+      "events": [
+        {
+          "at": 13587.399999976158,
+          "type": "click",
+          "id": "motion",
+          "key": 1
+        }
+      ],
+      "states": [],
+      "final": {
+        "title": "The animation garden",
+        "mode": "Illustrated view",
+        "paused": true,
+        "ambient": "false",
+        "inert": false,
+        "focus": "motion",
+        "cssMoth": {
+          "play": "paused",
+          "duration": "0.375s",
+          "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+        },
+        "plate": "matrix(1.13, 0, 0, 1.13, 15.8531, 0)",
+        "pin": "",
+        "visibility": "visible"
+      }
+    },
+    "afterGlobalToggle": {
+      "duration": 1005.3999999761581,
+      "n": 0,
+      "visibility": "visible"
+    }
+  },
+  "errors": [],
+  "remote": [
+    {
+      "url": "https://doodledo.xyz/",
+      "status": 200,
+      "headers": {
+        "alt-svc": "h3=\":443\"; ma=86400",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "cf-cache-status": "HIT",
+        "cf-ray": "a660c88c3f6021eb-EWR",
+        "content-encoding": "zstd",
+        "content-type": "text/html",
+        "date": "Mon, 07 Dec 2026 04:28:24 GMT",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=XJxiRJERawvai4OLamvqbMdVQMdw9hPR0iIdINIo59ToGVZXZ%2BXOzRdRmoFieEGFtONo%2B3eyuYk%2FfRFba4PEUoUCwUVA0%2B979GX5EGY0upEyxrCBFT%2FUoSrSL79B8FM2eht%2Bosx6fGMzNlo%3D\"}]}",
+        "server": "cloudflare",
+        "server-timing": "cfCacheStatus;desc=\"HIT\"\ncfEdge;dur=10,cfOrigin;dur=0"
+      }
+    }
+  ],
+  "browser": "153.0.8010.12",
+  "device": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+    "viewport": [
+      1280,
+      800
+    ],
+    "dpr": 1,
+    "gl": null,
+    "buffer": null,
+    "media": false,
+    "vis": "visible"
+  },
+  "first": {
+    "title": "Through the telescope",
+    "mode": "Illustrated view",
+    "paused": false,
+    "ambient": "true",
+    "inert": false,
+    "focus": "title",
+    "cssMoth": null,
+    "plate": "none",
+    "visibility": "visible"
+  },
+  "boot": {
+    "res": [
+      {
+        "url": "http://127.0.0.1:8877/explore/",
+        "body": 2840,
+        "transfer": 3140,
+        "decoded": 2840,
+        "end": 2.5
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/worlds.css",
+        "body": 6975,
+        "transfer": 7275,
+        "decoded": 6975,
+        "end": 7.100000023841858
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/observatory.css",
+        "body": 7655,
+        "transfer": 7955,
+        "decoded": 7655,
+        "end": 7.199999988079071
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/worlds.js",
+        "body": 27482,
+        "transfer": 27782,
+        "decoded": 27482,
+        "end": 8.600000023841858
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/vendor/three.min.js",
+        "body": 669884,
+        "transfer": 670184,
+        "decoded": 669884,
+        "end": 30.30000001192093
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/scenes/space.js",
+        "body": 25015,
+        "transfer": 25315,
+        "decoded": 25015,
+        "end": 29.600000023841858
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/scenes/garden.js",
+        "body": 18439,
+        "transfer": 18739,
+        "decoded": 18439,
+        "end": 29.899999976158142
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/scenes/study.js",
+        "body": 28755,
+        "transfer": 29055,
+        "decoded": 28755,
+        "end": 29.399999976158142
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/assets/telescope-wide.webp",
+        "body": 37508,
+        "transfer": 37808,
+        "decoded": 37508,
+        "end": 31.80000001192093
+      },
+      {
+        "url": "http://127.0.0.1:8877/worlds/observatory.js",
+        "body": 13235,
+        "transfer": 13535,
+        "decoded": 13235,
+        "end": 50.60000002384186
+      },
+      {
+        "url": "http://127.0.0.1:8877/favicon.ico",
+        "body": 460,
+        "transfer": 760,
+        "decoded": 460,
+        "end": 57.30000001192093
+      }
+    ],
+    "paint": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 268,
+        "duration": 0,
+        "navigationId": 1216,
+        "paintTime": 80.80000001192093,
+        "presentationTime": 268
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 268,
+        "duration": 0,
+        "navigationId": 1216,
+        "paintTime": 80.80000001192093,
+        "presentationTime": 268
+      }
+    ],
+    "switches": [
+      {
+        "at": 7.300000011920929,
+        "a": [
+          null,
+          "",
+          null,
+          false,
+          null,
+          false
+        ]
+      },
+      {
+        "at": 8.100000023841858,
+        "a": [
+          "",
+          "",
+          "Opening room",
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "at": 26,
+        "a": [
+          "Through the telescope",
+          "",
+          "Opening room",
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "at": 53.80000001192093,
+        "a": [
+          "Through the telescope",
+          "",
+          "Illustrated view",
+          false,
+          false,
+          false
+        ]
+      }
+    ]
+  },
+  "modal": {
+    "snap": {
+      "title": "The animation garden",
+      "sheet": "Doodle-do workshop",
+      "mode": "Illustrated view",
+      "paused": false,
+      "ambient": "true",
+      "inert": true,
+      "focus": "",
+      "cssMoth": {
+        "play": "running",
+        "duration": "0.375s",
+        "transform": "matrix(0.52, 0, 0, 1, -3, 4)"
+      },
+      "plate": "matrix(1.5, 0, 0, 1.5, -58.16, -221.26)",
+      "pin": "",
+      "visibility": "visible"
+    },
+    "frame": "https://doodledo.xyz",
+    "direct": "https://doodledo.xyz",
+    "child": [
+      "http://127.0.0.1:8877/explore/",
+      "https://doodledo.xyz/"
+    ]
+  },
+  "end": "2026-12-07T04:28:28.546Z"
+}

@@ -1,0 +1,245 @@
+{
+  "key": "live-320",
+  "base": "http://127.0.0.1:8877/explore/",
+  "blocked": [
+    "https://doodledo.xyz/"
+  ],
+  "checks": [
+    {
+      "key": "Tab",
+      "from": "title",
+      "to": "BODY"
+    },
+    {
+      "key": "Tab",
+      "from": "BODY",
+      "to": "motion"
+    },
+    {
+      "key": "Tab",
+      "from": "motion",
+      "to": "leave-telescope"
+    },
+    {
+      "key": "Tab",
+      "from": "leave-telescope",
+      "to": "planet"
+    },
+    {
+      "key": "Enter",
+      "from": "planet",
+      "to": "title"
+    },
+    {
+      "key": "Tab",
+      "from": "title",
+      "to": "back"
+    },
+    {
+      "key": "Tab",
+      "from": "back",
+      "to": "BODY"
+    },
+    {
+      "key": "Tab",
+      "from": "BODY",
+      "to": "motion"
+    },
+    {
+      "key": "Tab",
+      "from": "motion",
+      "to": "editor"
+    },
+    {
+      "key": "Enter",
+      "from": "editor",
+      "to": "sheet-title"
+    },
+    {
+      "key": "Tab",
+      "from": "sheet-title",
+      "to": "enter-place"
+    },
+    {
+      "key": "Enter",
+      "from": "enter-place",
+      "to": "A"
+    },
+    {
+      "key": "Tab",
+      "from": "A",
+      "to": "close"
+    },
+    {
+      "key": "Escape",
+      "from": "close",
+      "to": "enter-place"
+    },
+    {
+      "key": "Escape",
+      "from": "enter-place",
+      "to": "editor"
+    }
+  ],
+  "states": [
+    {
+      "name": "workshop-entry",
+      "file": "raw/live-320-workshop-entry.json",
+      "mode": "LIVE 3D",
+      "focused": "sheet-title",
+      "snapshot": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - region \"Doodle-do workshop\":\n    - heading \"Doodle-do workshop\" [level=2]\n    - paragraph: Make your own pixel animation in the editor.\n    - button \"Launch editor\"\n- contentinfo:\n  - text: PROJECT WORLD / DOODLE-DO\n  - heading \"The animation garden\" [level=1]\n  - paragraph: Look left or right, or tap a place to zoom in.\n  - text: ●Live 3D\n  - button \"← Back to telescope\"",
+      "rects": [
+        {
+          "tag": "SECTION",
+          "id": "",
+          "left": 10,
+          "right": 325.296875,
+          "top": 162.453125,
+          "bottom": 342.953125,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "enter-place",
+          "left": 25,
+          "right": 145.59375,
+          "top": 283.953125,
+          "bottom": 327.953125,
+          "viewport": [
+            320,
+            568
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "workshop-modal",
+      "file": "raw/live-320-workshop-modal.json",
+      "mode": "LIVE 3D",
+      "focused": "A",
+      "snapshot": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - region \"Doodle-do workshop\":\n    - heading \"Doodle-do workshop\" [level=2]\n    - paragraph: Make your own pixel animation in the editor.\n    - button \"Launch editor\"\n- contentinfo:\n  - text: PROJECT WORLD / DOODLE-DO\n  - heading \"The animation garden\" [level=1]\n  - paragraph: Look left or right, or tap a place to zoom in.\n  - text: ●Live 3D\n  - button \"← Back to telescope\"\n- dialog:\n  - strong: Doodle-do workshop\n  - link \"Open directly ↗\":\n    - /url: https://doodledo.xyz\n  - button \"Back to planet\"\n  - paragraph: If the editor doesn’t load here, choose Open directly.\n  - iframe",
+      "rects": [
+        {
+          "tag": "SECTION",
+          "id": "",
+          "left": 10,
+          "right": 325.296875,
+          "top": 162.453125,
+          "bottom": 342.953125,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "enter-place",
+          "left": 25,
+          "right": 145.59375,
+          "top": 283.953125,
+          "bottom": 327.953125,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "DIALOG",
+          "id": "workshop",
+          "left": 0,
+          "right": 320,
+          "top": 0,
+          "bottom": 568,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "left": 132.21875,
+          "right": 211.890625,
+          "top": 16.15625,
+          "bottom": 53.84375,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "id": "close",
+          "left": 216.890625,
+          "right": 307,
+          "top": 13,
+          "bottom": 57,
+          "viewport": [
+            320,
+            568
+          ]
+        },
+        {
+          "tag": "IFRAME",
+          "id": "",
+          "left": 13,
+          "right": 307,
+          "top": 104.6875,
+          "bottom": 555,
+          "viewport": [
+            320,
+            568
+          ]
+        }
+      ],
+      "violations": []
+    }
+  ],
+  "exclude": "external iframe document (request aborted, iframe element present)",
+  "errors": [],
+  "dialogAX": [
+    {
+      "role": "dialog",
+      "name": {
+        "type": "computedString",
+        "value": "",
+        "sources": [
+          {
+            "type": "relatedElement",
+            "attribute": "aria-labelledby"
+          },
+          {
+            "type": "attribute",
+            "attribute": "aria-label"
+          },
+          {
+            "type": "attribute",
+            "attribute": "title"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "focusable",
+          "value": {
+            "type": "booleanOrUndefined",
+            "value": true
+          }
+        },
+        {
+          "name": "modal",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "afterModalEscape": "enter-place",
+  "afterSheetEscape": "editor"
+}

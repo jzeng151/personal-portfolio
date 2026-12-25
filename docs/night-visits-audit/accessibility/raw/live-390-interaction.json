@@ -1,0 +1,2376 @@
+{
+  "key": "live-390",
+  "base": "http://127.0.0.1:8877/explore/",
+  "started": "2026-12-07T04:27:10.737Z",
+  "versions": {
+    "browser": "158.0.4370.61",
+    "playwright": "1.65.2",
+    "axe": "4.14.1"
+  },
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "flags": {
+    "fallback": false,
+    "reducedMotion": "reduce",
+    "deviceScaleFactor": 1,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "errors": [],
+  "checks": [
+    {
+      "state": "telescope",
+      "key": "Tab",
+      "before": {
+        "selector": "#title",
+        "label": "Through the telescope",
+        "tag": "H1"
+      },
+      "after": {
+        "selector": ".still.paused.immersive",
+        "label": "Jason Zeng\nNIGHT VISITS\n▷\nReturn\nDoodle-do\nRevis\nChain Reaction\nMovieF",
+        "tag": "BODY"
+      }
+    },
+    {
+      "state": "telescope",
+      "key": "Tab",
+      "before": {
+        "selector": ".still.paused.immersive",
+        "label": "Jason Zeng\nNIGHT VISITS\n▷\nReturn\nDoodle-do\nRevis\nChain Reaction\nMovieF",
+        "tag": "BODY"
+      },
+      "after": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "telescope",
+      "key": "Tab",
+      "before": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#leave-telescope",
+        "label": "Return",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "telescope",
+      "key": "Tab",
+      "before": {
+        "selector": "#leave-telescope",
+        "label": "Return",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"planet\"]",
+        "label": "Doodle-do",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "telescope",
+      "key": "Enter",
+      "before": {
+        "selector": "[data-to=\"planet\"]",
+        "label": "Doodle-do",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#title",
+        "label": "The animation garden",
+        "tag": "H1"
+      }
+    },
+    {
+      "state": "telescope",
+      "verified": "project entry focuses scene heading",
+      "focused": {
+        "selector": "#title",
+        "label": "The animation garden",
+        "tag": "H1"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Escape",
+      "before": {
+        "selector": "#title",
+        "label": "The animation garden",
+        "tag": "H1"
+      },
+      "after": {
+        "selector": "[data-to=\"planet\"]",
+        "label": "Doodle-do",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "project",
+      "verified": "project Escape restores Doodle-do",
+      "focused": {
+        "selector": "[data-to=\"planet\"]",
+        "label": "Doodle-do",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"planet\"]",
+        "label": "Doodle-do",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"revis\"]",
+        "label": "Revis",
+        "tag": "A"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"revis\"]",
+        "label": "Revis",
+        "tag": "A"
+      },
+      "after": {
+        "selector": "[data-to=\"chain\"]",
+        "label": "Chain Reaction",
+        "tag": "A"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"chain\"]",
+        "label": "Chain Reaction",
+        "tag": "A"
+      },
+      "after": {
+        "selector": "[data-to=\"movieflix\"]",
+        "label": "MovieFlix",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"movieflix\"]",
+        "label": "MovieFlix",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"skills\"]",
+        "label": "Skills",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "project",
+      "key": "Enter",
+      "before": {
+        "selector": "[data-to=\"skills\"]",
+        "label": "Skills",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#sheet-title",
+        "label": "Skills",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "project",
+      "verified": "Skills sheet focuses heading",
+      "focused": {
+        "selector": "#sheet-title",
+        "label": "Skills",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "skills-entry",
+      "key": "Tab",
+      "before": {
+        "selector": "#sheet-title",
+        "label": "Skills",
+        "tag": "H2"
+      },
+      "after": {
+        "selector": "#enter-place",
+        "label": "Explore the belt",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills-entry",
+      "key": "Enter",
+      "before": {
+        "selector": "#enter-place",
+        "label": "Explore the belt",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      }
+    },
+    {
+      "state": "skills-entry",
+      "verified": "Skills entry focuses scroll region",
+      "focused": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "ArrowRight",
+      "before": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      },
+      "after": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "End",
+      "before": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      },
+      "after": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Home",
+      "before": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      },
+      "after": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      }
+    },
+    {
+      "state": "skills",
+      "positions": {
+        "start": {
+          "x": 0,
+          "max": 1655
+        },
+        "ArrowRight": {
+          "x": 131,
+          "max": 1655
+        },
+        "End": {
+          "x": 1655,
+          "max": 1655
+        },
+        "Home": {
+          "x": 0,
+          "max": 1655
+        }
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Escape",
+      "before": {
+        "selector": ".belt-scroller",
+        "label": "Skills asteroid belt",
+        "tag": "DIV"
+      },
+      "after": {
+        "selector": "[data-to=\"skills\"]",
+        "label": "Skills",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills",
+      "verified": "Skills Escape restores Skills hotspot",
+      "focused": {
+        "selector": "[data-to=\"skills\"]",
+        "label": "Skills",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"skills\"]",
+        "label": "Skills",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": ".still.paused.immersive",
+        "label": "Jason Zeng\nNIGHT VISITS\n▷\nReturn\nDoodle-do\nRevis\nChain Reaction\nMovieF",
+        "tag": "BODY"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Tab",
+      "before": {
+        "selector": ".still.paused.immersive",
+        "label": "Jason Zeng\nNIGHT VISITS\n▷\nReturn\nDoodle-do\nRevis\nChain Reaction\nMovieF",
+        "tag": "BODY"
+      },
+      "after": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Tab",
+      "before": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#leave-telescope",
+        "label": "Return",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills",
+      "key": "Enter",
+      "before": {
+        "selector": "#leave-telescope",
+        "label": "Return",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"explore\"]",
+        "label": "Explore",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "skills",
+      "verified": "telescope Return focuses attic Explore",
+      "focused": {
+        "selector": "[data-to=\"explore\"]",
+        "label": "Explore",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "attic",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"explore\"]",
+        "label": "Explore",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "attic",
+      "key": "Enter",
+      "before": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "attic",
+      "verified": "journal entry focuses sheet heading",
+      "focused": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      },
+      "after": {
+        "selector": "a",
+        "label": "Read résumé ↗",
+        "tag": "A"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Shift+Tab",
+      "before": {
+        "selector": "a",
+        "label": "Read résumé ↗",
+        "tag": "A"
+      },
+      "after": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Escape",
+      "before": {
+        "selector": "#motion",
+        "label": "Ambient motion",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "verified": "journal Escape restores Journal",
+      "focused": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Enter",
+      "before": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "journal",
+      "verified": "journal reopened",
+      "focused": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "#sheet-title",
+        "label": "A little about me",
+        "tag": "H2"
+      },
+      "after": {
+        "selector": "a",
+        "label": "Read résumé ↗",
+        "tag": "A"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "a",
+        "label": "Read résumé ↗",
+        "tag": "A"
+      },
+      "after": {
+        "selector": "a",
+        "label": "Email Jason",
+        "tag": "A"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "a",
+        "label": "Email Jason",
+        "tag": "A"
+      },
+      "after": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      },
+      "after": {
+        "selector": ".still.paused.immersive.attic-home",
+        "label": "Return\n▷\nJOURNAL\nA little about me\n\nI’m a developer who enjoys learnin",
+        "tag": "BODY"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": ".still.paused.immersive.attic-home",
+        "label": "Return\n▷\nJOURNAL\nA little about me\n\nI’m a developer who enjoys learnin",
+        "tag": "BODY"
+      },
+      "after": {
+        "selector": "#dismiss-sheet",
+        "label": "Return",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Enter",
+      "before": {
+        "selector": "#dismiss-sheet",
+        "label": "Return",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "verified": "journal Return restores Journal",
+      "focused": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"personal\"]",
+        "label": "Journal",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"resume\"]",
+        "label": "Résumé",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"resume\"]",
+        "label": "Résumé",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "[data-to=\"contact\"]",
+        "label": "Contact",
+        "tag": "BUTTON"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "[data-to=\"contact\"]",
+        "label": "Contact",
+        "tag": "BUTTON"
+      },
+      "after": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Enter",
+      "before": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      },
+      "after": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      }
+    },
+    {
+      "state": "journal",
+      "key": "Tab",
+      "before": {
+        "selector": "summary",
+        "label": "Lighting · Dusk",
+        "tag": "SUMMARY"
+      },
+      "after": {
+        "selector": "#mood",
+        "label": "Dusk\nMoonlight",
+        "tag": "SELECT"
+      }
+    }
+  ],
+  "states": [
+    {
+      "name": "telescope",
+      "axe": "raw/live-390-telescope.json",
+      "inventory": {
+        "title": "Through the telescope · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/",
+        "mode": "Live 3D",
+        "headings": [
+          "Through the telescope"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "title",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              271.44,
+              9,
+              315.44,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                286.94,
+                22.5,
+                299.94,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": "#leave-telescope",
+            "name": "Return",
+            "rect": [
+              321.44,
+              9,
+              380,
+              53
+            ],
+            "size": [
+              58.56,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                327.44,
+                20.41,
+                374,
+                41.41
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"planet\"]",
+            "name": "Doodle-do",
+            "rect": [
+              224.4,
+              298.22,
+              321.6,
+              342.22
+            ],
+            "size": [
+              97.2,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              707.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                233.4,
+                309.21,
+                312.6,
+                329.21
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"revis\"]",
+            "name": "Revis",
+            "rect": [
+              259.14,
+              452.76,
+              318.06,
+              496.76
+            ],
+            "size": [
+              58.92,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              707.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                268.14,
+                463.74,
+                309.06,
+                483.74
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"chain\"]",
+            "name": "Chain Reaction",
+            "rect": [
+              38.8,
+              383.26,
+              171.8,
+              427.26
+            ],
+            "size": [
+              133,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              707.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                47.8,
+                394.24,
+                162.8,
+                414.24
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"movieflix\"]",
+            "name": "MovieFlix",
+            "rect": [
+              183.51,
+              593.87,
+              276.69,
+              637.87
+            ],
+            "size": [
+              93.19,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              707.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                192.51,
+                604.85,
+                267.69,
+                624.85
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"skills\"]",
+            "name": "Skills",
+            "rect": [
+              48.65,
+              540.33,
+              107.35,
+              584.33
+            ],
+            "size": [
+              58.7,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              707.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                57.65,
+                551.31,
+                98.35,
+                571.31
+              ]
+            ]
+          }
+        ],
+        "skillsList": [],
+        "sheet": ""
+      },
+      "tree": "- banner:\n  - text: Jason Zeng Night visits\n  - button \"Ambient motion\"\n  - button \"Return\"\n- main:\n  - button \"Doodle-do\"\n  - link \"Revis\":\n    - /url: https://revis.dev\n  - link \"Chain Reaction\":\n    - /url: https://chain-reaction-clone-7vc2.vercel.app/\n  - button \"MovieFlix\"\n  - button \"Skills\"\n- contentinfo:\n  - text: Observatory / Eyepiece\n  - heading \"Through the telescope\" [level=1]\n  - paragraph: Select a planet to open a project, or explore the Skills belt.\n  - text: ●Live 3D"
+    },
+    {
+      "name": "project",
+      "axe": "raw/live-390-project.json",
+      "inventory": {
+        "title": "The animation garden · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/",
+        "mode": "Live 3D",
+        "headings": [
+          "The animation garden"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "title",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              328.84,
+              9,
+              372.84,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                344.34,
+                22.5,
+                357.34,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"editor\"]",
+            "name": "Open Doodle-do",
+            "rect": [
+              177.21,
+              434.44,
+              319.13,
+              478.44
+            ],
+            "size": [
+              141.92,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              653.21875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                186.21,
+                445.42,
+                310.13,
+                465.42
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"remix\"]",
+            "name": "Luna moth",
+            "rect": [
+              5.17,
+              428.37,
+              105.83,
+              472.37
+            ],
+            "size": [
+              100.66,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              653.21875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                14.17,
+                439.36,
+                96.83,
+                459.36
+              ]
+            ]
+          },
+          {
+            "selector": "[data-turn=\"-1\"]",
+            "name": "Look left",
+            "rect": [
+              288,
+              597.22,
+              332,
+              641.22
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              653.21875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                303.09,
+                608.63,
+                316.91,
+                629.63
+              ]
+            ]
+          },
+          {
+            "selector": "[data-turn=\"1\"]",
+            "name": "Look right",
+            "rect": [
+              332,
+              597.22,
+              376,
+              641.22
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              653.21875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                347.09,
+                608.63,
+                360.91,
+                629.63
+              ]
+            ]
+          },
+          {
+            "selector": "#back",
+            "name": "← Back to telescope",
+            "rect": [
+              201.08,
+              738.58,
+              372.84,
+              782.58
+            ],
+            "size": [
+              171.77,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                216.08,
+                749.98,
+                357.84,
+                770.98
+              ]
+            ]
+          }
+        ],
+        "skillsList": [],
+        "sheet": ""
+      },
+      "tree": "- banner:\n  - text: Jason Zeng Night visits\n  - button \"Ambient motion\"\n- main:\n  - button \"Open Doodle-do\"\n  - button \"Luna moth\"\n  - button \"Look left\": ←\n  - button \"Look right\": →\n- contentinfo:\n  - text: PROJECT WORLD / DOODLE-DO\n  - heading \"The animation garden\" [level=1]\n  - paragraph: Look left or right, or tap a place to zoom in.\n  - text: ●Live 3D\n  - button \"← Back to telescope\""
+    },
+    {
+      "name": "skills-entry",
+      "axe": "raw/live-390-skills-entry.json",
+      "inventory": {
+        "title": "Through the telescope · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/",
+        "mode": "Live 3D",
+        "headings": [
+          "Skills",
+          "Through the telescope"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "sheet-title",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#dismiss-sheet",
+            "name": "Return",
+            "rect": [
+              8,
+              6,
+              84.56,
+              50
+            ],
+            "size": [
+              76.56,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                23,
+                17.41,
+                69.56,
+                38.41
+              ]
+            ]
+          },
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              271.44,
+              9,
+              315.44,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                286.94,
+                22.5,
+                299.94,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": "#enter-place",
+            "name": "Explore the belt",
+            "rect": [
+              25,
+              638.3,
+              158.8,
+              682.3
+            ],
+            "size": [
+              133.8,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              10,
+              495.046875,
+              380,
+              697.296875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                40,
+                649.42,
+                143.8,
+                669.42
+              ]
+            ]
+          }
+        ],
+        "skillsList": [],
+        "sheet": "Skills\n\nHTML · CSS · JavaScript · TypeScript · Python · React · Next.js · Tailwind · MongoDB · SQL · AWS · Git · GitHub · Claude Code\n\nExplore the belt"
+      },
+      "tree": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - region \"Skills\":\n    - heading \"Skills\" [level=2]\n    - paragraph: HTML · CSS · JavaScript · TypeScript · Python · React · Next.js · Tailwind · MongoDB · SQL · AWS · Git · GitHub · Claude Code\n    - button \"Explore the belt\"\n- contentinfo:\n  - text: Observatory / Eyepiece\n  - heading \"Through the telescope\" [level=1]\n  - paragraph: Select a planet to open a project, or explore the Skills belt.\n  - text: ●Live 3D"
+    },
+    {
+      "name": "skills",
+      "axe": "raw/live-390-skills.json",
+      "inventory": {
+        "title": "Skills · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/",
+        "mode": "Live 3D",
+        "headings": [
+          "Skills"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "belt-scroller",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              328.84,
+              9,
+              372.84,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                344.34,
+                22.5,
+                357.34,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": ".belt-scroller",
+            "name": "Skills asteroid belt",
+            "rect": [
+              0,
+              63,
+              390,
+              667.92
+            ],
+            "size": [
+              390,
+              604.92
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              667.921875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                96.28,
+                319.13,
+                145.88,
+                336.13
+              ]
+            ]
+          },
+          {
+            "selector": "[data-pan=\"-1\"]",
+            "name": "Pan left",
+            "rect": [
+              284,
+              611.92,
+              328,
+              655.92
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              667.921875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                299.09,
+                623.33,
+                312.91,
+                644.33
+              ]
+            ]
+          },
+          {
+            "selector": "[data-pan=\"1\"]",
+            "name": "Pan right",
+            "rect": [
+              332,
+              611.92,
+              376,
+              655.92
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              667.921875
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                347.09,
+                623.33,
+                360.91,
+                644.33
+              ]
+            ]
+          },
+          {
+            "selector": "#back",
+            "name": "← Back to telescope",
+            "rect": [
+              201.08,
+              745.92,
+              372.84,
+              789.92
+            ],
+            "size": [
+              171.77,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                216.08,
+                757.33,
+                357.84,
+                778.33
+              ]
+            ]
+          }
+        ],
+        "skillsList": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "TypeScript",
+          "Python",
+          "React",
+          "Next.js",
+          "Tailwind",
+          "MongoDB",
+          "SQL",
+          "AWS",
+          "Git",
+          "GitHub",
+          "Claude Code"
+        ],
+        "sheet": ""
+      },
+      "tree": "- banner:\n  - text: Jason Zeng Night visits\n  - button \"Ambient motion\"\n- main:\n  - region \"Skills asteroid belt\":\n    - list:\n      - listitem: HTML\n      - listitem: CSS\n      - listitem: JavaScript\n      - listitem: TypeScript\n      - listitem: Python\n      - listitem: React\n      - listitem: Next.js\n      - listitem: Tailwind\n      - listitem: MongoDB\n      - listitem: SQL\n      - listitem: AWS\n      - listitem: Git\n      - listitem: GitHub\n      - listitem: Claude Code\n  - button \"Pan left\" [disabled]: ←\n  - button \"Pan right\": →\n- contentinfo:\n  - text: Atlas / Asteroid belt\n  - heading \"Skills\" [level=1]\n  - paragraph: 14 tools. Watch them drift, or pan with a swipe, scroll or arrow key.\n  - text: ●Live 3D\n  - button \"← Back to telescope\""
+    },
+    {
+      "name": "attic",
+      "axe": "raw/live-390-attic.json",
+      "inventory": {
+        "title": "The attic · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/?view=attic",
+        "mode": "Live 3D",
+        "headings": [
+          "The attic"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "pin",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              328.84,
+              9,
+              372.84,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                344.34,
+                22.5,
+                357.34,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"explore\"]",
+            "name": "Explore",
+            "rect": [
+              96.14,
+              420.36,
+              196.76,
+              464.36
+            ],
+            "size": [
+              100.63,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                117.14,
+                431.84,
+                175.76,
+                451.84
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"personal\"]",
+            "name": "Journal",
+            "rect": [
+              14.36,
+              393.72,
+              114.55,
+              437.72
+            ],
+            "size": [
+              100.19,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                35.36,
+                405.21,
+                93.55,
+                425.21
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"resume\"]",
+            "name": "Résumé",
+            "rect": [
+              74.14,
+              575.27,
+              176.6,
+              619.27
+            ],
+            "size": [
+              102.47,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                95.14,
+                586.76,
+                155.6,
+                606.76
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"contact\"]",
+            "name": "Contact",
+            "rect": [
+              258.87,
+              400.98,
+              359.02,
+              444.98
+            ],
+            "size": [
+              100.16,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                279.87,
+                412.47,
+                338.02,
+                432.47
+              ]
+            ]
+          },
+          {
+            "selector": "summary",
+            "name": "Lighting · Dusk",
+            "rect": [
+              251.83,
+              757.52,
+              372.84,
+              801.52
+            ],
+            "size": [
+              121.02,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                333.39,
+                770.06,
+                361.84,
+                787.06
+              ]
+            ]
+          }
+        ],
+        "skillsList": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "TypeScript",
+          "Python",
+          "React",
+          "Next.js",
+          "Tailwind",
+          "MongoDB",
+          "SQL",
+          "AWS",
+          "Git",
+          "GitHub",
+          "Claude Code"
+        ],
+        "sheet": ""
+      },
+      "tree": "- banner:\n  - text: Jason Zeng Night visits\n  - button \"Ambient motion\"\n- main:\n  - button \"Explore\"\n  - button \"Journal\"\n  - button \"Résumé\"\n  - button \"Contact\"\n- contentinfo:\n  - text: Jason’s field notes / Home\n  - heading \"The attic\" [level=1]\n  - paragraph: Look through the telescope, open my journal, read my résumé, or tune in on the radio.\n  - text: ●Live 3D\n  - group: Lighting · Dusk"
+    },
+    {
+      "name": "journal",
+      "axe": "raw/live-390-journal.json",
+      "inventory": {
+        "title": "The attic · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/?view=attic",
+        "mode": "Live 3D",
+        "headings": [
+          "A little about me",
+          "The attic"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "sheet-title",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#dismiss-sheet",
+            "name": "Return",
+            "rect": [
+              8,
+              6,
+              84.56,
+              50
+            ],
+            "size": [
+              76.56,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                23,
+                17.41,
+                69.56,
+                38.41
+              ]
+            ]
+          },
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              328.84,
+              9,
+              372.84,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                344.34,
+                22.5,
+                357.34,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": ".sheet a[href=\"../assets/resume.pdf\"]",
+            "name": "Read résumé ↗",
+            "rect": [
+              25,
+              620.11,
+              155.73,
+              664.11
+            ],
+            "size": [
+              130.73,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              10,
+              476.859375,
+              380,
+              679.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                40,
+                631.23,
+                140.73,
+                651.23
+              ]
+            ]
+          },
+          {
+            "selector": ".sheet a[href=\"mailto:jason.zeng@pursuit.org\"]",
+            "name": "Email Jason",
+            "rect": [
+              159.73,
+              620.11,
+              265.89,
+              664.11
+            ],
+            "size": [
+              106.16,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              10,
+              476.859375,
+              380,
+              679.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                174.73,
+                631.23,
+                250.89,
+                651.23
+              ]
+            ]
+          },
+          {
+            "selector": "summary",
+            "name": "Lighting · Dusk",
+            "rect": [
+              251.83,
+              757.52,
+              372.84,
+              801.52
+            ],
+            "size": [
+              121.02,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                333.39,
+                770.06,
+                361.84,
+                787.06
+              ]
+            ]
+          }
+        ],
+        "skillsList": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "TypeScript",
+          "Python",
+          "React",
+          "Next.js",
+          "Tailwind",
+          "MongoDB",
+          "SQL",
+          "AWS",
+          "Git",
+          "GitHub",
+          "Claude Code"
+        ],
+        "sheet": "JOURNAL\nA little about me\n\nI’m a developer who enjoys learning, solving puzzles, listening to R&B, and visiting Japan.\n\nRead résumé ↗Email Jason"
+      },
+      "tree": "- button \"Return\"\n- banner:\n  - button \"Ambient motion\"\n- main:\n  - region \"A little about me\":\n    - text: Journal\n    - heading \"A little about me\" [level=2]\n    - paragraph: I’m a developer who enjoys learning, solving puzzles, listening to R&B, and visiting Japan.\n    - link \"Read résumé ↗\":\n      - /url: ../assets/resume.pdf\n    - link \"Email Jason\":\n      - /url: mailto:jason.zeng@pursuit.org\n- contentinfo:\n  - text: Jason’s field notes / Home\n  - heading \"The attic\" [level=1]\n  - paragraph: Look through the telescope, open my journal, read my résumé, or tune in on the radio.\n  - text: ●Live 3D\n  - group: Lighting · Dusk"
+    },
+    {
+      "name": "lighting",
+      "axe": "raw/live-390-lighting.json",
+      "inventory": {
+        "title": "The attic · Jason Zeng",
+        "url": "http://127.0.0.1:8877/explore/?view=attic",
+        "mode": "Live 3D",
+        "headings": [
+          "The attic"
+        ],
+        "viewport": [
+          390,
+          844
+        ],
+        "client": 390,
+        "scroll": 390,
+        "active": "mood",
+        "motionPressed": "false",
+        "renderedControls": [
+          {
+            "selector": "#motion",
+            "name": "Ambient motion",
+            "rect": [
+              328.84,
+              9,
+              372.84,
+              53
+            ],
+            "size": [
+              44,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                344.34,
+                22.5,
+                357.34,
+                39.5
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"explore\"]",
+            "name": "Explore",
+            "rect": [
+              96.14,
+              420.36,
+              196.76,
+              464.36
+            ],
+            "size": [
+              100.63,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                117.14,
+                431.84,
+                175.76,
+                451.84
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"personal\"]",
+            "name": "Journal",
+            "rect": [
+              14.36,
+              393.72,
+              114.55,
+              437.72
+            ],
+            "size": [
+              100.19,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                35.36,
+                405.21,
+                93.55,
+                425.21
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"resume\"]",
+            "name": "Résumé",
+            "rect": [
+              74.14,
+              575.27,
+              176.6,
+              619.27
+            ],
+            "size": [
+              102.47,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                95.14,
+                586.76,
+                155.6,
+                606.76
+              ]
+            ]
+          },
+          {
+            "selector": "[data-to=\"contact\"]",
+            "name": "Contact",
+            "rect": [
+              258.87,
+              400.98,
+              359.02,
+              444.98
+            ],
+            "size": [
+              100.16,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              63,
+              390,
+              689.109375
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                279.87,
+                412.47,
+                338.02,
+                432.47
+              ]
+            ]
+          },
+          {
+            "selector": "summary",
+            "name": "Lighting · Dusk",
+            "rect": [
+              251.83,
+              757.52,
+              372.84,
+              801.52
+            ],
+            "size": [
+              121.02,
+              44
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": [
+              [
+                333.39,
+                770.06,
+                361.84,
+                787.06
+              ]
+            ]
+          },
+          {
+            "selector": "#mood",
+            "name": "Dusk\nMoonlight",
+            "rect": [
+              272.47,
+              663.52,
+              354.47,
+              699.52
+            ],
+            "size": [
+              82,
+              36
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": []
+          },
+          {
+            "selector": "#window-shadow",
+            "name": "",
+            "rect": [
+              214.84,
+              719.02,
+              227.84,
+              732.02
+            ],
+            "size": [
+              13,
+              13
+            ],
+            "targetClipped": false,
+            "clip": [
+              0,
+              0,
+              390,
+              844
+            ],
+            "sample": {
+              "center": "self",
+              "left": "self",
+              "right": "self",
+              "top": "self",
+              "bottom": "self"
+            },
+            "textClipped": false,
+            "textRects": []
+          }
+        ],
+        "skillsList": [
+          "HTML",
+          "CSS",
+          "JavaScript",
+          "TypeScript",
+          "Python",
+          "React",
+          "Next.js",
+          "Tailwind",
+          "MongoDB",
+          "SQL",
+          "AWS",
+          "Git",
+          "GitHub",
+          "Claude Code"
+        ],
+        "sheet": ""
+      },
+      "tree": "- banner:\n  - text: Jason Zeng Night visits\n  - button \"Ambient motion\"\n- main:\n  - button \"Explore\"\n  - button \"Journal\"\n  - button \"Résumé\"\n  - button \"Contact\"\n- contentinfo:\n  - text: Jason’s field notes / Home\n  - heading \"The attic\" [level=1]\n  - paragraph: Look through the telescope, open my journal, read my résumé, or tune in on the radio.\n  - text: ●Live 3D\n  - group:\n    - text: Lighting · Dusk Attic light\n    - combobox \"Attic light\":\n      - option \"Dusk\" [selected]\n      - option \"Moonlight\"\n    - checkbox \"Window shadow\" [checked]\n    - text: Window shadow"
+    }
+  ],
+  "finished": "2026-12-07T04:27:15.066Z"
+}

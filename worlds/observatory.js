@@ -11,21 +11,30 @@ const inspectionDuration = 700, inspectionReturn = 320;
 // The scene builders own the places. This viewer owns a single GPU context,
 // camera, render clock and projected HTML controls for all of them.
 return function openObservatory({host, state, pick, onFailure, surface}) {
-  const renderer = new T.WebGLRenderer({...surface, alpha:false, antialias:true, powerPreference:'low-power'});
+  const renderer = new T.WebGLRenderer(surface);
+  renderer.debug.onShaderError = (gl, program, vs, fs) => {
+    throw new Error('Shader Error: '+gl.getShaderInfoLog(fs)+gl.getShaderInfoLog(vs));
+  };
   renderer.setClearColor(0x03050a);
   const canvas = renderer.domElement;
   canvas.id = 'world-view'; canvas.setAttribute('aria-hidden', 'true');
   canvas.style.touchAction = 'pinch-zoom'; // One finger turns the scene; two belong to the browser.
-  host.prepend(canvas);
   const camera = new T.PerspectiveCamera(46, 1, .035, 1500);
   const ray = new T.Raycaster(), coords = new T.Vector2(), projected = new T.Vector3();
   let scene, place, context, labels = [], selection, pointer, flight, key;
-  let width = 0, height = 0, aspectBuilt = 0, frame = 0, last = 0, elapsed = 0, mothTime = 0;
-  let beltEpoch = 0;
+  let width = 0, height = 0, aspectBuilt = 0, frame = 0, last = 0, elapsed = 0;
   let yaw = 0, pitch = 0, hoverX = 0, hoverY = 0, drawnX = 0, drawnY = 0, dead = false;
   const eye = new T.Vector3(), aim = new T.Vector3(), forward = new T.Vector3();
+  let passage;
+  const turnBar=document.getElementById('turn');
+  const turnButtons=[...turnBar.children];
+  function leavePath() {
+    passage?.set(null);
+    if (!turnBar.childElementCount) turnBar.replaceChildren(...turnButtons);
+  }
   const release = () => {
     if (!scene) return;
+    place?.dispose?.();
     const resources = new Set();
     scene.traverse(o => {
       o.shadow?.dispose();
@@ -40,37 +49,69 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     if (scene.background?.isTexture) resources.add(scene.background);
     for (const r of resources) r.dispose();
     scene.clear();
+    place = scene = null;
   };
-  function build() {
+  function build(returning=false) {
     release(); scene = new T.Scene();
     const {kind} = context;
 
     aspectBuilt = width / height;
     const {buildGarden, buildStudy, buildSpace} = window.NightVisits;
-    const builder = kind === 'garden' ? buildGarden : kind === 'study' ? buildStudy : buildSpace;
-    place = builder(T, scene, {...context, aspect:aspectBuilt});
-    selection = Object.entries(place.anchors).map(([id,p]) => [id,vector(p)]);
+    const project = projectFor(kind);
+    const builder = project ? window.NightVisits[project.builder] : kind === 'garden' ? buildGarden : kind === 'study' ? buildStudy : buildSpace;
+    const settings = {...context, aspect:aspectBuilt, keepsakes:document.body.classList.contains('with-keepsakes')};
+    const base = (overrides) => builder(T,scene,overrides ? {...settings,...overrides} : settings);
+    const name = context.world ? projectSceneFile(context.screen) : kind==='atlas' ? 'space' : kind;
+    const edition = window.NightStudio && !NightStudio.original && NightStudio[name];
+    place = edition ? edition(T,scene,settings,base) : base();
+    if (place.keepsakes) {
+      place.perch = host.querySelector('.nv-place .nv-perch');
+      // Share the visible shelf hit across buttons and canvas. A scene with
+      // overlapping instruments (PopEngine) owns the whole priority decision.
+      place.controlAt ??= ray=>NVPerch.controlAt(place.keepsakes,ray,scene);
+    }
+    if (kind==='study') window.NVLoft?.furnish(place,scene,aspectBuilt);
+    if (window.NightStudio) document.body.dataset.studioScene=edition ? name : 'original';
+    camera.aspect = aspectBuilt; camera.fov = 46; camera.clearViewOffset();
+    if (place.stops) {
+      passage ||= window.createPassage(T, {host, wake,
+        enabled:()=>!!context && !host.classList.contains('inspecting') && !state().modal,
+        resetLook:()=>{yaw=pitch=hoverX=hoverY=0;},turn:dir=>turn(dir*.15)});
+      turnBar.replaceChildren();
+      passage.set(place,!returning);
+    } else leavePath();
+    selection = Object.entries(place.anchors || {}).map(([id,p]) => [id,vector(p)]);
   }
   function size() {
     const w = Math.max(1,host.clientWidth), h = Math.max(1,host.clientHeight);
     if (w === width && h === height) return false;
     width = w; height = h;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.4 : 1.6, Math.sqrt(2100000/(w*h))));
+    renderer.setPixelRatio(NightQuality.ratio(w,h));
     renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
     return true;
   }
   function set(next) {
     if (dead) return;
-    canvas.style.display = '';
+    NightQuality.reset();
+    if (!canvas.isConnected) host.prepend(canvas);
     endFlight(); const nextKey = next.kind + '/' + next.variant;
-    if (next.kind === 'belt' && nextKey !== key) beltEpoch = elapsed;
     context = next; const resized = size();
     if (nextKey !== key || resized || Math.abs(aspectBuilt - width/height) > .01) build();
+    else if (place.stops) {turnBar.replaceChildren();passage.set(place);}
     key = nextKey;
     pointer = null; yaw = pitch = drawnX = drawnY = hoverX = hoverY = 0;
-    labels = next.labels.map(node => ({node, point:selection.find(([id]) => id === node.dataset.to)?.[1]})).filter(x => x.point);
-    if (context.kind === 'belt') canvas.style.cursor = '';
+    refreshPins(next.labels);
     draw(performance.now(), true); wake();
+  }
+  function refreshPins(nodes) {
+    labels = nodes.map(node => ({node, point:selection.find(([id]) => id === (node.dataset.anchor || node.dataset.to))?.[1]})).filter(x => x.point);
+    if (!window.NightStudio && window.fitLettering && ['study','atlas'].includes(context.kind)) {
+      place.lettering ||= fitLettering(T,scene,place,labels,width,height,context.kind==='atlas');
+      for (const label of labels) {
+        label.plate=place.lettering.get(label.node.dataset.to);
+        label.node.toggleAttribute('data-mounted',!!label.plate);
+      }
+    }
   }
   function endFlight() {flight = null; host.classList.remove('in-flight');}
   function targetFor(id) {
@@ -81,7 +122,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     if (dead || flight) return;
     const target = pickedPoint?.clone() || targetFor(id);
     if (!target || immediate || (!inspect && !state().motion)) {arrive(); return;}
-    if (pointer && canvas.hasPointerCapture(pointer.id)) canvas.releasePointerCapture(pointer.id);
+    if (pointer?.surface.hasPointerCapture(pointer.id)) pointer.surface.releasePointerCapture(pointer.id);
     pointer = null; canvas.classList.remove('dragging');
     const start = performance.now();
     flight = {id, inspect, start, progress:0, from:camera.position.clone(), gaze:camera.getWorldDirection(new T.Vector3()), target, arrive};
@@ -102,38 +143,55 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     endFlight(); last = 0; draw(performance.now()); wake();
     done?.();
   }
-  function draw(now, force = false) {
+  function easeLook(x,y,ease) {
+    drawnX += (x-drawnX)*ease;
+    drawnY += (y-drawnY)*ease;
+    // An asymptotic sub-pixel drift keeps invalidating a stationary camera's depth plate.
+    if (place.draw && ease && Math.abs(x-drawnX)+Math.abs(y-drawnY)<.00001) {
+      drawnX=x;drawnY=y;
+    }
+  }
+  function projectTools() {
+    if (place?.stops) window.NVVisits?.active?.frame?.(camera,place,passage);
+  }
+  function draw(now, force = false, s = state()) {
     if (!context || !place || dead) return;
-    const s = state();
     if (s.modal || document.hidden) {last=0; return;}
     renderer.shadowMap.enabled = context.kind === 'study' && s.windowShadow;
-    const dt = last ? Math.min(.08,(now-last)/1000) : 0;
-    last = now;
+    // An immediate draw can run after the browser timestamp of the next
+    // scheduled frame. Never wind animation clocks back past frame zero.
+    const dt = last ? clamp((now-last)/1000,0,.08) : 0;
+    last = Math.max(last,now);
     if (s.motion) elapsed += dt;
-    if (s.playing && context.kind === 'garden') mothTime += dt * s.speed;
-    place.update?.(context.kind==='belt' ? elapsed-beltEpoch : elapsed,{...s,mothTime});
+    place.update?.(elapsed,s);
+    // Hold the visitor's look direction while inspecting a landmark.
+    if (place.stops) {
+      const ease = !s.motion || force ? 1 : 1-Math.exp(-dt*9);
+      if (!host.classList.contains('inspecting')) easeLook(yaw,pitch,ease);
+      passage.frame(camera,now,s,drawnX/(drawnX<0 ? leftSweep() : .43),drawnY/.15,host.dataset.inspection==='remix');
+      projectTools();
+      if (place.keepsakes) window.NVPerch?.align?.(place.perch,place.keepsakes,camera,width,height);
+      if (place.draw) place.draw(renderer,scene,camera);
+      else renderer.render(scene,camera);
+      return;
+    }
     eye.fromArray(place.eye); aim.fromArray(place.aim);
     const distance = eye.distanceTo(aim);
     let shiftX = 0, shiftY = 0;
-    if (context.kind === 'belt') {
-      const dx = s.progress * (place.beltTravel || 0); eye.x += dx; aim.x += dx;
-    } else if (place.anchors[context.focus]) {
+    if (place.anchors[context.focus]) {
       const target = vector(place.targets?.[context.focus] || place.anchors[context.focus]);
       eye.lerp(target, .40); aim.copy(target);
       if (width < 700) shiftY = .21;
       else shiftX = document.querySelector('.sheet.right') ? .19 : -.19;
     } else if (context.kind !== 'atlas') {
-      // Pivot in place in the garden. Elsewhere a small orbit reveals depth
-      // through actual occlusion; no tilt permissions or device sensors.
-      // Keep the displayed overview's turn and hover offsets for dismissal.
+      // A small orbit reveals depth through occlusion.
       const ease = flight ? 0 : !s.motion || force ? 1 : 1-Math.exp(-dt*7);
-      drawnX += ((yaw + (s.motion ? hoverX : 0))-drawnX)*ease;
-      drawnY += ((pitch + (s.motion ? hoverY : 0))-drawnY)*ease;
-      const garden = context.kind === 'garden';
-      if (!garden) {
-        eye.x += distance * drawnX * .26; eye.y += distance * drawnY * .16;
-      }
-      forward.subVectors(aim,eye).applyEuler(new T.Euler(drawnY*.68,-drawnX,0,'YXZ')); aim.copy(eye).add(forward);
+      easeLook(yaw+(s.motion ? hoverX : 0),pitch+(s.motion ? hoverY : 0),ease);
+      // A narrow window needs a smaller sweep; otherwise one finger takes
+      // the whole room past the lens and exposes the back of the set.
+      const sweep=drawnX*(place.lettering ? Math.min(.95,camera.aspect*.68) : 1);
+      eye.x += distance * sweep * .26; eye.y += distance * drawnY * .16;
+      forward.subVectors(aim,eye).applyEuler(new T.Euler(drawnY*.68,-sweep,0,'YXZ')); aim.copy(eye).add(forward);
     }
     let arrived;
     if (flight) {
@@ -150,6 +208,10 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       flight.progress = raw;
       const k = smooth(raw);
       eye.copy(flight.from).lerp(flight.target,k * (flight.inspect ? .46 : .88));
+      if (flight.inspect && context.kind==='study') {
+        if (width<=700) shiftY=.21*k;
+        else shiftX=-.18*k;
+      }
       // Acquire the landmark before the fast part of the dolly.
       aim.copy(flight.from).addScaledVector(flight.gaze,distance).lerp(flight.target,smooth(Math.min(1,raw/.55)));
       if (returning && raw === 0) {
@@ -163,19 +225,16 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     if (shiftX || shiftY) camera.setViewOffset(width,height,width*shiftX,height*shiftY,width,height);
     else if (camera.view?.enabled) camera.clearViewOffset();
     camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
-    const plaques = context.kind === 'study' && width <= 700 ? [] : null;
-    for (const {node,point} of labels) {
-      if (context.kind === 'belt') point.fromArray(place.anchors[node.dataset.to]);
-      projected.copy(point).project(camera);
+    const plaques = width <= 700 && (context.kind === 'study' || context.kind === 'atlas' || projectFor(context.kind)) ? [] : null;
+    for (const {node,point,plate} of labels) {
+      projected.copy(plate?.point || point).project(camera);
       // Keep subpixel precision: snapping to CSS pixels makes slow camera moves step.
       let x = (.5+projected.x/2)*width, y = (.5-projected.y/2)*height;
-      // Pin labels to the frame edge when looking away, so keyboard and
-      // narrow-screen visitors never lose the route back to an object.
-      const outside = x < -35 || x > width+35 || projected.z > 1;
-      if (context.kind === 'belt') {
-        node.hidden = outside;
-        if (outside) continue;
-      } else {
+      // Mounted controls leave the viewport with their owners. The hatch
+      // still uses the floor lip for its anchor, rather than its center.
+      if (plate) {
+        y-=node.offsetHeight/2;
+      } else if (!place.lettering) {
         const w = node.offsetWidth || 92, h = node.offsetHeight || 44;
         const half = Math.min(width/2, w/2 + 5);
         x = clamp(x,half,width-half);
@@ -196,48 +255,106 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       const transform = `translate3d(${x}px,${y}px,0) translateX(-50%)`;
       if (node.style.transform !== transform) node.style.transform = transform;
     }
-    renderer.render(scene,camera);
+    if (place.draw) place.draw(renderer,scene,camera);
+    else renderer.render(scene,camera);
     arrived?.();
   }
   function tick(now) {
     frame = 0;
     try {
-      if (!context || dead || document.hidden || state().modal) {last=0;return;}
-      draw(now);
+      const current=state();
+      if (!context || dead || document.hidden || current.modal) {last=0;NightQuality.reset();return;}
+      // The Studio chart is slow-moving. Limit its idle redraws, not flights.
+      if(context.kind==='atlas' && place.update && !flight && current.motion && last && now-last<60){wake();return;}
+      if (flight || !current.motion || context.kind==='atlas') NightQuality.reset();
+      else if (NightQuality.sample(now)) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      draw(now,false,current);
       const s=state();
-      if (!context || s.modal || (context.kind === 'atlas' && !flight?.arrive)) {last=0;return;}
-      if (flight?.arrive || (context.kind === 'garden' ? s.playing || (!flight && s.motion && (Math.abs(drawnX-yaw-hoverX)+Math.abs(drawnY-pitch-hoverY)>.0001)) : s.motion)) wake();
+      if (!context || s.modal || (context.kind === 'atlas' && !place.update && !flight?.arrive)) {last=0;return;}
+      if (flight?.arrive || s.motion) wake();
     } catch (error) {fail(error);}
   }
   function wake() {if (context && !dead && !frame && !document.hidden && !state().modal) frame=requestAnimationFrame(tick);}
   function suspend() {
+    leavePath();
     cancelAnimationFrame(frame); frame=last=0; endFlight(); context=pointer=null;
-    canvas.style.display='none'; canvas.classList.remove('dragging');
+    // Release the previous world before decoding its successor, even if that fetch fails.
+    release(); key=null; labels=[]; selection=[];
+    canvas.remove(); canvas.classList.remove('dragging');
   }
-  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-.43,.43); hoverX=0; wake();}
+  const leftSweep=()=>place?.islandView ? .30 : .43;
+  function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-leftSweep(),.43); hoverX=0; wake();}
   const events = new AbortController();
   const listen = (obj,type,handler) => obj.addEventListener(type,handler,{signal:events.signal});
-  listen(canvas,'pointerdown',e=>{
-    if (!e.isPrimary) {pointer=null;canvas.classList.remove('dragging');return;}
-    if (!context || context.kind === 'belt' || e.button !== 0 || pointer || flight || context.focus || host.classList.contains('inspecting')) return;
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,drag:false};
-    canvas.setPointerCapture(e.pointerId);
+  function returnToDesk() {
+    yaw=pitch=hoverX=hoverY=0;wake();
+  }
+  listen(host,'focusin',e=>{
+    if (context?.kind!=='study' || !e.target.matches('.pin:focus-visible') || flight) return;
+    const r=e.target.getBoundingClientRect();
+    if(r.left<0 || r.right>width || r.top<0 || r.bottom>height) returnToDesk();
   });
-  listen(canvas,'pointermove',e=>{
-    if (flight || !context || context.kind === 'belt' || context.focus || host.classList.contains('inspecting')) return;
-    const rect=canvas.getBoundingClientRect();
+  listen(window,'keydown',e=>{
+    if(context?.kind!=='study' || flight || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+      e.key.toLowerCase()!=='r' || e.target.closest?.('input,select,textarea,dialog,[contenteditable],#panel')) return;
+    returnToDesk();
+  });
+  // A browser fling can swallow the next tap. Keep the non-passive listener
+  // on the swipe surface, not on scrollable dialogs or the whole viewer.
+  function preventFling(e) {
+    if (pointer?.drag && pointer.surface===e.currentTarget && context?.kind!=='atlas' && e.touches.length===1 && e.cancelable) e.preventDefault();
+  }
+  const guardSwipe=surface=>surface.addEventListener('touchmove',preventFling,{passive:false,signal:events.signal});
+  guardSwipe(canvas);
+  // The street projects buttons over the lens. Track the same gesture on
+  // either surface, but leave capture (and a stationary click) on its owner.
+  const onPointer=(type,handler)=>host.addEventListener(type,handler,{capture:true,signal:events.signal});
+  onPointer('pointerdown',e=>{
+    const street=e.pointerType==='touch' && place?.stops && window.NVVisits?.active?.walkOnSwipe;
+    // A pinch can start on the water and finish on a projected tool.
+    if (e.target===canvas || (!e.isPrimary && context?.kind==='garden') ||
+        (street && e.target.closest('.rn-sign,.rn-shelf .nv-modeled button'))) startPointer(e,e.target,street);
+  });
+  function startPointer(e,surface=canvas,street=false) {
+    if (!e.isPrimary) {pointer=null;canvas.classList.remove('dragging');return;}
+    if (!context || e.button !== 0 || pointer || flight || context.focus || host.classList.contains('inspecting')) return;
+    pointer={id:e.pointerId,surface,street,x:e.clientX,y:e.clientY,yaw,pitch,drag:false};
+    surface.setPointerCapture(e.pointerId);
+    if (surface!==canvas) guardSwipe(surface);
+  }
+  function movePointer(e) {
+    if (flight || !context || context.focus || host.classList.contains('inspecting')) return;
     if (pointer && pointer.id===e.pointerId) {
       const dx=e.clientX-pointer.x, dy=e.clientY-pointer.y;
-      if (Math.hypot(dx,dy)>5) pointer.drag=true;
+      if (!pointer.drag && Math.hypot(dx,dy)>5) {
+        pointer.drag=true;
+        // Lock a street swipe to one axis. Turning stays available on a
+        // horizontal drag; a mouse can still tilt up and down anywhere.
+        if (pointer.street && Math.abs(dy)>Math.abs(dx)) {
+          pointer.walk=passage.position;
+        }
+      }
       if (pointer.drag && context.kind !== 'atlas') {
-        yaw=clamp(pointer.yaw-dx/width*.95,-.43,.43);
-        pitch=context.kind==='garden'?0:clamp(pointer.pitch+dy/height*.35,-.15,.15);
+        if (pointer.walk!==undefined) {
+          passage.move(pointer.walk-dy/Math.max(140,height*.42));
+          return;
+        }
+        yaw=clamp(pointer.yaw-dx/width*.95,-leftSweep(),.43);
+        pitch=clamp(pointer.pitch+dy/height*.35,-.15,.15);
         hoverX=hoverY=0; canvas.classList.add('dragging'); wake();
       }
-    } else if (e.pointerType==='mouse' && context.kind !== 'garden' && context.kind !== 'atlas') {
+    } else if (e.target===canvas && e.pointerType==='mouse' && context.kind !== 'atlas') {
+      const rect=canvas.getBoundingClientRect();
       hoverX=((e.clientX-rect.left)/width-.5)*.06; hoverY=(.5-(e.clientY-rect.top)/height)*.045; wake();
     }
-  });
+  }
+  onPointer('pointermove',movePointer);
+  // A projected control can hand off a drag after the tap threshold. Include
+  // that first movement, even if the next event will be the release.
+  function dragFrom(start,e) {
+    startPointer(start);
+    if (pointer?.id===e.pointerId) movePointer(e);
+  }
   listen(canvas,'pointerleave',e=>{
     if (flight) return;
     if (e.relatedTarget?.closest?.('.pin')) {
@@ -247,38 +364,85 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     } else {hoverX=hoverY=0;}
     wake();
   });
-  listen(canvas,'pointerup',e=>{
-    if (!pointer || pointer.id!==e.pointerId) return;
-    const tap=!pointer.drag; pointer=null; canvas.classList.remove('dragging');
-    if (!tap || flight || !context || context.focus) return;
+  function cast(e) {
     const rect=canvas.getBoundingClientRect();
-    coords.set((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2);
+    coords.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
     ray.setFromCamera(coords,camera);
+    return ray;
+  }
+  // Projected buttons and exposed canvas pixels see the same rendered pose.
+  function controlAt(e) {return place?.controlAt?.(cast(e));}
+  onPointer('pointerup',e=>{
+    if (!pointer || pointer.id!==e.pointerId) return;
+    const {drag,surface,street}=pointer; pointer=null; canvas.classList.remove('dragging');
+    if (drag) {
+      // Short drags can still earn a compatibility click. Cancel only this
+      // finger's touchend, even if the shop has moved out from under it.
+      if (street) surface.addEventListener('touchend',end=>{
+        if (end.cancelable && !end.touches.length) end.preventDefault();
+      },{once:true,passive:false,signal:events.signal});
+      return;
+    }
+    if (surface!==canvas || flight || !context || context.focus) return;
+    // A ray pick can travel on pointerup, before the browser targets its
+    // compatibility click. A cached destination reuses this very canvas.
+    let handled=false;
+    if (e.pointerType==='touch' && e.isPrimary) {
+      const origin=context;
+      canvas.addEventListener('touchend',end=>{
+        if (end.cancelable && !end.touches.length && (handled || context!==origin)) end.preventDefault();
+      },{once:true,passive:false,signal:events.signal});
+    }
+    cast(e);
+    if (place.pick) {
+      if (Nightfall.restoreControls()) return;
+      const action=place.controlAt?.(ray);
+      if (action) {handled=true;NVVisits.press(action);return;}
+      const hit=place.pick(ray);
+      if (hit==='curtain') {handled=true;NVVisits.press('curtain');}
+      else if (hit==='island') {handled=true;passage.faceIsland();}
+      else if (hit) {handled=true;pick('remix');}
+      return;
+    }
     for (const h of ray.intersectObjects(scene.children,true)) {
+      if (context.kind==='study' && window.NVLoft) {
+        const detail=h.object.material?.userData;
+        if (detail?.volume) {NVLoft.books(detail.volume);return;}
+        if (detail?.lightSwitch) {NVLoft.switchLamp();return;}
+      }
       let o=h.object;
       while(o && !o.userData.destination) o=o.parent;
       if (o && labels.some(l=>l.node.dataset.to===o.userData.destination)) {
         const id=o.userData.destination;
-        // The belt is long: honour the actual fragment rather than flying
-        // to the group's label when the visitor taps an outlying rock.
-        const hit=context.kind==='atlas' && id==='skills'
-          ? (h.object.isInstancedMesh ? h.point.clone() : h.object.getWorldPosition(new T.Vector3())) : null;
-        pick(id,hit); break;
+        pick(id); break;
       }
     }
   });
-  listen(canvas,'lostpointercapture',()=>{pointer=null;canvas.classList.remove('dragging');});
-  listen(document,'visibilitychange',()=>{last=0;wake();});
+  function cancelPointer(e) {
+    if (pointer?.id!==e.pointerId) return;
+    // The garden prop loses capture when its drag transfers to the canvas.
+    if (e.type==='lostpointercapture' && e.target!==pointer.surface) return;
+    pointer=null; canvas.classList.remove('dragging');
+  }
+  onPointer('pointercancel',cancelPointer);
+  onPointer('lostpointercapture',cancelPointer);
+  listen(document,'visibilitychange',()=>{last=0;NightQuality.reset();wake();});
+  if (window.NightStudio) listen(window,'night:edition',()=>{
+    if (!context || dead) return;
+    try {build(true); if (flight) flight.reframe=true; draw(performance.now(),true);wake();}
+    catch (error) {fail(error);}
+  });
   const observer=new ResizeObserver(()=>{
     if (!context || dead) return;
-    try {if(size()){build();if(flight) flight.reframe=true; labels.forEach(l=>{l.point=vector(place.anchors[l.node.dataset.to]);}); wake();}} catch(e){fail(e);}
+    try {if(size()){build(true);if(flight) flight.reframe=true;refreshPins(labels.map(l=>l.node));wake();}} catch(e){fail(e);}
   });
   observer.observe(host);
   function fail(error) {
     if(dead) return; dead=true;
+    leavePath();passage?.dispose();
     cancelAnimationFrame(frame); endFlight(); events.abort(); observer.disconnect(); release(); renderer.dispose(); canvas.remove(); onFailure(error);
   }
   listen(canvas,'webglcontextlost',()=>fail(new Error('3D graphics context lost')));
-  return {set,fly,inspect,dismiss,turn,wake,suspend,fail};
+  return {set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
 };
 })();

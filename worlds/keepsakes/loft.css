@@ -1,0 +1,142 @@
+/* The case and stationery belong to the same desk, but open differently. */
+@media(max-width:700px) {
+  .attic-home #main:is([data-inspection=contact],[data-inspection=resume]) .sheet {align-self:end; margin-bottom:2dvh}
+}
+#main[data-inspection=contact] .sheet {
+  --gold:#ffdfa2; padding:clamp(14px,2.6vw,30px); color:var(--gold);
+  border:5px double #ce9660; border-radius:44px 44px 11px 11px;
+  background:repeating-linear-gradient(87deg,#260e0626 0 2px,transparent 3px 6px),
+    linear-gradient(100deg,#431b12,#784026 38%,#452015 88%);
+  box-shadow:inset 0 0 12px #260d06,0 6px 0 #291008,0 17px 28px #160a0cca;
+}
+#main[data-inspection=contact] .sheet small {color:var(--gold)}
+#main[data-inspection=contact] .sheet h2 {font:italic 32px/1.1 Newsreader,Georgia,serif}
+#main[data-inspection=contact] #dismiss-sheet {color:var(--gold);right:12px}
+#main[data-inspection=contact] #dismiss-sheet:hover {color:#381506}
+.nv-postcard {padding:12px; color:#38211c; text-align:center;
+  background:repeating-linear-gradient(0deg,#984c1511 0 1px,transparent 1px 4px),#ffebc2;
+  border:3px double #875730; box-shadow:inset 0 3px 6px #74361135,0 2px 3px #221009}
+#panel .nv-postcard a.inline {display:block; font:600 clamp(16px,4.8vw,21px)/1.45 Georgia,serif; margin:4px 0 10px}
+#panel .nv-postcard :is(a:not(.inline),button) {margin:3px 2px; padding:8px 9px; min-height:44px}
+.nv-power {display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:13px}
+#panel #room-dial {display:flex; align-items:center; gap:12px; margin:0; padding:0 8px; min-height:44px;
+  color:#ffedce; border:none; background:none; font:600 15px/1.15 'DM Sans',sans-serif}
+#panel #room-dial::before {content:''; width:32px; height:32px; border-radius:50%; transform:rotate(-53deg);
+  background:linear-gradient(#fff1b6,#fff1b6) center 12%/3px 9px no-repeat,radial-gradient(ellipse at 40% 10%,#a86e37,#391f16 63%);
+  border:3px double #d3a666; box-shadow:0 2px 6px #100600}
+#panel #room-dial[aria-pressed=true]::before {transform:rotate(53deg);box-shadow:0 0 9px #ffb24f}
+#room-power {font:600 12px/1.4 monospace; text-transform:uppercase; letter-spacing:.06em; color:#23140e; padding:3px 6px; background:#f6d18d}
+#panel :is(#room-dial,#dismiss-sheet):focus-visible {outline:2px solid currentColor}
+#mute-room {position:absolute;top:var(--inset,12px);right:calc(var(--gutter,16px) + 90px);z-index:5;
+  color:#fff4d8;border:none;background:transparent;filter:drop-shadow(0 2px 3px #100600);width:44px;height:44px;padding:0}
+.atlas-overview #mute-room {right:calc(var(--gutter) + 46px)}
+.cinema #mute-room {right:calc(max(var(--edge),env(safe-area-inset-right)) + 92px);top:max(18px,3dvh,env(safe-area-inset-top))}
+body.quiet #mute-room,body:has(#room-dial) #mute-room {visibility:hidden}
+@media(max-width:750px),(max-height:490px){.cinema #mute-room {top:max(6px,env(safe-area-inset-top))}}
+@media(max-width:420px){.cinema:has(#mute-room:not([hidden])) #main .bearing {max-width:calc(100vw - 250px)}}
+#main[data-inspection=resume] .sheet {border:1px solid #e6c590; padding:clamp(16px,2.8vw,32px);
+  background:linear-gradient(222deg,#bf9267 0 15px,transparent 16px),linear-gradient(0deg,#fff2d6,#fff9eb 48%,#e4cdae 50%,#fff4de 52%,#fff9e9);
+  box-shadow:0 2px #ab8655,0 5px #f7e5c2,0 6px #8b724f,0 17px 30px #1b0e0bd1}
+#main[data-inspection=resume] h2 {border-bottom:3px double #a87d4e; padding-bottom:14px; margin:10px 0 0}
+.nv-letterhead {width:54px; margin:18px 0 14px; border-radius:50%; background:#852d26; color:#ffdf99;
+  border:4px double #dfa66b;box-shadow:1px 2px 0 #611d18; font:italic 24px/46px Georgia,serif; text-align:center; transform:rotate(-9deg)}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.still) #main[data-inspection=resume] .sheet {animation:nv-unfold .36s ease-out; transform-origin:75% 80%}
+  body:not(.still) #room-dial::before {transition:transform .18s ease-out}
+  body:not(.still) .nv-journal .nv-pages > .nv-leaf:nth-child(2) {animation:nv-return .26s ease-out;transform-origin:left}
+}
+@keyframes nv-unfold {from {transform:perspective(900px) translate(22%,12%) rotateX(56deg) scale(.68);opacity:.45}}
+/* Small objects attached to the projected cabinet, desktop and floor. */
+body.attic-home #pins .pin span::before{transform:none}
+/* The wood and lettering are part of the model. Keep native hit targets
+   and speech labels, with a focus ring that remains legible in moonlight. */
+.immersive #pins .pin[data-mounted] span {opacity:0}
+.immersive #pins .pin[data-mounted]:is(:hover,:focus-visible) {outline:2px solid #ffe7a8;outline-offset:-3px;border-radius:5px;box-shadow:inset 0 0 0 4px #251611a6}
+/* The painted signature lives behind an aria-hidden canvas. Retain its
+   textual counterpart for reading and find-in-page, without doubling it. */
+.immersive.attic-home:has([data-mounted]) #signature {clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+body.attic-home #pins .pin[hidden],body[data-screen=relay] #shell{display:none!important}
+body.attic-home #pins .pin span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:25px;padding:3px 6px;border:1px solid #cda05a;border-radius:3px;background:linear-gradient(#754526,#452615 49%,#32190f 51%,#602f1a);box-shadow:inset 0 0 0 2px #492a1e,0 2px 4px #170f0abd;color:#ffe5af;font:600 clamp(13px,1vw,16px)/1.2 'DM Sans',sans-serif;text-shadow:0 1px 2px #130702}
+body.attic-home #pins .pin span::before,body.attic-home #pins .pin span::after{content:'';display:block;width:3px;height:3px;border-radius:50%;margin:0;background:#c69a5b;box-shadow:0 1px 1px #1d0e08}
+body.attic-home #pins .pin:is(:hover,:focus-visible) span{border-color:#fff0b9;color:white;box-shadow:0 0 14px #ffcd8580}
+body.attic-home #pins [data-to=library] span{white-space:nowrap;color:#ffe1a4;font:small-caps 600 clamp(13px,1.1vw,17px)/1.1 Georgia,serif}
+body.attic-home #pins [data-to=hatch]{width:clamp(72px,14vh,190px)!important;min-height:44px;padding:0}
+body.attic-home #pins [data-to=hatch] span{display:none}
+body.attic-home #pins [data-to=hatch]:is(:hover,:focus-visible) span{display:flex;position:absolute;bottom:95%;white-space:nowrap}
+body.attic-home #pins [data-to=hatch] span::before,body.attic-home #pins [data-to=hatch] span::after{content:none}
+/* Keep the floor in a short crop. The plate already contains the closed
+   hatch: light follows its front edge, not the clamped keyboard control. */
+body.attic-home:not(.immersive) #plate {align-self:end}
+body.attic-home:not(.immersive) #pins [data-to=explore] {left:var(--tripod-x)!important;top:var(--tripod-y)!important}
+body.attic-home:not(.immersive) #pins [data-to=hatch] {
+  top:min(calc(var(--lip-y) - 5.6%),calc(100% - 46px))!important;
+  height:6%!important;width:var(--lip-width)!important;
+}
+body.attic-home:not(.immersive) #pins:has([data-to=hatch])::after {
+  content:'';position:absolute;pointer-events:none;left:var(--lip-x);top:var(--lip-y);
+  width:var(--lip-width);height:clamp(1px,.22vh,3px);transform:translate(-50%,-50%);
+  background:linear-gradient(90deg,transparent,#ffce78 19%,#ffeabb 50%,#ffce78 81%,transparent);
+  box-shadow:0 0 5px #ffba537f,0 0 11px #ff912751;
+}
+body.attic-home:not(.immersive) #pins [data-to=library]::before {width:max(100%,calc(var(--film) * 13))}
+@media(max-aspect-ratio:61/100){
+  /* On the tall crop the résumé's extended hit area reaches the journal's right edge. */
+  body.attic-home:not(.immersive) #pins [data-to=personal]{z-index:1}
+}
+@media(max-aspect-ratio:1/1){
+  body.attic-home:not(.immersive) #pins [data-to=personal]{top:66%!important}
+  body.attic-home:not(.immersive) #pins [data-to=contact]{top:59.55%!important}
+  body.attic-home:not(.immersive) #pins [data-to=resume]{top:73.5%!important}
+}
+@media(4/5 < aspect-ratio <= 1/1) and (width < 480px){
+  /* The bottom-aligned tablet crop lifts the telescope and Projects into
+     the retry row. Stack the status and button beside the telescope. */
+  body.attic-home:not(.immersive,.opening) #arrival:not([hidden]){
+    top:calc(var(--inset) + 48px);max-width:25vw;padding-top:6px;
+    flex-direction:column;white-space:normal;text-align:center;
+  }
+}
+@media(61/100 < aspect-ratio <= 1/1) and (width < 800px) and (height < 1000px){
+  /* On the scaled-down 800×1000 plate, split the two 44px desk targets
+     at the paper's left edge. Keep their reaches on the painted objects. */
+  body.attic-home:not(.immersive) #pins [data-to=personal]{
+    --journal-top:min(66 * var(--film),73 * var(--film) - 44px);
+    left:41%!important;transform:translateX(-100%);top:var(--journal-top)!important;
+  }
+  body.attic-home:not(.immersive) #pins [data-to=personal]::before{
+    top:calc(59 * var(--film) - var(--journal-top));height:calc(7.5 * var(--film));
+    right:calc(-4 * var(--film));width:calc(12 * var(--film));
+  }
+  body.attic-home:not(.immersive) #pins [data-to=resume]{
+    left:41.5%!important;transform:none;min-width:calc(12 * var(--film));
+    top:min(73.5%,81.54% - 44px)!important;
+  }
+  body.attic-home:not(.immersive) #pins [data-to=resume]::before{
+    left:0;width:calc(12 * var(--film));top:calc(-4 * var(--film));
+  }
+  /* Keep the full plaque below the spines and clear of the hatch. */
+  body.attic-home:not(.immersive) #pins [data-to=library]{
+    --shelf-center:max(50%,100% - 12 * var(--film));
+    top:81.54%!important;transform:translateX(calc(-1 * var(--shelf-center)));
+  }
+  body.attic-home:not(.immersive) #pins [data-to=library]::before{
+    left:var(--shelf-center);transform:translateX(-50%);
+    width:calc(13 * var(--film));top:calc(-8.54 * var(--film));
+  }
+}
+@media(1/1 < aspect-ratio <= 5/4){
+  /* Bias towards the featured shelf, but don't lose the journal on the left. */
+  body.attic-home:not(.immersive) #plate {translate:min(0px,calc(50vw - 45% - 18px)) 0}
+  body.attic-home:not(.immersive) #pins [data-to=library]{left:min(88.6%,calc(95% - 46px))!important}
+}
+body.attic-home.ink-light:not(.immersive) #stage::after{content:'';position:absolute;inset:0;pointer-events:none;mix-blend-mode:color;background:radial-gradient(ellipse 36% 50% at 7% 80%,#a354eed9,transparent),radial-gradient(ellipse 40% 42% at 90% 85%,#b05af0b0,transparent)}
+#nv-library{background:transparent;color:#fff4db;border:none;padding:0;margin:auto;width:min(1060px,96vw);height:min(780px,92dvh);max-width:96vw;max-height:92dvh;overflow:auto;box-shadow:none}
+#nv-library[open]{display:block}#nv-library>div{height:100%;width:100%}
+#nv-library::backdrop{background:#090406ab;backdrop-filter:blur(5px)}
+.cinema #visit-caption b [data-book]{--cloth:#216153;vertical-align:middle;position:relative;display:inline-grid;place-items:center;width:clamp(44px,4.1vw,76px);aspect-ratio:4/5;margin:0 .2em .24em 0;font-size:inherit;color:#ffdda0;background:linear-gradient(90deg,#0004,transparent 8%,#0006 11%,#fff2 14%,transparent 18%),var(--cloth);border-radius:5px 2px 2px 4px;box-shadow:inset 0 0 0 1px #180c02,inset 0 0 0 4px #fff1,inset 0 0 0 5px #e8c580ae,0 2px #f4e1b0,0 4px #4e3019,1px 6px 6px #05060999}
+.cinema #visit-caption b [data-book]::after{content:'';position:absolute;right:18%;top:100%;width:13%;height:17%;background:#b33d29;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.cinema #visit-caption b [data-book]:is(:hover,:focus-visible){filter:brightness(1.35);outline:2px solid #ffdc96}
+.cinema[data-screen=popengine] #visit-caption b [data-book]{--cloth:#803329}
+.cinema[data-screen=renshuu] #visit-caption b [data-book]{--cloth:#364e79}
+body.immersive[data-screen=soilsense] #visit-caption:not(.past-console){left:clamp(104px,var(--mount-x,50%),calc(100% - 104px))}
+@media(max-width:550px){body.attic-home #pins .pin span{padding-inline:4px;gap:4px;font-size:12px}body.attic-home #pins [data-to=library] span{font-size:12px;letter-spacing:-.025em}body.attic-home #pins [data-to=library] span::before,body.attic-home #pins [data-to=library] span::after{content:none}}

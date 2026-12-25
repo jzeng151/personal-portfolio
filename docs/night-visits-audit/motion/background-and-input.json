@@ -1,0 +1,189 @@
+{
+  "windowMinimize": {
+    "events": [],
+    "renderTimes": [
+      509.60000002384186,
+      511,
+      513.1999999880791,
+      522.3999999761581,
+      589.6999999880791,
+      605.3999999761581,
+      622,
+      638.8000000119209,
+      655.6000000238419,
+      672.3000000119209,
+      689.6000000238419,
+      705.8000000119209,
+      722.1999999880791,
+      739.3999999761581,
+      755.1999999880791,
+      771.8999999761581,
+      788.3000000119209,
+      805.1999999880791,
+      823,
+      838.3999999761581,
+      854.6999999880791,
+      871.6000000238419,
+      892.3000000119209,
+      904.8000000119209,
+      921.8000000119209,
+      1938.6000000238419,
+      2938.699999988079,
+      3121.699999988079,
+      3138.199999988079,
+      3154.899999976158,
+      3171.699999988079,
+      3188.100000023842,
+      3204.899999976158,
+      3221.699999988079,
+      3238.300000011921,
+      3254.899999976158,
+      3271.600000023842,
+      3288.199999988079,
+      3304.899999976158,
+      3321.600000023842,
+      3338.300000011921,
+      3354.800000011921,
+      3371.600000023842,
+      3388.100000023842,
+      3404.899999976158,
+      3421.600000023842
+    ]
+  },
+  "frameLanding": "Skip to content\nDoodle-Do\n\nIf you can Doodle, you can Do\n\nDRAW A FRAME.WATCH IT LOOP.\n\nDraw frame-by-frame pixel animations in your browser. Watch edits appear in the loop, get tips as you work, and export sprite sheets, GIFs, or individual frames.\n\nPreparing editor…\nNo account\nNo upload\nWorks offline after the first load\nPause animation\nExample artwork drawn with Doodle-Do's 16-color starter palette. 1 frames · 8 FPS · 125 ms each.\nCHOOSE A VIEW.\n\nFocus, Grid, Loop, and Compare share the current document and editing state. Compare adds a session-only fork you can edit beside the original and play with it.\n\nVIEWBEST FORLESS USEFUL FOR\nFocus\n\nDrawing one frame with onion skin for context.\n\nComparing several frames.\n\nGrid\n\nEditing frames side by side.\n\nFine detail on one frame.\n\nLoop\n\nWatching the animation at full speed.\n\nDrawing. Switch back to Focus or Grid.\n\nCompare\n\nEditing two versions side by side, then playing them together.\n\nSmall screens, where the editors stack instead of staying side by side.\n\nHOW TIPS WORK.\n\nTwenty-seven tips are tied to editing actions. They appear one at a time without blocking the canvas, stop repeating, and can be dismissed forever.\n\nThe red ghost is your previous frame. Draw where things have moved to, not where they were.\nTip #02\nPixel animation often runs at 6 to 10 FPS. Raising the frame rate means drawing more frames. Good in-betweens matter more than speed.\nTip #09\nCompare opens an independent fork beside your current animation. Save or export the fork, or apply it when you prefer it.\nTip #27\nEXPORT OPTIONS.\n\nThe sprite sheet export is tested against Phaser and Godot workflows. Autosaves stay in your browser, and project files stay on your disk.\n\nSprite sheetPNG + TexturePacker JSON-hash + doodledo.json\nAnimated previewGIF with per-frame timing\nIndividual framesOne PNG per frame, bundled as ZIP\nProject file.doodledo file you can save and reopen\nEDITOR TOOLS\nPencil, eraser, fill, eyedropper, rectangle, lasso, wand, and polygon tools\nOnion skin, mirror drawing, layers, bulk frame edits, full undo and redo\nPalette locking and editing, up to 64 colors, with 1-bit transparency\nImports .doodledo projects and horizontal strip PNGs with optional timing data\nOpen the editor\nDoodle-Do\n\nDoodle-Do is free. Save a project file when you want an editable copy on disk.\n\nPrivacy Terms  ☕Buy me a coffee",
+  "startDrawing": {
+    "role": "BUTTON",
+    "href": null
+  },
+  "inside": {
+    "frame": "https://doodledo.xyz/canvas",
+    "canvas": 4,
+    "text": "Skip to editor\nDOODLE-DO\nFocus\nGrid\nLoop\nCompare\nTry chicken example\nFile\nSave project\nExport\nHelp\nDoodle-Do editor\nUndo\nRedo\nView\n−\n2.59×\n+\nPencil\nEraser\nFill\nPick\nSelect\nMore tools\nLearn\nToolbar\nSize\n1px\n2px\n3px\n4px\nMirror X\nMirror Y\nPixel perfect\nDither\n\nArrow keys move the pixel cursor. Space or Enter uses the current tool. Alt plus arrow keys moves a selection. Page Up and Page Down change frames. Tool letter shortcuts work while this canvas is focused.\n\n32 × 32 px\nFit\n100%\nPALETTE\nSwap\nLock\nEdit\nAdd\nOptions\nLAYERS\n+\n⧉\n−\nMore\nLayer 1\n👁\n○\nOpacity\nANIMATION PREVIEW\nBackground\n1\n2\nPause\nFPS\nFrame 1 ms\nBlank uses FPS\nOnion\nOnion settings\nAd"
+  },
+  "swipes": [
+    {
+      "before": "translateX(0%) scale(1.13)",
+      "after": "translateX(0%) scale(1.13)",
+      "trail": [
+        [
+          "pointerdown",
+          "pins",
+          "DIV",
+          90,
+          "auto"
+        ],
+        [
+          "touchstart",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ],
+        [
+          "pointermove",
+          "pins",
+          "DIV",
+          106,
+          "auto"
+        ],
+        [
+          "pointercancel",
+          "pins",
+          "DIV",
+          0,
+          "auto"
+        ],
+        [
+          "touchend",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ]
+      ]
+    },
+    {
+      "before": "translateX(0%) scale(1.13)",
+      "after": "translateX(0%) scale(1.13)",
+      "trail": [
+        [
+          "pointerdown",
+          "pins",
+          "DIV",
+          210,
+          "auto"
+        ],
+        [
+          "touchstart",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ],
+        [
+          "pointermove",
+          "pins",
+          "DIV",
+          226,
+          "auto"
+        ],
+        [
+          "pointercancel",
+          "pins",
+          "DIV",
+          0,
+          "auto"
+        ],
+        [
+          "touchend",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ]
+      ]
+    },
+    {
+      "before": "translateX(0%) scale(1.13)",
+      "after": "translateX(0%) scale(1.13)",
+      "trail": [
+        [
+          "pointerdown",
+          "pins",
+          "DIV",
+          170,
+          "auto"
+        ],
+        [
+          "touchstart",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ],
+        [
+          "pointermove",
+          "pins",
+          "DIV",
+          186,
+          "auto"
+        ],
+        [
+          "pointercancel",
+          "pins",
+          "DIV",
+          0,
+          "auto"
+        ],
+        [
+          "touchend",
+          "pins",
+          "DIV",
+          null,
+          "auto"
+        ]
+      ]
+    }
+  ],
+  "fallbackTurnButton": "translateX(3%) scale(1.13)"
+}

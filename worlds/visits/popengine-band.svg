@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 270 210" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="curtain" x2="0" y2="1"><stop stop-color="#621226"/><stop offset=".65" stop-color="#e93620"/><stop offset="1" stop-color="#531229"/></linearGradient>
+    <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#fffbcc"/><stop offset="1" stop-color="#ffd977" stop-opacity="0"/></linearGradient>
+    <linearGradient id="deck" x2="0" y2="1"><stop stop-color="#622025"/><stop offset="1" stop-color="#ed7937"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffe595" stop-opacity=".9"/><stop offset="1" stop-color="#ffb549" stop-opacity="0"/></radialGradient>
+    <g id="lamp"><circle r="25" fill="url(#glow)"/><circle r="4.5" fill="#fffac9"/></g>
+    <pattern id="folds" width="26" height="40" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)">
+      <rect width="26" height="40" fill="#fff2b9"/><rect width="13" height="40" fill="#eb3528"/>
+    </pattern>
+    <path id="arc" d="M20 65Q136 4 250 65"/>
+    <g id="artist">
+      <path d="M-5-33l-6 32m13-32L9 0" stroke="#261c2b" stroke-width="8"/>
+      <path d="M-12-2h-6m25 0h8" stroke="#fff8cc" stroke-width="5"/>
+      <path d="M-14-21l2-28c2-10 20-10 24 0l2 28z" stroke="#ffe8b2" stroke-width="3"/>
+      <path d="M7-51l2 31h6l-3-28z" fill="#351b2b"/>
+      <path d="M-10-46l-8 14 16 8M9-47l4 11 13-14" stroke="#ee9c65" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cy="-66" r="13" fill="#f4ad76"/><path d="M-12-58c-15-20 14-36 26-16L0-72l-8 8v6" fill="#2e1c26"/>
+      <path d="M0-67v3m9-4v3" stroke="#301b29" stroke-width="3"/>
+    </g>
+  </defs>
+  <path d="M7 55Q136 -17 263 55V157H7Z" fill="url(#curtain)" stroke="#ffe2b2" stroke-width="6"/>
+  <path d="M135 147L18 111V70zm0 0L69 38h28zm0 0l8-119h33zm0 0l81-97h30zm0 0l111-72v34z" fill="#e56c32" opacity=".66"/>
+  <circle cx="135" cy="82" r="44" fill="#252539" stroke="#ffbc46" stroke-width="7"/>
+  <circle cx="135" cy="82" r="36" fill="none" stroke="#525662" stroke-width="3"/>
+  <circle cx="135" cy="82" r="17" fill="#ffca61" stroke="#f56231" stroke-width="7"/>
+  <path d="M20 132h230l18 42H2z" fill="url(#deck)" stroke="#4a1d26" stroke-width="3"/>
+  <path d="M1 174h268v20H1z" fill="#123748" stroke="#ffe2b2" stroke-width="4"/>
+  <path d="M8 183h254" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16" stroke="#ffda6c"/>
+  <path d="M14 54v103M256 54v103" stroke="#f69725" stroke-width="7"/>
+  <path d="M39 45L51 167h88L48 45zm196 0l-18 122h-79l87-122z" opacity=".66" fill="url(#beam)"/>
+  <use xlink:href="#lamp" x="51" y="60"/><use xlink:href="#lamp" x="219" y="60"/>
+  <path d="M4 39Q121 -29 239 32L266 56Q125 7 4 68Z" fill="url(#folds)" stroke="#ffda86" stroke-width="3"/>
+  <path d="M4 52Q136 -22 266 52V83Q136 9 4 83Z" fill="#123748" stroke="#ffce63" stroke-width="4"/>
+  <text fill="#fff4cb" font-family="Arial,sans-serif" font-size="22" font-weight="bold" letter-spacing="2"><textPath xlink:href="#arc" startOffset="50%" text-anchor="middle">♪ NIGHT SHIFT ♪</textPath></text>
+  <path d="M10 74Q135 5 260 74" fill="none" stroke="#ffefba" stroke-width="4" stroke-dasharray=".1 11" stroke-linecap="round"/>
+  <use xlink:href="#artist" transform="translate(132 124) scale(.72)" fill="#562341"/>
+  <path d="M109 91v39m48-39v39" stroke="#392434" stroke-width="3"/>
+  <path d="M96 89l22 4m29 0 22-4" stroke="#e68524" stroke-width="6"/>
+  <circle cx="132" cy="116" r="19" fill="#fff2bf" stroke="#462332" stroke-width="5"/><circle cx="132" cy="116" r="6" fill="#763328"/>
+  <use xlink:href="#artist" transform="translate(71 151) scale(.83)" fill="#299998"/>
+  <use xlink:href="#artist" transform="translate(200 151) scale(-.83 .83)" fill="#ffe9aa"/>
+  <path d="M60 119c-14 8 0 27 10 17 9 2 12-4 9-12l20-18-5-5-19 17z" fill="#fbaa36" stroke="#52202c" stroke-width="2"/>
+  <path d="M207 119c14 8 0 27-10 17-9 2-12-4-9-12l-20-18 5-5 19 17z" fill="#cd4330" stroke="#52202c" stroke-width="2"/>
+  <use xlink:href="#artist" transform="translate(132 167) scale(.84)" fill="#ffad18"/>
+  <path d="M154 101v64h-8 17" fill="none" stroke="#201c29" stroke-width="4"/><circle cx="151" cy="100" r="5" fill="#372331"/>
+</svg>
