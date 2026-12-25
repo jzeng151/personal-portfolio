@@ -94,6 +94,27 @@ test('each illustrated book opens, turns both ways and leads straight to its own
   assert.equal(await book.isVisible(), false);
 });
 
+test('curved arrows lift the paper on hover without committing a turn', async t => {
+  const {page, book, button} = await mount(t, 'soilsense', {reducedMotion:'no-preference'});
+  for (const label of ['Next spread', 'Previous spread']) {
+    const arrow = button(label);
+    assert.equal((await arrow.textContent()).trim(), '');
+    assert.equal(await arrow.locator('svg').count(), 1);
+    const paper = book.locator('.nv-spread:not([hidden]) .nv-leaf').nth(label === 'Next spread' ? 1 : 0);
+    const clip = () => paper.evaluate(el => getComputedStyle(el).clipPath);
+    const flat = await clip();
+    await arrow.hover();
+    await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.notEqual(await clip(), flat);
+    assert.equal(await book.locator('.nv-turning').count(), 0);
+    await page.mouse.move(5,5);
+    await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.equal(await clip(), flat);
+    await arrow.click();
+    await book.locator('.nv-turning').waitFor({state:'detached'});
+  }
+});
+
 test('the illustration stays unfiltered and both spreads share one desktop binding', async t => {
   const {book, button} = await mount(t, undefined, {viewport:{width:1366,height:768}});
   for (const [name, subject] of Object.values(projects)) {
