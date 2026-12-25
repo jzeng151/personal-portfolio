@@ -2453,6 +2453,15 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
       pick(ray){
         if(walker?.visible && ray.intersectObject(walker,false).length)return true;
         const hit=ray.intersectObjects(scene.children,true).find(NVPerch.solid);
+        if(hit?.object===theater){
+          // From the path, turn toward the stage. Up close the fabric itself
+          // is a forgiving tap target; the timber frame is not a pause switch.
+          if(drape.visible && ray.camera && fork.facing(ray.camera)){
+            const {x,y}=theater.worldToLocal(hit.point);
+            if(abs(x)<=56*unit && y>=23*unit-.06 && y<=97*unit-.06)return 'curtain';
+          }
+          return 'island';
+        }
         return !!hit && cottage.includes(hit.object);
       }
     };

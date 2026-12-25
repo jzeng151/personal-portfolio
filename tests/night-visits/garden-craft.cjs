@@ -362,6 +362,28 @@ test('theater joinery leaves the curtain hem whole, pendants clear and flowers o
     {steps:[1,1],clear:[true,true],flowers:0});
   assert.ok(result.hems.flat().every(z=>z>0));
 });
+test('the field guide can face the garden theater from the workshop and reset to the pond',async t=>{
+  const p=await garden(t,390,844);
+  const paint=button(p,'Paint at the easel');
+  for(const key of 'www')await p.keyboard.press(key);
+  await button(p,'Open field guide').tap();
+  const view=button(p,'Garden theater');
+  assert.equal(await view.count(),1);
+  await view.tap();
+  const afterPaint=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await afterPaint();
+  assert.equal(await paint.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
+  const b=await paint.boundingBox();
+  assert.ok(b.x>0 && b.width>70 && b.x+b.width<195,JSON.stringify(b));
+  await p.getByRole('button',{name:/Open curtains/}).tap();await afterPaint();
+  const stage=await sample(p,{x:196,y:366,width:92,height:78});
+  assert.ok(stage.paper>.15 && stage.paper<.95,JSON.stringify(stage));
+  await p.keyboard.press('r');
+  await afterPaint();
+  assert.equal(await p.locator('.bearing span').innerText(),'Wisteria pond');
+  await button(p,'Read the Doodle-Do book').tap();
+  await p.getByRole('dialog',{name:'Project books'}).waitFor();
+});
 for(const flat of [false,true])test(`the same two curtains gather and spread from the posts (${flat?'illustrated':'3D'})`,async t=>{
   const page=await garden(t,390,844,flat,{clock:true});
   if(!flat)for(const k of 'aa')await page.keyboard.press(k);
@@ -466,6 +488,23 @@ test('the gold pull closes both curtains, holds the same cel and resumes without
   assert.ok(held!==await reel(),'advance after revealing the held cel');
 });
 
+test('the stage itself operates the curtain on a phone; reopening can play just the reel',async t=>{
+  const p=await garden(t,390,844);
+  for(const key of 'aaa')await p.keyboard.press(key);
+  const pull=p.getByRole('button',{name:/curtains/i});
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const b=await pull.boundingBox({timeout:1500});
+  assert.ok(b.width>=44 && b.height>=44 && b.x+b.width<=390 && b.x>245,JSON.stringify(b));
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  await p.touchscreen.tap(235,410);
+  assert.match(await pull.getAttribute('aria-label'),/Close.*pause/);
+  assert.equal(await p.locator('#motion').getAttribute('aria-pressed'),'false');
+  const before=await p.locator('.planet-cottage canvas').evaluate(c=>c.toDataURL());
+  await p.waitForFunction(old=>document.querySelector('.planet-cottage canvas').toDataURL()!==old,before,{timeout:2000});
+  await p.keyboard.press('r');
+  await pull.waitFor({state:'hidden'});
+});
+
 test('the 3D curtain never paints a second panel under the compass',async t=>{
   const p=await garden(t,390,844);
   for(const key of 'aaa')await p.keyboard.press(key);
@@ -484,6 +523,34 @@ async function propPoint(target,u=.5){
     return {x,y};
   },u);
 }
+for(const touch of [true,false])test(`a downward ${touch?'touch':'mouse'} pull past the gold ring toggles exactly once`,async t=>{
+  const p=await garden(t,...(touch?[375,667]:[1100,720]));
+  await button(p,'Open field guide').tap();
+  await button(p,'Garden theater').tap();
+  const pull=p.getByRole('button',{name:/curtains/i});
+  await pull.waitFor();
+  const {x,y}=await center(pull);
+  const cdp=await p.context().newCDPSession(p);
+  const send=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{
+    type,touchPoints:dy===undefined ? [] : [{x,y:y+dy}]
+  });
+  async function drag(cancel){
+    if(touch){
+      await send('touchStart',0);
+      for(let i=1;i<=8;i++)await send('touchMove',i*5.5);
+      await send(cancel?'touchCancel':'touchEnd');
+    }else{
+      await p.mouse.move(x,y);await p.mouse.down();
+      await p.mouse.move(x,y+100,{steps:9});await p.mouse.up();
+    }
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  }
+  await pull.tap();
+  if(touch){await drag(true);assert.match(await pull.getAttribute('aria-label'),/Close/);}
+  await drag(false);assert.match(await pull.getAttribute('aria-label'),/Open/);
+  await drag(false);assert.match(await pull.getAttribute('aria-label'),/Close/);
+  await pull.tap();assert.match(await pull.getAttribute('aria-label'),/Open/);
+});
 test('the garden hint describes only controls available in the current renderer',async t=>{
   const p=await garden(t,390,844);
   const hint=()=>p.locator('#hint').textContent(),alt=()=>p.locator('#art').getAttribute('alt');
@@ -501,6 +568,15 @@ test('the garden hint describes only controls available in the current renderer'
   await p.goto(url+'&controls=classic');
   await p.locator('body.immersive .passage').waitFor({timeout:8000});
   assert.doesNotMatch(await hint()+await alt(),/gold ring|turn left|garden theater/i);
+});
+
+test('tap the visible stage to turn toward it without opening an editor',async t=>{
+  const page=await garden(t,1366,768);
+  await page.touchscreen.tap(382,405);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  const b=await button(page,'Paint at the easel').boundingBox();
+  assert.ok(b.width>200 && b.x>365 && b.x<445,JSON.stringify(b));
 });
 test('the easel board has a back and the cottage sign and window boxes stand proud of the door',async t=>{
   const page=await garden(t,1366,768);

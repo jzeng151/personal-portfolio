@@ -35,14 +35,18 @@ window.createPassage = function createPassage(T, {host, enabled, wake, resetLook
   guide.innerHTML=`<button type="button" aria-label="Close field guide" autofocus>×</button>
     <small>Field guide</small><h2></h2><p></p>
     <p data-directions></p>
-    <div><button type="button" data-route="book">Project book</button>
+    <div><button type="button" data-route="island" hidden>Garden theater</button>
+    <button type="button" data-route="book">Project book</button>
     <button type="button" data-route="chart">Star chart</button></div>`;
   clasp.onclick=()=>{
     if (!enabled()) return;
+    guide.querySelector('[data-route=island]').hidden=!space.islandView;
     guide.querySelector('h2').textContent=label.textContent;
     guide.querySelector('p').textContent=`${current+1} / ${limit()+1}`+(current<limit()?`   ·   Next: ${next.title}`:'   ·   End of path');
-    guide.querySelector('[data-directions]').textContent=window.NVVisits?.active?.directions ||
+    const directions=window.NVVisits?.active?.directions ||
       'Drag to look around. The arrows take you to the next or previous stop. Tap the compass to return to the start.';
+    guide.querySelector('[data-directions]').textContent=directions+
+      (space.islandView ? ' At the theater, pull the gold ring to pause or play.' : '');
     document.body.append(guide);guide.showModal();
   };
   guide.onkeydown=e=>e.stopPropagation(); // Leave Escape to the native dialog, not the scene beneath.
@@ -52,6 +56,7 @@ window.createPassage = function createPassage(T, {host, enabled, wake, resetLook
     if(!action && e.target!==guide) return;
     guide.close();clasp.focus({preventScroll:true});
     const key=action?.dataset.route;
+    if(key==='island')return faceIsland();
     if(key) document.querySelector(`.nv-perch [data-${key}]`)?.click();
   };
   function putAway() {guide.close();guide.remove();bar.remove();}
@@ -84,6 +89,11 @@ window.createPassage = function createPassage(T, {host, enabled, wake, resetLook
   }
   const step=direction=>move(direction>0 ? Math.floor(goal+.001)+1 : Math.ceil(goal-.001)-1);
   const reset=()=>move(0,true);
+  function faceIsland(){
+    if(!space?.islandView || !enabled())return;
+    move(1,true);
+    turn(-2);
+  }
   prev.onclick=()=>step(-1); next.onclick=()=>step(1); home.onclick=reset;
   const editable=e=>e.target.closest?.('input,select,textarea,dialog,[contenteditable]');
   window.addEventListener('keydown',e=>{
@@ -186,5 +196,5 @@ window.createPassage = function createPassage(T, {host, enabled, wake, resetLook
     if (camera.fov!==fov) {camera.fov=fov;camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
   }
-  return {set,frame,move,get position(){return distance;},get moving(){return goal!==distance;},dispose(){events.abort();putAway();}};
+  return {set,frame,move,faceIsland,get position(){return distance;},get moving(){return goal!==distance;},dispose(){events.abort();putAway();}};
 };
