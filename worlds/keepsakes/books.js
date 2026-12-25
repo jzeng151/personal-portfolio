@@ -464,7 +464,7 @@
           <div class="nv-stack">${ids.map((id, index) => `
             <button type="button" class="nv-cover" data-volume="${id}">
               <span class="nv-number" aria-hidden="true" data-numeral="${numerals[index]}"></span>
-              <span class="nv-medallion"><img alt="" src="${poster(id)}"></span>
+              <span class="nv-medallion"><img alt="" src="${asset(`assets/spines/${id}.webp`)}"></span>
               <span class="nv-name">${volumes[id].title} <small>${volumes[id].subject}</small></span>${emblem(id)}
             </button>`).join('')}
           </div>

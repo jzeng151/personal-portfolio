@@ -69,6 +69,7 @@ test('each illustrated book opens, turns both ways and leads straight to its own
     const cover = button(`${name} ${subject}`);
     assert.ok(await cover.isVisible(), `Cover name must include ${name} and ${subject}`);
     await cover.locator('img').evaluate(image => image.decode());
+    assert.ok((await cover.locator('img').getAttribute('src')).endsWith(`assets/spines/${id}.webp`));
     await cover.press('Enter');
     assert.ok(await book.getByRole('heading', {name, exact: true}).isVisible());
     await button('Next spread').press('Enter');
