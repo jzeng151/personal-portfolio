@@ -440,6 +440,10 @@
   }
 
   const demonstrations = {planet: chicken, soilsense: research, popengine: permits, renshuu: receipts, betwixt: writing};
+  const turnArrow = `<svg aria-hidden="true" viewBox="0 0 36 30" fill="none" stroke="currentColor"
+    stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 23C7 12 17 9 30 12M22 4l9 8-10 7"/>
+  </svg>`;
 
   const still = root => !root.animate || document.body.matches('.still,.paused') ||
     matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -621,7 +625,7 @@
               <h3>${book.origin}</h3><p>${book.story}</p>
               <div class="nv-evidence"></div>
             </div>
-            <button type="button" class="nv-corner nv-next">Next spread</button>
+            <button type="button" class="nv-corner nv-next" aria-label="Next spread">${turnArrow}</button>
           </div>
           <div class="nv-spread" hidden>
             <div class="nv-leaf"><div class="nv-folio">${emblem(id)} ${book.title}</div>
@@ -629,7 +633,7 @@
               <div class="nv-notes"></div>
             </div>
             <div class="nv-leaf nv-example"></div>
-            <button type="button" class="nv-corner nv-previous">Previous spread</button>
+            <button type="button" class="nv-corner nv-previous" aria-label="Previous spread">${turnArrow}</button>
           </div>
         </article>`, 'h2');
       printResources(root, id);

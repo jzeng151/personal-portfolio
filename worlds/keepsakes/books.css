@@ -102,14 +102,10 @@
 .nv-books .nv-viewer :is(img,video) {width:100%; max-height:min(62dvh,565px); object-fit:contain; background:#110c0c}
 .nv-books .nv-shelf {justify-self:start; white-space:nowrap; gap:4px}
 .nv-books .nv-shelf b {font-weight:inherit}
-.nv-books .nv-corner {position:absolute; bottom:7px; color:var(--ink); font:700 15px var(--sans); padding:0 10px}
-.nv-books .nv-next {right:6px}
-.nv-books .nv-previous {left:6px; flex-direction:row-reverse}
-.nv-books .nv-corner::after {content:''; width:18px; height:21px; border:1px solid #83542b;
-  background:linear-gradient(135deg,#fff6dd 35%,#e8cb9d 60%,#b48356 62%,#754018 63%);
-  box-shadow:-2px 2px 0 #af8251}
-.nv-books .nv-previous::after {transform:scaleX(-1)}
-.nv-books .nv-corner:hover {text-decoration:underline; text-underline-offset:4px}
+.nv-books .nv-corner {position:absolute; bottom:0; width:68px; height:54px; color:var(--cloth); outline-offset:-5px}
+.nv-books .nv-corner svg {width:34px; pointer-events:none}
+.nv-books .nv-next {right:0}
+.nv-books .nv-previous {left:0; transform:scaleX(-1)}
 
 /* Tipped-in samples, folded notes and the library card. */
 .nv-books :is(.nv-notes,.nv-evidence) {display:grid; gap:16px; min-width:0}
