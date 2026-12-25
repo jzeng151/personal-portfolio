@@ -567,7 +567,11 @@
     // before Copy can open another dialog or the projector clock can restart.
     function closeDesk() {
       finish(); data.selected = selected; keep();
-      if (data.easel!==beforeDesk.easel) publish(easelFrames,selected);
+      // A restore can finish while a temporary edit owns the stage. Undo
+      // returns ownership to the cottage without changing the easel film.
+      if (data.onDoor==='editor' && editorPrint && display===easelFrames) {
+        publish(editorPrint.frames,editorPrint.selected);
+      } else if (data.easel!==beforeDesk.easel) publish(easelFrames,selected);
       beforeDesk = null;
       desk.close(); clock();
     }
@@ -589,6 +593,8 @@
     const notice = $('.planet-studio [role=status]');
     studio.setAttribute('aria-describedby','planet-handoff');
     let editor, pending, editorPrint;
+    // Older visits published any changed document or easel copy.
+    data.hasEditorFilm ??= !!(data.changed || data.copied || data.onDoor==='editor');
     // Flip the actual composited frames, not a resampled door texture. A blank
     // frame, custom duration or the active side of Compare can be significant.
     function proof(button, name, images, index) {
@@ -631,11 +637,15 @@
     }
     function capture() {
       const snapshot = editor.contentWindow.gardenSnapshot();
+      // A fresh document doesn't displace the sample on a rename or selection.
+      // Once it has a film, Resume can show it even after an intervening easel
+      // edit, including when undo takes the film back to its blank start.
+      data.hasEditorFilm ||= !sameFilm(editorPrint.frames,snapshot.frames);
       editorPrint = snapshot;
       data.editor = snapshot.editor;
       data.changed = data.editor.project !== data.baseline ||
         (!!data.editor.fork && data.editor.fork !== data.baseline);
-      if (data.changed || data.copied) {
+      if (data.hasEditorFilm) {
         data.onDoor = 'editor';
         publish(snapshot.frames,snapshot.selected);
       }
@@ -683,6 +693,7 @@
           data.baseline = snapshot.editor.project;
           data.changed = false;
           data.copied = candidate.planetSeed.project;
+          data.hasEditorFilm = !!data.copied;
           keep();
         } else if (data.onDoor === 'editor') {
           publish(snapshot.frames,snapshot.selected);
@@ -719,7 +730,7 @@
     function back() {
       if (pending) { pending.remove(); pending = null; }
       else if (editor && !editor.hidden) {
-        try { capture(); releasePrint(); }
+        try { capture(); if (data.onDoor==='editor') releasePrint(); }
         catch { data.changed = true; } // keep the live editor and its replacement guard
       }
       studio.close();

@@ -551,6 +551,62 @@ for(const touch of [true,false])test(`a downward ${touch?'touch':'mouse'} pull p
   await drag(false);assert.match(await pull.getAttribute('aria-label'),/Close/);
   await pull.tap();assert.match(await pull.getAttribute('aria-label'),/Open/);
 });
+for(const flat of [false,true])test(`visiting the easel without painting preserves the held cel (${flat?'illustrated':'3D'})`,async t=>{
+  const p=await garden(t,390,844,flat,{clock:true});
+  if(!flat)for(const key of 'aaa')await p.keyboard.press(key);
+  const pull=p.getByRole('button',{name:/curtains/i});
+  await pull.waitFor();
+  await p.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  const reel=()=>p.locator('.planet-cottage canvas').evaluate(c=>c.toDataURL());
+  const first=await reel();
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  await pull.press('Enter');
+  await p.clock.runFor(145);
+  await pull.press('Enter');
+  const held=await reel();assert.ok(first!==held);
+  await button(p,'Paint at the easel').press('Enter');
+  await button(p,'Garden').press('Enter');
+  await p.clock.runFor(500);
+  assert.ok(held===await reel(),'closing an unchanged desk must not seek to frame one');
+  await pull.press('Space');assert.ok(held===await reel());
+  await p.clock.runFor(145);assert.ok(held!==await reel());
+});
+
+for(const flat of [false,true])test(`the first unchanged cottage copy holds a later cel, not the blank selection (${flat?'illustrated':'3D'})`,async t=>{
+  const p=await garden(t,375,667,flat,{clock:true});
+  const pull=p.getByRole('button',{name:/curtains/i});
+  const reel=()=>p.locator('.planet-cottage canvas').evaluate(c=>c.toDataURL());
+  if(!flat)for(const key of 'aaa')await p.keyboard.press(key);
+  await pull.waitFor();
+  await p.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+  await button(p,'Paint at the easel').press('Enter');
+  await button(p,'Clear frame').press('Enter');
+  await button(p,'Garden').press('Enter');
+  await p.clock.runFor(50);
+  const blank=await reel();
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  await pull.press('Enter');
+  await p.clock.runFor(145);await pull.press('Enter');
+  const held=await reel();assert.ok(held!==blank);
+  const editor=p.frameLocator('iframe:visible');
+  const visit=async edit=>{
+    if(!flat){await p.keyboard.press('r');await p.clock.runFor(50);}
+    await button(p,'Enter the cottage: Doodle-Do editor').press('Enter');
+    const add=button(editor,'Add frame');await add.waitFor({timeout:6500});
+    if(edit)await add.press('Enter');
+    await button(p,'Back to garden').press('Enter');
+    if(!flat)for(const key of 'aaa')await p.keyboard.press(key);
+    await p.clock.runFor(500);
+    assert.match(await pull.getAttribute('aria-label'),/Open/);
+  };
+  for(const which of ['copy','resume']){
+    await visit(false);
+    assert.ok(held===await reel(),`${which} without editing must preserve the held drawing`);
+    await pull.press('Space');assert.ok(held===await reel());await pull.press('Space');
+  }
+  await visit(true);assert.ok(blank===await reel(),'an intentional new blank is published');
+  await pull.press('Space');await p.clock.runFor(145);assert.ok(blank!==await reel());
+});
 test('the garden hint describes only controls available in the current renderer',async t=>{
   const p=await garden(t,390,844);
   const hint=()=>p.locator('#hint').textContent(),alt=()=>p.locator('#art').getAttribute('alt');
@@ -1559,6 +1615,39 @@ test('the oak crossbar follows the selected end of a longer film and picks its a
   await button(p,'Garden').tap();await p.touchscreen.tap(393,570);
   assert.equal(await button(p,'Frame 4').getAttribute('aria-pressed'),'true');
 });
+for(const [from,to] of [[8,2],[2,7],[6,1]]){
+  test(`closed theater: ${from} cottage frames to ${to} at the easel starts on the chosen drawing`,async t=>{
+    const p=await garden(t,390,844,true,{clock:true});
+    await p.clock.pauseAt(new Date('2026-12-22T21:01:00Z'));
+    const click=name=>button(p,name).press('Enter');
+    const back=async()=>{await click('Back to garden');await p.clock.runFor(70);};
+    const paint=()=>click('Paint at the easel'),enter=()=>click('Enter the cottage: Doodle-Do editor');
+    const pull=p.getByRole('button',{name:/curtains/i});
+    const editor=p.frameLocator('iframe:visible');
+    const add=button(editor,'Add frame');
+    const cast=()=>p.locator('.planet-cottage canvas').evaluate(c=>c.toDataURL());
+    async function setLength(n){
+      const list=p.getByRole('group',{name:'Choose a frame'}).getByRole('button',{name:/^Frame /});
+      const size=await list.count();
+      await click(`Frame ${size}`);
+      for(let i=0;i<Math.abs(size-n);i++)await click(size>n?'Remove frame':'Add frame');
+      assert.equal(await list.count(),n);
+    }
+    await paint();await setLength(from-1);await click('Copy to cottage');
+    await add.waitFor({timeout:7000});await add.press('Enter');await back();
+    await paint();await setLength(to);await click('Frame 1');
+    await p.getByLabel('Drawing sheet',{exact:true}).press('Space');
+    await click('Garden');await p.clock.runFor(60);
+    const chosen=await cast();
+    await enter();await click('Resume editor project');await add.waitFor();await back();
+    assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+    await enter();await click('Use easel drawing');await add.waitFor();await back();
+    assert.match(await p.locator('.planet-cottage').getAttribute('aria-description'),new RegExp(`Cottage frame 1 of ${to}\\b`));
+    assert.ok(chosen===await cast());
+    await pull.press('Enter');await p.clock.runFor(145);
+    assert.equal(chosen===await cast(),to===1);
+  });
+}
 test('the last miniature on the oak crossbar opens frame four',async t=>{
   const p=await garden(t,1280,800);
   for(const key of 'aaa')await p.keyboard.press(key);

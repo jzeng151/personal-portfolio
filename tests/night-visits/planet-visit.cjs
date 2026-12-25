@@ -98,6 +98,50 @@ const cottage = page => button(page, 'Enter the cottage: Doodle-Do editor');
 const app = page => page.frameLocator('iframe[title="Doodle-Do editor"]:visible');
 const frames = page => app(page).getByRole('group',{name:'Frames',exact:true}).getByRole('button');
 const leave = page => button(page,'Back to garden').click();
+
+for (const [whileHeld,afterLoad,blankFrame] of [
+  [[],['Undo','Garden']],
+  [['Undo'],['Garden']],
+  [['Undo','Frame 2','Clear frame'],['Garden'],2],
+  [[],['Undo','Frame 2','Clear frame','Garden'],2],
+  [['Garden'],[],1],
+]) {
+  const order = [...whileHeld,'load',...afterLoad].join(' → ');
+  test(`slow cottage restore during Clear frame: ${order}`, async t => {
+    const page = await garden(t);
+    const door = cottage(page), screen = door.locator('canvas');
+    await door.click();
+    await app(page).locator('canvas.editor').click({position:{x:35,y:10}});
+    await leave(page);
+    const painting = await art(screen);
+    assert.match(await door.getAttribute('aria-description'),/^Cottage frame 1 of 2\./);
+
+    const script = '**/planet-editor.js';
+    let release;
+    const held = new Promise(resolve => {release = resolve;});
+    await page.route(script, async route => {await held; await route.continue();}, {times:1});
+    const restored = () => page.getByText(/Cottage project · The easel stays separate/).waitFor({state:'attached'});
+    try {
+      await Promise.all([page.waitForRequest(script),page.reload({waitUntil:'domcontentloaded'})]);
+      await button(page,'Paint at the easel').click();
+      await button(page,'Clear frame').click();
+      for (const action of whileHeld) await button(page,action).click();
+    } finally { release(); }
+    await restored();
+    for (const action of afterLoad) await button(page,action).click();
+
+    const expected = blankFrame ? new RegExp(`^Easel frame ${blankFrame} of 4, blank`) : /^Cottage frame 1 of 2\./;
+    assert.match(await door.getAttribute('aria-description'),expected);
+    const shown = await art(screen);
+    if (!blankFrame) assert.ok(shown===painting,'the original painting is back');
+    else assert.ok(await screen.evaluate(c=>!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean)));
+    await page.reload();
+    await restored();
+    assert.match(await door.getAttribute('aria-description'),expected);
+    assert.ok(await art(screen)===shown,'the stage already matched the saved film before reload');
+  });
+}
+
 for (const phone of [false,true]) {
   test(`illustrated ${phone?'phone':'desktop'}: the easel plays in color beside it, never on the cottage`, async t => {
     const page = await garden(t,{phone});
@@ -290,6 +334,109 @@ for (const [splice,count,exit] of [['Add',5,'Copy to cottage'],['Remove',3,'Gard
     await page.waitForFunction(old=>document.querySelector('.planet-cottage canvas').toDataURL()!==old,first);
   });
 }
+
+test('a closed edit holds its new cel through undo, first copy and rename, but not a timing change', async t => {
+  const page = await garden(t);
+  const door = cottage(page), screen = door.locator('canvas');
+  const pull = page.getByRole('button',{name:/curtains/i});
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  const desk = button(page,'Paint at the easel');
+  await desk.click();
+  await button(page,'Clear frame').click();
+  await button(page,'Frame 2').click();
+  await button(page,'Garden').click();
+  assert.match(await door.getAttribute('aria-description'),/Easel frame 2 of 4/);
+  const held = await art(screen);
+  await desk.click();
+  for (const name of ['Frame 1','Add frame','Undo','Garden']) await button(page,name).click();
+  assert.ok(await art(screen)===held,'undo restores the film, not the blank selection');
+  await door.click();
+  assert.equal(await frames(page).first().getAttribute('aria-pressed'),'true');
+  await leave(page);
+  assert.ok(await art(screen)===held,'copying does not seek');
+  await door.click();
+  const name = app(page).getByLabel('Document name');
+  await name.fill('Evening walk');
+  await name.press('Tab');
+  await leave(page);
+  assert.ok(await art(screen)===held,'renaming does not seek');
+  await door.click();
+  assert.equal(await name.inputValue(),'Evening walk');
+  const duration = app(page).getByLabel('Frame duration in milliseconds');
+  await duration.fill('850');
+  await duration.press('Tab');
+  await leave(page);
+  assert.match(await door.getAttribute('aria-description'),/Cottage frame 1 of 4, blank/);
+  assert.ok(await art(screen)!==held);
+  await pull.press('Enter');
+  await page.waitForFunction(old=>document.querySelector('.planet-cottage canvas').toDataURL()===old,held);
+});
+
+test('renaming a fresh cottage protects the document without replacing the held sample', async t => {
+  const page = await garden(t);
+  const door = cottage(page), screen = door.locator('canvas');
+  const name = app(page).getByLabel('Document name');
+  await door.click();
+  await name.waitFor();
+  await leave(page);
+  assert.equal(await page.getByRole('button',{name:/Open curtains.*play/}).count(),1);
+  const sample = await art(screen);
+  await door.click();
+  await name.fill('Evening');
+  await name.press('Tab');
+  await leave(page);
+  assert.match(await door.getAttribute('aria-description'),/Easel frame 1 of 4/);
+  assert.ok(await art(screen)===sample,'renaming should not seek or publish the blank document');
+  await page.reload();
+  await door.click();
+  assert.equal(await name.inputValue(),'Evening');
+  await frames(page).last().click();
+  await leave(page);
+  assert.ok(await art(screen)===sample,'selecting another frame after reload leaves the sample alone');
+  for (const action of ['Paint at the easel','Duplicate frame','Copy to cottage','Resume editor project']) {
+    await button(page,action).click();
+  }
+  assert.equal(await name.inputValue(),'Evening');
+  const duration = app(page).getByLabel('Frame duration in milliseconds');
+  await duration.fill('850');
+  await duration.press('Tab');
+  await leave(page);
+  assert.match(await door.getAttribute('aria-description'),/Cottage frame 2 of 2, blank/);
+});
+
+async function undoCottageFilm(t, viaEasel) {
+  const page = await garden(t);
+  const door = cottage(page), screen = door.locator('canvas');
+  const sample = await art(screen);
+  const add = button(app(page),'Add frame');
+  await door.click();
+  await add.waitFor();
+  await leave(page);
+  assert.ok(await art(screen)===sample,'visiting the empty editor leaves the sample alone');
+  await door.click();
+  await add.click();
+  await app(page).locator('canvas.editor').click({position:{x:35,y:10}});
+  await leave(page);
+  assert.match(await door.getAttribute('aria-description'),/Cottage frame 2 of 3\./);
+  const pull = page.getByRole('button',{name:/curtains/i});
+  assert.match(await pull.getAttribute('aria-label'),/Open.*play/);
+  if (viaEasel) {
+    for (const action of ['Paint at the easel','Frame 2','Duplicate frame','Copy to cottage','Resume editor project']) {
+      await button(page,action).click();
+    }
+  } else await door.click();
+  await add.press('Control+z');
+  await add.press('Control+z');
+  assert.equal(await frames(page).count(),2);
+  assert.equal(await frames(page).last().getAttribute('aria-pressed'),'true');
+  await leave(page);
+  assert.match(await door.getAttribute('aria-description'),/Cottage frame 2 of 2, blank/);
+  await pull.press('Enter');
+  assert.ok(await screen.evaluate(c=>!c.getContext('2d').getImageData(0,0,128,128).data.some(Boolean)));
+}
+
+test('undoing an uncopied cottage film to its blank start retires the deleted cel', t => undoCottageFilm(t,false));
+test('undoing a resumed cottage film to two blanks replaces the intervening easel film', t => undoCottageFilm(t,true));
 
 for (const held of [5,3]) {
   test(`replacing a paused cottage film on frame ${held} starts at the easel selection`, async t => {
