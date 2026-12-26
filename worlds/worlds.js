@@ -8,6 +8,13 @@ const art = el('art'), stage = el('stage'), plate = el('plate'), pins = el('pins
 const panel = el('panel'), dialog = el('workshop');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-aspect-ratio: 1/1)');
+// The URL wins even if the shared graphics helper is missing or predates this mode.
+const requestedQuality = new URLSearchParams(location.search).get('quality');
+const illustrated = requestedQuality === 'illustrated';
+if (illustrated) {
+  document.body.dataset.quality = 'illustrated';
+  if (window.NightStudio) delete window.NightStudio;
+}
 
 const EMAIL = 'jason.zeng@pursuit.org';
 const PROJECT_CUES = {
@@ -102,7 +109,8 @@ function showRoute(v, place, returnTo) {
 function storyPage(page) {
   const url = new URL(page, location.href);
   if (new URL(location.href).searchParams.get('controls')==='classic') url.searchParams.set('controls','classic');
-  window.NightQuality?.carry(url);
+  if (!illustrated && window.NightQuality) NightQuality.carry(url);
+  else if (['illustrated','low','balanced','high'].includes(requestedQuality)) url.searchParams.set('quality',requestedQuality);
   if (!motion && !reduced.matches) url.searchParams.set('motion','off');
   if (['#market','#flood','#ruins'].includes(location.hash)) url.hash=location.hash;
   return url;
@@ -629,9 +637,9 @@ function arrival(loading) {
   const status=el('arrival');
   document.body.classList.toggle('opening',loading);
   if (loading) delete document.body.dataset.graphicsError;
-  status.hidden=false;
+  status.hidden=illustrated;
   status.firstElementChild.textContent=loading?'Opening in 3D…':'Illustrated view';
-  el('retry-3d').hidden=loading;
+  el('retry-3d').hidden=loading || illustrated;
   el('mode-label').textContent=status.firstElementChild.textContent;
 }
 el('retry-3d').onclick=()=>{
@@ -780,6 +788,7 @@ async function syncScene() {
   viewer=null;
   document.body.classList.remove('immersive');
   const world=Nightfall.world;
+  if (illustrated) return fallback(null,'requested');
   if (!window.NightQuality) return fallback(null,'assets');
   arrival(true);
   try {

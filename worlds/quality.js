@@ -3,7 +3,8 @@ window.NightQuality = (() => {
   const levels = ['low','balanced','high'];
   const params = new URL(location.href).searchParams;
   const requested = levels.indexOf(params.get('quality'));
-  if (params.get('studio')==='1') {
+  const illustrated = params.get('quality')==='illustrated';
+  if (!illustrated && params.get('studio')==='1') {
     // Only the opt-in visits install studio builders. Keep an edition across documents.
     const garden=params.get('garden');
     window.NightStudio = {original:params.get('edition')==='original',
@@ -12,7 +13,7 @@ window.NightQuality = (() => {
   const memory = navigator.deviceMemory;
   let ceiling = requested >= 0 ? requested : memory <= 2 ? 0 : memory <= 4 || navigator.connection?.saveData ? 1 : 2;
   let level = ceiling;
-  document.body.dataset.quality = levels[level];
+  document.body.dataset.quality = illustrated ? 'illustrated' : levels[level];
 
   function use(next) {
     level = next;
@@ -44,6 +45,7 @@ window.NightQuality = (() => {
     return gl;
   }
   function carry(url) {
+    if (illustrated) url.searchParams.set('quality','illustrated');
     if (requested >= 0) url.searchParams.set('quality',levels[requested]);
     if (window.NightStudio) {
       url.searchParams.set('studio','1');
@@ -129,5 +131,5 @@ window.NightQuality = (() => {
       return true;
     };
   }
-  return {ratio,paint,context,carry,safeMode,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
+  return {illustrated,ratio,paint,context,carry,safeMode,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
 })();

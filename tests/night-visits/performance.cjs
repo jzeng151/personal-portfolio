@@ -16,6 +16,58 @@ async function phone(t, motion='reduce') {
   return page;
 }
 const live='body.immersive:has(.passage) #world-view';
+async function watchIllustrated(p) {
+  const requests=[];
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    window.attempts=0;
+    HTMLCanvasElement.prototype.getContext=function(kind){
+      if (kind.includes('webgl')) attempts++;
+      return get.apply(this,arguments);
+    };
+  });
+  p.on('request',r=>{
+    const path=new URL(r.url()).pathname;
+    if (/\/(three\.min|observatory|study|space|wellspring|moss|roam)\.js$/.test(path) && !path.includes('/assets/')) requests.push(path);
+  });
+  return async function illustrated(){
+    assert.equal(new URL(p.url()).searchParams.get('quality'),'illustrated');
+    assert.equal(await p.evaluate(()=>window.attempts),0);
+    assert.deepEqual(requests,[]);
+    assert.equal(await p.locator('#retry-3d').isVisible(),false);
+  };
+}
+const illustratedTrip='an illustrated link skips WebGL through both viewers and the trip back';
+for (const quality of ['current','missing on Betwixt','empty on chart','old'])
+test(quality==='current'?illustratedTrip:`${illustratedTrip} (quality.js: ${quality})`,async t=>{
+  const p=await phone(t),illustrated=await watchIllustrated(p);
+  let changed=0;
+  if (quality!=='current') await p.route('**/worlds/quality.js',async r=>{
+    const betwixt=new URL(r.request().frame().url()).pathname.endsWith('/betwixt.html');
+    if (quality==='missing on Betwixt' && !betwixt || quality==='empty on chart' && betwixt) return r.continue();
+    changed++;
+    if (quality==='missing on Betwixt') return r.abort();
+    if (quality==='empty on chart') return r.fulfill({contentType:'text/javascript',body:''});
+    const response=await r.fetch();
+    // Previous helpers supported live tiers, not the illustrated flag or its handoff.
+    return r.fulfill({response,body:await response.text()+'\ndelete NightQuality.illustrated; NightQuality.carry=()=>{};'});
+  });
+  await p.goto(base+'?quality=illustrated'+(quality==='current'?'':'&view=chart'));
+  await illustrated();
+  await p.locator('#art[src]').evaluate(i=>i.decode());
+  if (quality==='current') await p.tap('[data-to=explore]');
+  await p.tap('[data-to=betwixt]');
+  await p.waitForSelector('body[data-renderer=illustration] #art');
+  await illustrated();
+  await p.getByRole('button',{name:'Return to star chart'}).tap();
+  await p.waitForSelector('[data-to=planet]');
+  await p.tap('[data-to=planet]');
+  await p.waitForSelector('.planet-easel');
+  await p.tap('.nv-perch [data-book]');
+  await p.getByRole('heading',{name:'Doodle-Do',exact:true}).waitFor();
+  await illustrated();
+  if (quality!=='current') assert.ok(changed>0,'exercise the broken quality script');
+});
 test('the live attic and chart each transfer less than half their original artwork budget',async t=>{
   const p=await phone(t);
   for(const [view,limit] of [['attic',480000],['chart',550000]]) {
