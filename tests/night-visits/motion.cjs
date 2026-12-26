@@ -125,6 +125,35 @@ test('Escape during a pointer flight retraces rather than snapping or navigating
   await p.keyboard.press('Escape');await free(p);const trace=await p.evaluate(()=>samples.slice(cancelFrame).map(f=>f.z));
   assert(trace.length>=2 && trace[0]!==home && Math.abs(trace.at(-1)-home)<.00001,JSON.stringify(trace));assert.equal(new URL(p.url()).search,'?view=chart');
 });
+for(const quality of ['auto','high']) test(`stalled attic backs off before parking and honors ${quality} graphics`,async t=>{
+  const p=await page(t);
+  await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:8});
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,options){
+      return get.call(this,type,options?.failIfMajorPerformanceCaveat ? {...options,failIfMajorPerformanceCaveat:false} : options);
+    };
+    const raf=requestAnimationFrame;
+    let last,clock=0;
+    window.requestAnimationFrame=cb=>raf(t=>{
+      if(!document.body?.classList.contains('immersive')) return cb(t);
+      if(t!==last){clock=(clock || performance.now())+300;last=t;}
+      cb(clock);
+    });
+  });
+  await p.goto(url+(quality==='auto'?'':'?quality=high'));await live(p);
+  const result=await p.evaluate(async()=>{
+    for(let i=0;i<10;i++) await new Promise(requestAnimationFrame);
+    return {quality:document.body.dataset.quality,draws:samples.length,width:document.querySelector('#world-view').width};
+  });
+  assert.equal(result.quality,quality==='auto'?'low':'high');
+  assert.equal(result.width<960,quality==='auto');
+  assert.ok(result.draws<=3,JSON.stringify(result));
+  await p.keyboard.press('ArrowRight');
+  await p.waitForFunction(n=>samples.length>n,result.draws);
+  await p.getByRole('button',{name:'Projects',exact:true}).press('Enter');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+});
 test('settled attic spends fewer draws on dust than a camera turn, and pauses completely',async t=>{
   const p=await page(t);
   // Control the callback clock, not the machine's actual frame rate.

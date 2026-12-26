@@ -356,12 +356,14 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       const dustOnly=adaptive && context.kind==='study' && !place.draw &&
         Math.abs(yaw+hoverX-drawnX)+Math.abs(pitch+hoverY-drawnY)<.00001;
       if (dustOnly && !resized && last && now-last<60) {wake();return;}
-      if (!current.motion) slowDustFrames=0;
-      else if (dustOnly && last) slowDustFrames=now-last>150 ? slowDustFrames+1 : 0;
-      draw(now,false,current);
+      if (!dustOnly) slowDustFrames=0;
+      else if (last) slowDustFrames=now-last>150 ? slowDustFrames+1 : 0;
       // A software renderer can take hundreds of milliseconds per frame.
-      // Park the room until input wakes it rather than filling the GPU queue.
-      if (dustOnly && slowDustFrames>=3) {last=0;NightQuality.reset();return;}
+      // Lighten the next turn before parking; explicit quality still wins.
+      const park=slowDustFrames>=2;
+      if (park && NightQuality.backOff?.()) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      draw(now,false,current);
+      if (park) {last=0;NightQuality.reset();return;}
       const s=state();
       if (!context || s.modal || (context.kind === 'atlas' && !place.update && !flight?.arrive)) {last=0;return;}
       if (flight?.arrive || s.motion) wake();

@@ -23,6 +23,14 @@ window.NightQuality = (() => {
     ceiling = 0;
     use(0);
   }
+  // A parked animation won't produce enough samples for the normal ramp.
+  // Keep the ceiling intact so a healthy foreground scene can recover.
+  function backOff() {
+    if (requested>=0 || !level) return false;
+    use(0);
+    reset();
+    return true;
+  }
   function context(canvas) {
     function open(options) {
       for (const type of ['webgl2','webgl']) {
@@ -152,5 +160,5 @@ window.NightQuality = (() => {
       return true;
     };
   }
-  return {illustrated,ratio,paint,context,takeSurface,carry,safeMode,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
+  return {illustrated,ratio,paint,context,takeSurface,carry,safeMode,backOff,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
 })();
