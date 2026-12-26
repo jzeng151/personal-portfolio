@@ -744,7 +744,13 @@ function loadHome(kind,preload=false) {
     blankHomeScenes.add(scene);
     return false;
   };
-  return Promise.all([homeImages.get(kind) || Nightfall.load(kind,undefined,preload),
+  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(images=>{
+    // Start the image decoders while Three downloads. A hidden tab can
+    // postpone decode promises indefinitely, so never gate a draw on them.
+    if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
+    return images;
+  });
+  return Promise.all([art,
     loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
     kind==='study' && loadTextiles()]).then(([images])=>images);
 }

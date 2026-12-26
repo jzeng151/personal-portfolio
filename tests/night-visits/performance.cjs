@@ -185,6 +185,22 @@ test('the attic batches shader work and yields to the browser before the first d
   const first=await p.evaluate(()=>startup.first);
   assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
 });
+test('the attic starts decoding its panorama while the engine is pending, without waiting for decode',async t=>{
+  const p=await phone(t),gate=Promise.withResolvers();
+  await p.addInitScript(()=>{
+    HTMLImageElement.prototype.decode=function(){
+      if (this.naturalWidth>=1400) window.decoding=true;
+      return new Promise(()=>{});
+    };
+  });
+  await p.route('**/vendor/three.min.js',async r=>{await gate.promise;await r.continue();});
+  try {
+    await p.goto(base,{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>window.decoding);
+    assert.equal(await p.locator('#world-view').count(),0);
+  } finally {gate.resolve();}
+  await p.waitForSelector('body.immersive #world-view');
+});
 test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{
