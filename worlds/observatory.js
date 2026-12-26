@@ -32,14 +32,13 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     passage?.set(null);
     if (!turnBar.childElementCount) turnBar.replaceChildren(...turnButtons);
   }
-  const release = () => {
-    if (!scene) return;
-    place?.dispose?.();
+  // Visit shared geometry, materials and maps once, both at upload and disposal.
+  function sceneResources() {
     const resources = new Set();
     scene.traverse(o => {
-      o.shadow?.dispose();
+      if (o.shadow) resources.add(o.shadow);
       if (o.geometry) resources.add(o.geometry);
-      if (o.isInstancedMesh) o.dispose();
+      if (o.isInstancedMesh) resources.add(o);
       for (const m of [].concat(o.material || [])) {
         for (const v of Object.values(m)) if (v?.isTexture) resources.add(v);
         for (const v of Object.values(m.uniforms || {})) if (v.value?.isTexture) resources.add(v.value);
@@ -47,7 +46,12 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       }
     });
     if (scene.background?.isTexture) resources.add(scene.background);
-    for (const r of resources) r.dispose();
+    return resources;
+  }
+  const release = () => {
+    if (!scene) return;
+    place?.dispose?.();
+    for (const r of sceneResources()) r.dispose();
     scene.clear();
     place = scene = null;
   };
@@ -104,6 +108,25 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     renderer.shadowMap.enabled=next.kind==='study' && s.windowShadow;
     place.update?.(elapsed,s);
     renderer.compile(scene,camera);
+
+    // Upload maps while the driver links the programs. Never touch a scene
+    // that has been replaced or released during a yield.
+    await pause();
+    if (!active()) return;
+    let slice=performance.now();
+    // Three r160 normally does the uniform lookups during draw. Let each
+    // program complete its normal shader checks, but not all in one task.
+    for (const item of [...sceneResources(),...renderer.info.programs]) {
+      if (item.isTexture && item.version) renderer.initTexture(item);
+      else if (item.isInstancedMesh && !item.boundingSphere) item.computeBoundingSphere();
+      else if (item.getUniforms) item.getUniforms();
+      else continue;
+      if (performance.now()-slice>=10) {
+        await pause();
+        if (!active()) return;
+        slice=performance.now();
+      }
+    }
   }
   function set(next) {
     if (dead) return;

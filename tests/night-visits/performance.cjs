@@ -212,6 +212,25 @@ test('the attic batches shader work and yields to the browser before the first d
   const first=await p.evaluate(()=>startup.first);
   assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
 });
+test('attic textures reach the GPU in stages before the first visible frame',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    const gl=WebGL2RenderingContext.prototype,upload=gl.texSubImage2D;
+    const work=window.uploadWork={count:0,interrupted:false};
+    gl.texSubImage2D=function(){
+      if (this.canvas.id==='world-view' && !this.canvas.isConnected) {
+        if (++work.count===1) setTimeout(()=>{work.interrupted=!this.canvas.isConnected;},0);
+      }
+      return upload.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const work=await p.evaluate(()=>uploadWork);
+  assert.ok(work.count>=10 && work.interrupted,JSON.stringify(work));
+  await p.getByRole('button',{name:'Projects',exact:true}).tap();
+  await p.waitForSelector('body.immersive [data-to=planet]');
+});
 test('the attic starts decoding its panorama while the engine is pending, without waiting for decode',async t=>{
   const p=await phone(t),gate=Promise.withResolvers();
   await p.addInitScript(()=>{
