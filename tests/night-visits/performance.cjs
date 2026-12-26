@@ -100,6 +100,27 @@ for (const exit of ['book Escape','native link','direct Escape','book Escape wit
     } finally {gate.resolve();}
   });
 }
+test('the attic and chart stay live with a cached viewer and atlas',async t=>{
+  const p=await phone(t),warnings=[],changed=[];
+  p.on('console',m=>{if (m.type()==='warning' && /texture/i.test(m.text())) warnings.push(m.text());});
+  for (const [path,change] of [
+    ['observatory.js',`(open=>{NightVisits.openObservatory=options=>{
+      const viewer=open(options);delete viewer.prepareHome;return viewer;
+    };})(NightVisits.openObservatory);`],
+    ['assets/night/atlas.js','delete NightVisits.artwork.atlas.spiral;']
+  ]) await p.route('**/worlds/'+path,async r=>{
+    const response=await r.fetch();
+    changed.push(path);
+    return r.fulfill({response,body:await response.text()+'\n;'+change});
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view, #retry-3d:visible');
+  assert.equal(await p.locator('body.immersive #world-view').isVisible(),true,'live attic');
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  assert.deepEqual(changed,['observatory.js','assets/night/atlas.js']);
+  assert.deepEqual(warnings,[]);
+});
 test('the live attic and chart each transfer less than half their original artwork budget',async t=>{
   const p=await phone(t);
   for(const [view,limit] of [['attic',480000],['chart',550000]]) {
@@ -111,6 +132,25 @@ test('the live attic and chart each transfer less than half their original artwo
     assert.ok(bytes>0 && bytes<limit,`${view}: ${bytes} bytes`);
     assert.equal(await p.locator('#pins button').count(),5);
   }
+});
+test('the attic batches shader work and yields to the browser before the first draw',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.startup={linked:0,yielded:false};
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram,draw=gl.drawElementsInstanced;
+    gl.linkProgram=function(){
+      if(++startup.linked===1) setTimeout(()=>{startup.yielded=true;},0);
+      return link.apply(this,arguments);
+    };
+    gl.drawElementsInstanced=function(){
+      startup.first??={linked:startup.linked,yielded:startup.yielded};
+      return draw.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const first=await p.evaluate(()=>startup.first);
+  assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
 });
 test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
   const p=await phone(t);

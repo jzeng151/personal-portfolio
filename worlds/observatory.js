@@ -51,17 +51,17 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     scene.clear();
     place = scene = null;
   };
-  function build(returning=false) {
+  function build(returning=false, next=context) {
     release(); scene = new T.Scene();
-    const {kind} = context;
+    const {kind} = next;
 
     aspectBuilt = width / height;
     const {buildGarden, buildStudy, buildSpace} = window.NightVisits;
     const project = projectFor(kind);
     const builder = project ? window.NightVisits[project.builder] : kind === 'garden' ? buildGarden : kind === 'study' ? buildStudy : buildSpace;
-    const settings = {...context, aspect:aspectBuilt, keepsakes:document.body.classList.contains('with-keepsakes')};
+    const settings = {...next, aspect:aspectBuilt, keepsakes:document.body.classList.contains('with-keepsakes')};
     const base = (overrides) => builder(T,scene,overrides ? {...settings,...overrides} : settings);
-    const name = context.world ? projectSceneFile(context.screen) : kind==='atlas' ? 'space' : kind;
+    const name = next.world ? projectSceneFile(next.screen) : kind==='atlas' ? 'space' : kind;
     const edition = window.NightStudio && !NightStudio.original && NightStudio[name];
     place = edition ? edition(T,scene,settings,base) : base();
     if (place.keepsakes) {
@@ -89,6 +89,17 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     renderer.setPixelRatio(NightQuality.ratio(w,h));
     renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
     return true;
+  }
+  // Queue the room's shaders together rather than blocking on each material
+  // at its first draw. Keep the canvas detached and input asleep until set().
+  function prepareHome(next) {
+    size();
+    build(false,next);
+    key=next.kind+'/'+next.variant;
+    const s=state();
+    renderer.shadowMap.enabled=next.kind==='study' && s.windowShadow;
+    place.update?.(elapsed,s);
+    renderer.compile(scene,camera);
   }
   function set(next) {
     if (dead) return;
@@ -456,6 +467,6 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     cancelAnimationFrame(frame); endFlight(); events.abort(); observer.disconnect(); release(); renderer.dispose(); canvas.remove(); onFailure(error);
   }
   listen(canvas,'webglcontextlost',()=>fail(new Error('3D graphics context lost')));
-  return {set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
+  return {prepareHome,set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
 };
 })();
