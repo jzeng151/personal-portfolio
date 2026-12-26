@@ -245,7 +245,10 @@ function selectObject(id, point, immediate = false) {
     // Start fetching only the selected world during the approach. A cancelled
     // flight may warm the cache, but only the destination can mount a scene.
     const project=projectFor(id);
-    if (motion && !immediate && project?.art) loadWorld(id,project,true).catch(()=>{});
+    if (motion && !immediate) {
+      if (id==='explore') loadHome('atlas',true).catch(()=>{});
+      else if (project?.art) loadWorld(id,project,true).catch(()=>{});
+    }
     viewer.fly(id, arrive, point, immediate);
     return;
   }
