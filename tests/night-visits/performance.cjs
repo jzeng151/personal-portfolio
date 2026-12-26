@@ -193,6 +193,21 @@ test('leaving during attic construction cancels the remaining GPU work',async t=
   await p.waitForSelector('body.immersive.attic-home #world-view');
   assert.ok(await p.evaluate(()=>linkedBeforeExit>0));
 });
+test('the first attic frame draws without linking extra programs for shadows or signs',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.links={before:0,during:0};
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){
+      if (this.canvas.id==='world-view') ++links[this.canvas.isConnected?'during':'before'];
+      return link.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const result=await p.evaluate(()=>links);
+  assert.ok(result.before>0 && result.during===0,JSON.stringify(result));
+});
 test('the attic batches shader work and yields to the browser before the first draw',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{

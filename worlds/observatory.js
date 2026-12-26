@@ -26,6 +26,11 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   let yaw = 0, pitch = 0, hoverX = 0, hoverY = 0, drawnX = 0, drawnY = 0, dead = false;
   const eye = new T.Vector3(), aim = new T.Vector3(), forward = new T.Vector3();
   let passage, slowDustFrames=0;
+  const primerMaterials=new Set();
+  function releasePrimers() {
+    for (const material of primerMaterials) material.dispose();
+    primerMaterials.clear();
+  }
   const turnBar=document.getElementById('turn');
   const turnButtons=[...turnBar.children];
   function leavePath() {
@@ -49,6 +54,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     return resources;
   }
   const release = () => {
+    releasePrimers();
     if (!scene) return;
     place?.dispose?.();
     for (const r of sceneResources()) r.dispose();
@@ -94,6 +100,40 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
     return true;
   }
+  // The engravings need their final layout, and Three creates depth materials
+  // only inside the shadow pass. Link those variants with the rest of the room.
+  // These samples never enter the scene or participate in drawing or picking.
+  function compileExtras(study) {
+    const map=new T.Texture(), geometry=new T.BufferGeometry();
+    const signs=new T.Group();
+    function sample(group,material,instances=false) {
+      primerMaterials.add(material);
+      const mesh=instances ? new T.InstancedMesh(geometry,material,1) : new T.Mesh(geometry,material);
+      if (instances) mesh.setColorAt(0,new T.Color());
+      group.add(mesh);
+    }
+    if (renderer.shadowMap.enabled) {
+      const shadows=new T.Group();
+      const depth=alphaTest=>new T.MeshDepthMaterial({map,alphaTest,depthPacking:T.RGBADepthPacking,side:T.BackSide});
+      sample(shadows,depth(0),true);
+      sample(shadows,depth(0));
+      sample(shadows,depth(.45));
+      // A render target selects the shadow pass's linear output color space.
+      const target=new T.WebGLRenderTarget(1,1);
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compile(shadows,camera,scene);
+      } finally {
+        renderer.setRenderTarget(null);
+        target.dispose();
+      }
+    }
+    if (window.fitLettering) {
+      sample(signs,new T.MeshBasicMaterial({map,transparent:!study}));
+      if (study) sample(signs,new T.MeshStandardMaterial());
+      renderer.compile(signs,camera,scene);
+    }
+  }
   // Queue the room's shaders together rather than blocking on each material
   // at its first draw. Keep the canvas detached and input asleep until set().
   async function prepareHome(next) {
@@ -107,6 +147,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     const s=state();
     renderer.shadowMap.enabled=next.kind==='study' && s.windowShadow;
     place.update?.(elapsed,s);
+    compileExtras(next.kind==='study');
     renderer.compile(scene,camera);
 
     // Upload maps while the driver links the programs. Never touch a scene
@@ -296,6 +337,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     }
     if (place.draw) place.draw(renderer,scene,camera);
     else renderer.render(scene,camera);
+    if (primerMaterials.size) releasePrimers();
     arrived?.();
   }
   function tick(now) {
