@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="../worlds/visits/betwixt.css" />
   </head>
   <body data-view="loading">
-    <script src="../worlds/keepsakes/landing.js"></script>
     <main id="main" tabindex="-1">
       <canvas id="art" aria-hidden="true"></canvas><canvas id="depth" aria-hidden="true" hidden></canvas>
       <div id="shade" class="ui"></div>
@@ -37,6 +36,19 @@
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8" /></svg
           ><span>Back to</span> telescope</a
         >
+        <script>
+          // The native exit must work while the viewer scripts are still downloading.
+          {
+            const quality = new URLSearchParams(location.search).get('quality');
+            if (['illustrated','low','balanced','high'].includes(quality)) {
+              const link = document.getElementById('telescope');
+              const target = new URL(link.href);
+              target.searchParams.set('quality', quality);
+              link.href = target.href;
+            }
+          }
+        </script>
+        <script src="../worlds/keepsakes/landing.js"></script>
         <h1 class="sr">Betwixt and Between</h1>
         <div class="tools">
           <button id="about" aria-haspopup="dialog" title="Project details" aria-label="Project details">

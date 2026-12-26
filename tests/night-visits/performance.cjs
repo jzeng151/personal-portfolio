@@ -68,6 +68,38 @@ test(quality==='current'?illustratedTrip:`${illustratedTrip} (quality.js: ${qual
   await illustrated();
   if (quality!=='current') assert.ok(changed>0,'exercise the broken quality script');
 });
+for (const exit of ['book Escape','native link','direct Escape','book Escape without link']) {
+  test(`an illustrated visit can leave Wellspring before its scripts run: ${exit}`,async t=>{
+    const p=await phone(t),illustrated=await watchIllustrated(p);
+    await p.goto(base+'?quality=illustrated');
+    const book=exit.startsWith('book');
+    const script=book?'**/scenes/twin-peaks.js':exit==='native link'?'**/keepsakes/landing.js':'**/worlds/quality.js';
+    const gate=Promise.withResolvers();
+    await p.route(script,async r=>{await gate.promise;return r.continue();},{times:1});
+    const pending=p.waitForRequest(script);
+    try {
+      if (!book) await p.goto(base+'betwixt.html?quality=illustrated',{waitUntil:'commit'});
+      else {
+        await p.tap('[data-to=library]');
+        await p.tap('.nv-cover[data-volume=betwixt]');
+        await p.locator('.nv-portal img').evaluate(i=>i.decode());
+        await p.tap('.nv-portal');
+      }
+      await pending;
+      await p.locator('#telescope').waitFor();
+      await illustrated();
+      if (exit==='native link') await p.tap('#telescope');
+      else {
+        if (book) await p.locator('body > img.nv-landing').waitFor();
+        if (exit==='book Escape without link') await p.locator('#telescope').evaluate(a=>a.remove());
+        await p.keyboard.press('Escape');
+      }
+      await p.waitForURL(/view=chart/,{waitUntil:'commit'});
+      await p.locator('[data-to=planet]').waitFor();
+      await illustrated();
+    } finally {gate.resolve();}
+  });
+}
 test('the live attic and chart each transfer less than half their original artwork budget',async t=>{
   const p=await phone(t);
   for(const [view,limit] of [['attic',480000],['chart',550000]]) {

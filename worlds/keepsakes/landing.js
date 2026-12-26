@@ -13,7 +13,12 @@ window.NVLanding = (() => {
     // Wellspring's native link works even before its scene scripts run.
     const back = document.getElementById('telescope') || document.getElementById('back');
     if (back?.href || back?.onclick) back.click();
-    else location.assign(new URL('index.html?view=chart', location.href));
+    else {
+      const chart = new URL('index.html?view=chart', location.href);
+      const quality = url.searchParams.get('quality');
+      if (['illustrated','low','balanced','high'].includes(quality)) chart.searchParams.set('quality', quality);
+      location.assign(chart);
+    }
   };
 
   function cancel() {
@@ -136,6 +141,12 @@ window.NVLanding = (() => {
     if ((cover || leavingDocument) && event.target.closest?.('dialog[open]')) cancel();
   }, true);
   addEventListener('keydown', event => {
+    // A direct Wellspring visit can also be left before the viewer takes over.
+    if (event.key === 'Escape' && document.body.dataset.view === 'loading' && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      event.stopPropagation();
+      return exit.click();
+    }
     if (!cover) return;
     if (!cover.isConnected || document.querySelector('dialog[open]')) return cancel();
     if (event.key === 'Escape') {
