@@ -128,6 +128,7 @@ test('a slow book photo allows keyboard cancellation and only covers the scene a
   try {
     await p.locator('.nv-cover[data-volume=popengine]').click();
     const portal=p.locator('.nv-portal');
+    await p.locator('.nv-books:not(.nv-moving) .nv-binding:not([inert])').waitFor();
     await portal.press('Enter');
     await p.keyboard.press('Escape');
     assert.ok(await portal.evaluate(el=>document.activeElement===el));
