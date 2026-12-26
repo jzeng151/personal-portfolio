@@ -286,6 +286,7 @@ test('a reader can cancel the move into the picture and try again from the same 
   await page.goto(base);
   await page.locator('[data-to=library]').click();
   await page.locator('.nv-cover[data-volume=popengine]').click();
+  await page.locator('.nv-books:not(.nv-moving) .nv-binding:not([inert])').waitFor();
   const illustration = page.getByRole('button',{name:'Visit the planning studio'});
   await illustration.press('Enter');
   await page.keyboard.press('Escape');
@@ -294,6 +295,31 @@ test('a reader can cancel the move into the picture and try again from the same 
   await illustration.press('Enter');
   await page.getByRole('button',{name:'Return to star chart'}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('view'),'popengine');
+});
+
+test('world jackets use the shelf titles, emblems, cloth and miniature scenes', async t => {
+  const page = await visit(t, true, 1280, 760);
+  await page.goto(base);
+  await page.locator('[data-to=library]').click();
+  await page.locator('.nv-cover').first().waitFor();
+  const jackets = await page.locator('.nv-cover').evaluateAll(async spines => {
+    const results = [];
+    for (const spine of spines) {
+      const id = spine.dataset.volume;
+      const title = spine.querySelector('.nv-name').firstChild.textContent.trim();
+      const perch = NVPerch(id, title, {});
+      const art = perch.querySelector('[data-book] canvas');
+      if (!art) return [];
+      await art.ready;
+      const {cloth, trim, emblem, title: printed} = NVPerch.covers[id];
+      const css = getComputedStyle(spine);
+      results.push([id, printed === title, cloth === css.getPropertyValue('--cloth').trim(),
+        trim === css.getPropertyValue('--trim').trim(), emblem === spine.querySelector('svg path').getAttribute('d'),
+        art.dataset.image === spine.querySelector('img').src]);
+    }
+    return results;
+  });
+  assert.deepEqual(jackets, ['planet','soilsense','popengine','renshuu','betwixt'].map(id => [id,true,true,true,true,true]));
 });
 
 test('the same book illustrations load outside the main viewer’s base directory', async t => {

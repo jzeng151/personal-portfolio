@@ -16,6 +16,8 @@
   filter:drop-shadow(1px 2px 1px #130a21b0) drop-shadow(0 0 4px #ffcd6866);
 }
 .nv-perch > button[data-book] {flex:0 0 max(44px,29%)}
+.nv-perch [data-book] canvas {width:88%; height:82%; margin-bottom:9%; transform:rotate(-7deg) skewY(-3deg);
+  border-radius:9% 3% 3% 9%; box-shadow:0 0 0 1px #24191c,2px 3px #f1ca8d,3px 5px #24191c; pointer-events:none}
 .nv-perch > button:is(:hover,:focus-visible) {filter:brightness(1.2) drop-shadow(0 0 6px #ffcb79)}
 .nv-perch > button:focus-visible {outline:3px solid #ffde8d; outline-offset:1px; box-shadow:0 0 0 5px #120d23}
 .nv-perch > button > :is(svg,img) {display:block; height:100%; width:100%; object-fit:contain; object-position:bottom; pointer-events:none}
@@ -39,7 +41,7 @@ body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled > button[data-boo
 }
 body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled::before,
 body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled::after,
-body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled > button > :is(img,svg):not(.planet-stone) {display:none}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-modeled > button > :is(img,svg,canvas):not(.planet-stone) {display:none}
 body:is(.immersive,[data-renderer=webgl]) .nv-modeled > button:is(:hover,:focus-visible) {
   background:radial-gradient(ellipse at 50% 75%,#ffed9e38,transparent 75%);
 }
@@ -53,7 +55,7 @@ body:is(.immersive,[data-renderer=webgl]) .nv-modeled > button:not(:focus-visibl
   color:#ffebbd; background:linear-gradient(#543725,#2f1a14); text-shadow:0 1px 1px #1b0c02;
   border:1px solid #cba46d; border-radius:3px; box-shadow:0 2px 2px #160b0b97;
 }
-.nv-perch:not(.nv-away) [data-book] .nv-tag {background:var(--cloth,#234134)}
+.nv-perch:not(.nv-away) [data-book] .nv-tag {display:none}
 .nv-place[data-place=soilsense] .nv-perch:not(.nv-away) .nv-tag {border-color:#a8c6c4; background:#152d38; font-family:monospace; font-size:11px}
 .nv-perch:not(.nv-away) > button:is(:focus-visible,:hover) .nv-tag {background:#ffe1a1;color:#341e15;text-shadow:none}
 .nv-perch:not(.nv-away) > button:active .nv-tag {translate:-50% 1px}
@@ -71,5 +73,5 @@ body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button {
   background:linear-gradient(#513831,#291a1c); color:#ffedc5; box-shadow:inset 0 0 0 2px #24171a;
   font:600 13px/1.1 Georgia,serif; white-space:nowrap;
 }
-body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button > :is(img,svg) {display:none}
+body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button > :is(img,svg,canvas) {display:none}
 body:is(.immersive,[data-renderer=webgl]) .nv-perch.nv-away > button::after {display:none}
