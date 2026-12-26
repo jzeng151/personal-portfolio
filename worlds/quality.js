@@ -44,6 +44,27 @@ window.NightQuality = (() => {
     if (gl) safeMode();
     return gl;
   }
+  // Start the long downloads while the other deferred scripts run. Check
+  // support on the actual canvas, not a throwaway second WebGL context.
+  let initialSurface;
+  if (document.currentScript?.hasAttribute('data-attic') && !illustrated &&
+      location.protocol!=='file:' && !location.hash && (!params.has('view') || params.get('view')==='attic')) {
+    const canvas=document.createElement('canvas');
+    const gl=context(canvas);
+    initialSurface=gl ? {canvas,context:gl} : null;
+    if (gl) {
+      for (const href of ['vendor/three.min.js','observatory.js','scenes/study.js']) {
+        const link=document.createElement('link');
+        link.rel='preload';link.as='script';link.href=href;link.fetchPriority='high';
+        document.head.append(link);
+      }
+    }
+  }
+  function takeSurface() {
+    const ready=initialSurface;
+    initialSurface=undefined;
+    return ready;
+  }
   function carry(url) {
     if (illustrated) url.searchParams.set('quality','illustrated');
     if (requested >= 0) url.searchParams.set('quality',levels[requested]);
@@ -131,5 +152,5 @@ window.NightQuality = (() => {
       return true;
     };
   }
-  return {illustrated,ratio,paint,context,carry,safeMode,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
+  return {illustrated,ratio,paint,context,takeSurface,carry,safeMode,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
 })();

@@ -100,6 +100,32 @@ for (const exit of ['book Escape','native link','direct Escape','book Escape wit
     } finally {gate.resolve();}
   });
 }
+test('a live attic starts fetching the engine before unrelated deferred scripts finish',async t=>{
+  const p=await phone(t),gate=Promise.withResolvers();
+  await p.route('**/keepsakes/journal.js',async route=>{await gate.promise;await route.continue();});
+  const engine=p.waitForRequest('**/vendor/three.min.js',{timeout:4000});
+  try {
+    await p.goto(base,{waitUntil:'commit'});
+    await engine;
+  } finally {gate.resolve();}
+  await p.waitForSelector('body.immersive #world-view');
+  const loads=await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('/vendor/three.min.js')).length);
+  assert.equal(loads,1,'use the same download for the live viewer');
+});
+test('an unsupported attic opens the chart without downloading any 3D code',async t=>{
+  const p=await phone(t),requests=[];
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type){return type.includes('webgl')?null:get.apply(this,arguments);};
+  });
+  p.on('request',r=>{if (/\/(vendor|scenes)\/|\/observatory\.js|\/assets\/night\/(study|atlas)\.js/.test(r.url())) requests.push(r.url());});
+  await p.goto(base);
+  await p.waitForSelector('body[data-graphics-error=webgl-unavailable] #art');
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('[data-to=planet]');
+  await p.locator('#art').evaluate(i=>i.decode());
+  assert.deepEqual(requests,[]);
+});
 test('the attic and chart stay live with a cached viewer and atlas',async t=>{
   const p=await phone(t),warnings=[],changed=[];
   p.on('console',m=>{if (m.type()==='warning' && /texture/i.test(m.text())) warnings.push(m.text());});

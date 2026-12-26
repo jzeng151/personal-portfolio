@@ -597,6 +597,9 @@ function showIllustration() {
 }
 let surface, observatory, generation=0, prepared;
 function ensureSurface() {
+  surface ||= NightQuality.takeSurface?.();
+  // A failed early probe is authoritative for this attempt, not for Retry.
+  if (surface===null) return false;
   if (surface && !surface.context.isContextLost()) return true;
   if (surface) {
     // A loss event can still be queued when the next scene finishes loading.
