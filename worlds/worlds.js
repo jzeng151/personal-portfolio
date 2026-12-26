@@ -254,8 +254,10 @@ function selectObject(id, point, immediate = false) {
     // flight may warm the cache, but only the destination can mount a scene.
     const project=projectFor(id);
     if (motion && !immediate) {
-      if (id==='explore') loadHome('atlas',true).catch(()=>{});
-      else if (project?.art) loadWorld(id,project,true).catch(()=>{});
+      if (id==='explore') {
+        loadHome('atlas',true).catch(()=>{});
+        document.fonts?.load('italic 500 18px Newsreader').catch(()=>{});
+      } else if (project?.art) loadWorld(id,project,true).catch(()=>{});
     }
     viewer.fly(id, arrive, point, immediate);
     return;

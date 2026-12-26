@@ -32,6 +32,9 @@ body.opening #shell #arrival,body #loading:not([hidden]),.starting-room #entry-l
   font:400 clamp(21px,3vw,30px)/1.2 Newsreader,News,Georgia,serif;
   animation:show-course .16s step-end;
 }
+/* The attic plates use DM Sans. Don't fetch the project font for a temporary status. */
+.starting-room #entry-loading,body.attic-home.opening #shell #arrival {font-family:Georgia,serif}
+body.attic-home #pins .pin {font-family:'DM Sans',sans-serif}
 body.project-land.opening #shell #arrival {top:40%}
 .opening #arrival::before,#loading::before,#entry-loading::before {
   display:block;content:'';width:clamp(114px,22vmin,172px);aspect-ratio:180/92;margin:0 auto 14px;

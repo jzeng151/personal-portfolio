@@ -159,6 +159,13 @@ test('the live attic and chart each transfer less than half their original artwo
     assert.equal(await p.locator('#pins button').count(),5);
   }
 });
+test('the opening notice does not compete with the attic for the project heading font',async t=>{
+  const p=await phone(t),fonts=[];
+  p.on('request',r=>{if (r.url().endsWith('/newsreader.woff2')) fonts.push(r.url());});
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  assert.deepEqual(fonts,[]);
+});
 test('the attic batches shader work and yields to the browser before the first draw',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{
