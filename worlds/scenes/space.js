@@ -13,33 +13,6 @@ function random(seed) {
   return () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
 }
 
-function noiseField(seed) {
-  const rng = random(seed);
-  const table = Float32Array.from({ length: 32768 }, rng);
-  const at = (x, y, z) => table[(x & 31) | ((y & 31) << 5) | ((z & 31) << 10)];
-  function noise(x, y, z) {
-    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
-    const u = ease(x - i), v = ease(y - j), w = ease(z - k);
-    return mix(mix(mix(at(i,j,k), at(i+1,j,k), u), mix(at(i,j+1,k), at(i+1,j+1,k), u), v),
-      mix(mix(at(i,j,k+1), at(i+1,j,k+1), u), mix(at(i,j+1,k+1), at(i+1,j+1,k+1), u), v), w);
-  }
-  function fbm(x, y, z) {
-    return .53 * noise(x,y,z) + .27 * noise(x*2.03+7,y*2.03,z*2.03) +
-      .14 * noise(x*4.13,y*4.13+5,z*4.13) + .06 * noise(x*8.21,y*8.21,z*8.21+3);
-  }
-  return { noise, fbm };
-}
-
-function texture(T, bytes, w, h, srgb = false) {
-  const map = new T.DataTexture(bytes, w, h, T.RGBAFormat);
-  if (srgb) map.colorSpace = T.SRGBColorSpace;
-  map.magFilter = T.LinearFilter;
-  map.minFilter = T.LinearMipmapLinearFilter;
-  map.generateMipmaps = true;
-  map.needsUpdate = true;
-  return map;
-}
-
 function starStamp(T) {
   const w = 32, bytes = new Uint8Array(w*w*4);
   for (let i = 0; i < w*w; i++) {
@@ -47,7 +20,12 @@ function starStamp(T) {
     const rr = x*x + y*y;
     bytes.set([255,255,255,255 * (Math.exp(-rr*7) + .07*Math.exp(-rr*2)) * clamp(1-rr)], i*4);
   }
-  return texture(T, bytes, w, w);
+  const map = new T.DataTexture(bytes, w, w, T.RGBAFormat);
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
 }
 
 function stars(T, parent, coords, colors, size, stamp, opacity) {
@@ -80,39 +58,24 @@ function starfield(T, scene, aspect, stamp, rng) {
 // The disk is a diffuse stellar population with lanes cut OUT of it. Resolved
 // associations follow the same pitch angle but have height above/below the disk.
 const winding = r => .45 + 2.8*Math.log(1+5*r);
-function galaxy(T, radius, stamp, rng) {
+function galaxy(T, radius, stamp, rng, spiral) {
   const root = new T.Group(), disk = new T.Group();
   root.rotation.order = 'ZXY';
   root.rotation.set(1.30, 0, .70, 'ZXY');
   root.scale.setScalar(radius);
   root.add(disk);
-  const { fbm } = noiseField(7182);
-  const w = 512, pixels = new Uint8Array(w*w*4);
-  for (let j=0; j<w; j++) for (let i=0; i<w; i++) {
-    const x = (i+.5)*2/w-1, y = (j+.5)*2/w-1, r = Math.hypot(x,y);
-    // An old ivory bulge, a broken blue outer ring and several dusty lanes.
-    // The extinction pattern cuts across the light, not just the spiral arms.
-    const grain=fbm(x*55,y*55,9), clouds=fbm(x*12,y*12,3), angle=Math.atan2(y,x);
-    const phase=2*(angle-winding(r))+(clouds-.5)*2;
-    const arm=(.5+.5*Math.cos(phase))**3;
-    const band=r+.044*Math.sin(angle*2+.7)+.033*Math.sin(angle+3*r)+.065*(clouds-.5)+.020*(grain-.5);
-    const ridge=(c,w)=>Math.exp(-((band-c)**2)/(w*w));
-    const lane=(ridge(.18,.014)+ridge(.30,.019)+ridge(.48,.027)+ridge(.64,.029));
-    const extinction=1-Math.min(.68,lane*(.13+.90*clouds)*(.45+.55*arm))*ramp(.05,.18,r);
-    const edge=1-ramp(.66,1,r), knots=(.42+1.2*clouds)*(.6+.83*grain);
-    const disc=edge*knots*(.33+.49*arm)*Math.exp(-1.68*r);
-    const halo=Math.exp(-5.3*r), core=Math.exp(-17*r);
-    const ring=(ridge(.52,.095)+.65*ridge(.69,.10))*clouds*grain;
-    const rgb=[(disc*.63+halo*.72+core*.92+ring*.22)*extinction,
-      (disc*.64+halo*.55+core*.86+ring*.30)*extinction,
-      (disc*.79+halo*.39+core*.75+ring*.52)*extinction];
-    for (let c=0; c<3; c++) pixels[(j*w+i)*4+c] = 255*clamp(rgb[c]);
-    pixels[(j*w+i)*4+3] = 255;
+  // The seeded dust field never changes. Its baked rows start at the bottom,
+  // like the original DataTexture, so the live stars still follow its arms.
+  if (spiral) {
+    const map = new T.Texture(spiral);
+    map.flipY = false;
+    map.colorSpace = T.SRGBColorSpace;
+    map.needsUpdate = true;
+    const body = new T.Mesh(new T.CircleGeometry(1,64), new T.MeshBasicMaterial({
+      map, side: T.DoubleSide, blending: T.AdditiveBlending,
+      transparent: true, opacity: .64, depthWrite: false }));
+    disk.add(body);
   }
-  const body = new T.Mesh(new T.CircleGeometry(1,64), new T.MeshBasicMaterial({
-    map: texture(T,pixels,w,w,true), side: T.DoubleSide, blending: T.AdditiveBlending,
-    transparent: true, opacity: .64, depthWrite: false }));
-  disk.add(body);
   for (let tier=0; tier<2; tier++) {
     const pos=[], col=[];
     for (let i=0,n=tier ? 1100 : 11000; i<n; i++) {
@@ -146,7 +109,7 @@ function buildSpace(T,scene,{aspect,images}) {
     const chart=(x,y,z)=>place(2*x-1,1-2*y,z);
     const scale=z=>unit(z)*Math.min(1,ar);
     const gZ=-3.2, gR=scale(gZ)*mix(.58,.49,narrow);
-    const {root,disk}=galaxy(T,gR,stamp,rng);
+    const {root,disk}=galaxy(T,gR,stamp,rng,images.spiral);
     root.position.fromArray(chart(mix(.22,.23,narrow),mix(.28,.19,narrow),gZ));
     root.traverse(o=>{o.raycast=()=>{};}); scene.add(root); // Background, not a destination.
     root.scale.multiplyScalar(.78);

@@ -713,6 +713,55 @@ test('the retry action clears the comparison controls on narrow screens',async t
   assert.ok(retry.y>=(await p.locator('header').boundingBox()).height);
   assert.ok(retry.y+retry.height<(await p.locator('#pull').boundingBox()).y);
 });
+test('the telescope downloads the chart during the flight, not before selection or after landing',async t=>{
+  const p=await page(t,false);
+  const requests=[];
+  p.on('request',r=>{
+    if (/\/(atlas|space)\.js$/.test(r.url())) requests.push(new URL(p.url()).search);
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  assert.deepEqual(requests,[]);
+  await p.click('#motion');
+  await p.click('[data-to=explore]');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  assert.deepEqual(requests,['','']);
+  await p.getByRole('button',{name:/Japanese practice/}).press('Enter');
+  await live(p);
+});
+test('cancelling an empty telescope prefetch leaves the next chart visit live',async t=>{
+  const p=await page(t,false);
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  let requests=0;
+  await p.route('**/scenes/space.js*',r=>++requests===1 ? r.fulfill({contentType:'text/javascript',body:''}) : r.continue());
+  await p.click('#motion');
+  const loaded=p.waitForEvent('requestfinished',r=>r.url().endsWith('/scenes/space.js'));
+  await p.click('[data-to=explore]');
+  await loaded;
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('body.immersive #pins:not([inert]) [data-to=explore]');
+  assert.equal(requests,1);
+  await p.locator('[data-to=explore]').press('Enter');
+  await p.waitForSelector('body.immersive [data-to=planet], #retry-3d:visible');
+  assert.equal(requests,2);
+  await p.locator('body.immersive [data-to=soilsense]').press('Enter');
+  await live(p);
+});
+for (const [view,scene] of [['attic','study'],['chart','space']]) {
+  test(`Retry 3D replaces an empty ${scene} script in place`,async t=>{
+    const p=await page(t,false);
+    let requests=0;
+    await p.route(`**/scenes/${scene}.js*`,r=>++requests===1 ? r.fulfill({contentType:'text/javascript',body:''}) : r.continue());
+    await p.goto(base+'?view='+view);
+    await p.waitForSelector('#retry-3d');
+    const original=await p.locator('body').elementHandle();
+    await p.click('#retry-3d');
+    await p.waitForSelector('body.immersive #world-view, #retry-3d:visible');
+    assert.equal(requests,2);
+    assert.ok(await original.evaluate(b=>b.matches('.immersive') && b.isConnected));
+  });
+}
 test('a flight starts the destination download before the chart disappears and is still cancellable',async t=>{
   const p=await chart(t);
   await p.click('#motion');

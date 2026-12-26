@@ -16,6 +16,272 @@ async function phone(t, motion='reduce') {
   return page;
 }
 const live='body.immersive:has(.passage) #world-view';
+async function watchIllustrated(p) {
+  const requests=[];
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    window.attempts=0;
+    HTMLCanvasElement.prototype.getContext=function(kind){
+      if (kind.includes('webgl')) attempts++;
+      return get.apply(this,arguments);
+    };
+  });
+  p.on('request',r=>{
+    const path=new URL(r.url()).pathname;
+    if (/\/(three\.min|observatory|study|space|wellspring|moss|roam)\.js$/.test(path) && !path.includes('/assets/')) requests.push(path);
+  });
+  return async function illustrated(){
+    assert.equal(new URL(p.url()).searchParams.get('quality'),'illustrated');
+    assert.equal(await p.evaluate(()=>window.attempts),0);
+    assert.deepEqual(requests,[]);
+    assert.equal(await p.locator('#retry-3d').isVisible(),false);
+  };
+}
+const illustratedTrip='an illustrated link skips WebGL through both viewers and the trip back';
+for (const quality of ['current','missing on Betwixt','empty on chart','old'])
+test(quality==='current'?illustratedTrip:`${illustratedTrip} (quality.js: ${quality})`,async t=>{
+  const p=await phone(t),illustrated=await watchIllustrated(p);
+  let changed=0;
+  if (quality!=='current') await p.route('**/worlds/quality.js',async r=>{
+    const betwixt=new URL(r.request().frame().url()).pathname.endsWith('/betwixt.html');
+    if (quality==='missing on Betwixt' && !betwixt || quality==='empty on chart' && betwixt) return r.continue();
+    changed++;
+    if (quality==='missing on Betwixt') return r.abort();
+    if (quality==='empty on chart') return r.fulfill({contentType:'text/javascript',body:''});
+    const response=await r.fetch();
+    // Previous helpers supported live tiers, not the illustrated flag or its handoff.
+    return r.fulfill({response,body:await response.text()+'\ndelete NightQuality.illustrated; NightQuality.carry=()=>{};'});
+  });
+  await p.goto(base+'?quality=illustrated'+(quality==='current'?'':'&view=chart'));
+  await illustrated();
+  await p.locator('#art[src]').evaluate(i=>i.decode());
+  if (quality==='current') await p.tap('[data-to=explore]');
+  await p.tap('[data-to=betwixt]');
+  await p.waitForSelector('body[data-renderer=illustration] #art');
+  await illustrated();
+  await p.getByRole('button',{name:'Return to star chart'}).tap();
+  await p.waitForSelector('[data-to=planet]');
+  await p.tap('[data-to=planet]');
+  await p.waitForSelector('.planet-easel');
+  await p.tap('.nv-perch [data-book]');
+  await p.getByRole('heading',{name:'Doodle-Do',exact:true}).waitFor();
+  await illustrated();
+  if (quality!=='current') assert.ok(changed>0,'exercise the broken quality script');
+});
+for (const exit of ['book Escape','native link','direct Escape','book Escape without link']) {
+  test(`an illustrated visit can leave Wellspring before its scripts run: ${exit}`,async t=>{
+    const p=await phone(t),illustrated=await watchIllustrated(p);
+    await p.goto(base+'?quality=illustrated');
+    const book=exit.startsWith('book');
+    const script=book?'**/scenes/twin-peaks.js':exit==='native link'?'**/keepsakes/landing.js':'**/worlds/quality.js';
+    const gate=Promise.withResolvers();
+    await p.route(script,async r=>{await gate.promise;return r.continue();},{times:1});
+    const pending=p.waitForRequest(script);
+    try {
+      if (!book) await p.goto(base+'betwixt.html?quality=illustrated',{waitUntil:'commit'});
+      else {
+        await p.tap('[data-to=library]');
+        await p.tap('.nv-cover[data-volume=betwixt]');
+        await p.locator('.nv-portal img').evaluate(i=>i.decode());
+        await p.tap('.nv-portal');
+      }
+      await pending;
+      await p.locator('#telescope').waitFor();
+      await illustrated();
+      if (exit==='native link') await p.tap('#telescope');
+      else {
+        if (book) await p.locator('body > img.nv-landing').waitFor();
+        if (exit==='book Escape without link') await p.locator('#telescope').evaluate(a=>a.remove());
+        await p.keyboard.press('Escape');
+      }
+      await p.waitForURL(/view=chart/,{waitUntil:'commit'});
+      await p.locator('[data-to=planet]').waitFor();
+      await illustrated();
+    } finally {gate.resolve();}
+  });
+}
+test('a live attic starts fetching the engine before unrelated deferred scripts finish',async t=>{
+  const p=await phone(t),gate=Promise.withResolvers();
+  await p.route('**/keepsakes/journal.js',async route=>{await gate.promise;await route.continue();});
+  const engine=p.waitForRequest('**/vendor/three.min.js',{timeout:4000});
+  try {
+    await p.goto(base,{waitUntil:'commit'});
+    await engine;
+  } finally {gate.resolve();}
+  await p.waitForSelector('body.immersive #world-view');
+  const loads=await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('/vendor/three.min.js')).length);
+  assert.equal(loads,1,'use the same download for the live viewer');
+});
+test('an unsupported attic opens the chart without downloading any 3D code',async t=>{
+  const p=await phone(t),requests=[];
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type){return type.includes('webgl')?null:get.apply(this,arguments);};
+  });
+  p.on('request',r=>{if (/\/(vendor|scenes)\/|\/observatory\.js|\/assets\/night\/(study|atlas)\.js/.test(r.url())) requests.push(r.url());});
+  await p.goto(base);
+  await p.waitForSelector('body[data-graphics-error=webgl-unavailable] #art');
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('[data-to=planet]');
+  await p.locator('#art').evaluate(i=>i.decode());
+  assert.deepEqual(requests,[]);
+});
+test('the attic and chart stay live with a cached viewer and atlas',async t=>{
+  const p=await phone(t),warnings=[],changed=[];
+  p.on('console',m=>{if (m.type()==='warning' && /texture/i.test(m.text())) warnings.push(m.text());});
+  for (const [path,change] of [
+    ['observatory.js',`(open=>{NightVisits.openObservatory=options=>{
+      const viewer=open(options);delete viewer.prepareHome;return viewer;
+    };})(NightVisits.openObservatory);`],
+    ['assets/night/atlas.js','delete NightVisits.artwork.atlas.spiral;']
+  ]) await p.route('**/worlds/'+path,async r=>{
+    const response=await r.fetch();
+    changed.push(path);
+    return r.fulfill({response,body:await response.text()+'\n;'+change});
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view, #retry-3d:visible');
+  assert.equal(await p.locator('body.immersive #world-view').isVisible(),true,'live attic');
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  assert.deepEqual(changed,['observatory.js','assets/night/atlas.js']);
+  assert.deepEqual(warnings,[]);
+});
+test('the live attic and chart each transfer less than half their original artwork budget',async t=>{
+  const p=await phone(t);
+  for(const [view,limit] of [['attic',480000],['chart',550000]]) {
+    await p.goto(base+'?view='+view);
+    await p.waitForSelector('body.immersive #world-view');
+    const bytes=await p.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.includes('/assets/night/') && !r.name.endsWith('.woff2'))
+      .reduce((n,r)=>n+r.decodedBodySize,0));
+    assert.ok(bytes>0 && bytes<limit,`${view}: ${bytes} bytes`);
+    assert.equal(await p.locator('#pins button').count(),5);
+  }
+});
+test('the opening notice does not compete with the attic for the project heading font',async t=>{
+  const p=await phone(t),fonts=[];
+  p.on('request',r=>{if (r.url().endsWith('/newsreader.woff2')) fonts.push(r.url());});
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  assert.deepEqual(fonts,[]);
+});
+test('leaving during attic construction cancels the remaining GPU work',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.linkedBeforeExit=0;
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){
+      if (document.body.classList.contains('attic-home')) ++linkedBeforeExit;
+      return link.apply(this,arguments);
+    };
+    // Navigate on the first task after the furniture is built, not after a draw.
+    const ready=()=>{
+      const furnish=NVLoft.furnish;
+      NVLoft.furnish=function(){
+        NVLoft.furnish=furnish;
+        setTimeout(()=>document.querySelector('[data-to=explore]').click(),0);
+        return furnish.apply(this,arguments);
+      };
+    };
+    document.addEventListener('DOMContentLoaded',ready,{once:true});
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  assert.equal(await p.evaluate(()=>linkedBeforeExit),0);
+  await p.tap('#leave-telescope');
+  await p.waitForSelector('body.immersive.attic-home #world-view');
+  assert.ok(await p.evaluate(()=>linkedBeforeExit>0));
+});
+test('the first attic frame draws without linking extra programs for shadows or signs',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.links={before:0,during:0};
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){
+      if (this.canvas.id==='world-view') ++links[this.canvas.isConnected?'during':'before'];
+      return link.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const result=await p.evaluate(()=>links);
+  assert.ok(result.before>0 && result.during===0,JSON.stringify(result));
+});
+test('the attic batches shader work and yields to the browser before the first draw',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.startup={linked:0,yielded:false};
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram,draw=gl.drawElementsInstanced;
+    gl.linkProgram=function(){
+      if(++startup.linked===1) setTimeout(()=>{startup.yielded=true;},0);
+      return link.apply(this,arguments);
+    };
+    gl.drawElementsInstanced=function(){
+      startup.first??={linked:startup.linked,yielded:startup.yielded};
+      return draw.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const first=await p.evaluate(()=>startup.first);
+  assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
+});
+test('attic textures reach the GPU in stages before the first visible frame',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    const gl=WebGL2RenderingContext.prototype,upload=gl.texSubImage2D;
+    const work=window.uploadWork={count:0,interrupted:false};
+    gl.texSubImage2D=function(){
+      if (this.canvas.id==='world-view' && !this.canvas.isConnected) {
+        if (++work.count===1) setTimeout(()=>{work.interrupted=!this.canvas.isConnected;},0);
+      }
+      return upload.apply(this,arguments);
+    };
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const work=await p.evaluate(()=>uploadWork);
+  assert.ok(work.count>=10 && work.interrupted,JSON.stringify(work));
+  await p.getByRole('button',{name:'Projects',exact:true}).tap();
+  await p.waitForSelector('body.immersive [data-to=planet]');
+});
+test('the attic starts decoding its panorama while the engine is pending, without waiting for decode',async t=>{
+  const p=await phone(t),gate=Promise.withResolvers();
+  await p.addInitScript(()=>{
+    HTMLImageElement.prototype.decode=function(){
+      if (this.naturalWidth>=1400) window.decoding=true;
+      return new Promise(()=>{});
+    };
+  });
+  await p.route('**/vendor/three.min.js',async r=>{await gate.promise;await r.continue();});
+  try {
+    await p.goto(base,{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>window.decoding);
+    assert.equal(await p.locator('#world-view').count(),0);
+  } finally {gate.resolve();}
+  await p.waitForSelector('body.immersive #world-view');
+});
+test('the attic shares shader variants across surfaces and reuses painted textures on return',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.programs=window.strokes=0;
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){++programs;return link.apply(this,arguments);};
+    const ctx=CanvasRenderingContext2D.prototype,fill=ctx.fillRect;
+    ctx.fillRect=function(){if (this.canvas.width===224 && this.canvas.height===224) ++strokes;return fill.apply(this,arguments);};
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const first=await p.evaluate(()=>({programs,strokes}));
+  assert.ok(first.programs>0 && first.programs<=15,JSON.stringify(first));
+  assert.ok(first.strokes>0);
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  await p.tap('#leave-telescope');
+  await p.waitForSelector('body.immersive.attic-home #world-view');
+  assert.equal(await p.evaluate(()=>strokes),first.strokes,'repainted the same plaster');
+});
 test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{

@@ -25,21 +25,25 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   let width = 0, height = 0, aspectBuilt = 0, frame = 0, last = 0, elapsed = 0;
   let yaw = 0, pitch = 0, hoverX = 0, hoverY = 0, drawnX = 0, drawnY = 0, dead = false;
   const eye = new T.Vector3(), aim = new T.Vector3(), forward = new T.Vector3();
-  let passage;
+  let passage, slowDustFrames=0;
+  const primerMaterials=new Set();
+  function releasePrimers() {
+    for (const material of primerMaterials) material.dispose();
+    primerMaterials.clear();
+  }
   const turnBar=document.getElementById('turn');
   const turnButtons=[...turnBar.children];
   function leavePath() {
     passage?.set(null);
     if (!turnBar.childElementCount) turnBar.replaceChildren(...turnButtons);
   }
-  const release = () => {
-    if (!scene) return;
-    place?.dispose?.();
+  // Visit shared geometry, materials and maps once, both at upload and disposal.
+  function sceneResources() {
     const resources = new Set();
     scene.traverse(o => {
-      o.shadow?.dispose();
+      if (o.shadow) resources.add(o.shadow);
       if (o.geometry) resources.add(o.geometry);
-      if (o.isInstancedMesh) o.dispose();
+      if (o.isInstancedMesh) resources.add(o);
       for (const m of [].concat(o.material || [])) {
         for (const v of Object.values(m)) if (v?.isTexture) resources.add(v);
         for (const v of Object.values(m.uniforms || {})) if (v.value?.isTexture) resources.add(v.value);
@@ -47,21 +51,27 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       }
     });
     if (scene.background?.isTexture) resources.add(scene.background);
-    for (const r of resources) r.dispose();
+    return resources;
+  }
+  const release = () => {
+    releasePrimers();
+    if (!scene) return;
+    place?.dispose?.();
+    for (const r of sceneResources()) r.dispose();
     scene.clear();
     place = scene = null;
   };
-  function build(returning=false) {
+  function build(returning=false, next=context) {
     release(); scene = new T.Scene();
-    const {kind} = context;
+    const {kind} = next;
 
     aspectBuilt = width / height;
     const {buildGarden, buildStudy, buildSpace} = window.NightVisits;
     const project = projectFor(kind);
     const builder = project ? window.NightVisits[project.builder] : kind === 'garden' ? buildGarden : kind === 'study' ? buildStudy : buildSpace;
-    const settings = {...context, aspect:aspectBuilt, keepsakes:document.body.classList.contains('with-keepsakes')};
+    const settings = {...next, aspect:aspectBuilt, keepsakes:document.body.classList.contains('with-keepsakes')};
     const base = (overrides) => builder(T,scene,overrides ? {...settings,...overrides} : settings);
-    const name = context.world ? projectSceneFile(context.screen) : kind==='atlas' ? 'space' : kind;
+    const name = next.world ? projectSceneFile(next.screen) : kind==='atlas' ? 'space' : kind;
     const edition = window.NightStudio && !NightStudio.original && NightStudio[name];
     place = edition ? edition(T,scene,settings,base) : base();
     if (place.keepsakes) {
@@ -90,9 +100,79 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
     return true;
   }
+  // The engravings need their final layout, and Three creates depth materials
+  // only inside the shadow pass. Link those variants with the rest of the room.
+  // These samples never enter the scene or participate in drawing or picking.
+  function compileExtras(study) {
+    const map=new T.Texture(), geometry=new T.BufferGeometry();
+    const signs=new T.Group();
+    function sample(group,material,instances=false) {
+      primerMaterials.add(material);
+      const mesh=instances ? new T.InstancedMesh(geometry,material,1) : new T.Mesh(geometry,material);
+      if (instances) mesh.setColorAt(0,new T.Color());
+      group.add(mesh);
+    }
+    if (renderer.shadowMap.enabled) {
+      const shadows=new T.Group();
+      const depth=alphaTest=>new T.MeshDepthMaterial({map,alphaTest,depthPacking:T.RGBADepthPacking,side:T.BackSide});
+      sample(shadows,depth(0),true);
+      sample(shadows,depth(0));
+      sample(shadows,depth(.45));
+      // A render target selects the shadow pass's linear output color space.
+      const target=new T.WebGLRenderTarget(1,1);
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compile(shadows,camera,scene);
+      } finally {
+        renderer.setRenderTarget(null);
+        target.dispose();
+      }
+    }
+    if (window.fitLettering) {
+      sample(signs,new T.MeshBasicMaterial({map,transparent:!study}));
+      if (study) sample(signs,new T.MeshStandardMaterial());
+      renderer.compile(signs,camera,scene);
+    }
+  }
+  // Queue the room's shaders together rather than blocking on each material
+  // at its first draw. Keep the canvas detached and input asleep until set().
+  async function prepareHome(next) {
+    size();
+    build(false,next);
+    key=next.kind+'/'+next.variant;
+    const room=scene, active=()=>scene===room && !dead && !context;
+    const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+    await pause();
+    if (!active()) return;
+    const s=state();
+    renderer.shadowMap.enabled=next.kind==='study' && s.windowShadow;
+    place.update?.(elapsed,s);
+    compileExtras(next.kind==='study');
+    renderer.compile(scene,camera);
+
+    // Upload maps while the driver links the programs. Never touch a scene
+    // that has been replaced or released during a yield.
+    await pause();
+    if (!active()) return;
+    let slice=performance.now();
+    // Three r160 normally does the uniform lookups during draw. Let each
+    // program complete its normal shader checks, but not all in one task.
+    for (const item of [...sceneResources(),...renderer.info.programs]) {
+      if (item.isTexture && item.version) renderer.initTexture(item);
+      else if (item.isInstancedMesh && !item.boundingSphere) item.computeBoundingSphere();
+      else if (item.getUniforms) item.getUniforms();
+      else continue;
+      if (performance.now()-slice>=10) {
+        await pause();
+        if (!active()) return;
+        slice=performance.now();
+      }
+    }
+  }
   function set(next) {
     if (dead) return;
     NightQuality.reset();
+    slowDustFrames=0;
     if (!canvas.isConnected) host.prepend(canvas);
     endFlight(); const nextKey = next.kind + '/' + next.variant;
     context = next; const resized = size();
@@ -257,6 +337,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     }
     if (place.draw) place.draw(renderer,scene,camera);
     else renderer.render(scene,camera);
+    if (primerMaterials.size) releasePrimers();
     arrived?.();
   }
   function tick(now) {
@@ -266,9 +347,23 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       if (!context || dead || document.hidden || current.modal) {last=0;NightQuality.reset();return;}
       // The Studio chart is slow-moving. Limit its idle redraws, not flights.
       if(context.kind==='atlas' && place.update && !flight && current.motion && last && now-last<60){wake();return;}
-      if (flight || !current.motion || context.kind==='atlas') NightQuality.reset();
-      else if (NightQuality.sample(now)) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      const adaptive=!flight && current.motion && context.kind!=='atlas';
+      if (!adaptive) NightQuality.reset();
+      const resized=adaptive && NightQuality.sample(now);
+      if (resized) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      // Only the dust moves in the resting attic. Sample the real callback
+      // cadence above, but leave full-rate drawing to turns and flights.
+      const dustOnly=adaptive && context.kind==='study' && !place.draw &&
+        Math.abs(yaw+hoverX-drawnX)+Math.abs(pitch+hoverY-drawnY)<.00001;
+      if (dustOnly && !resized && last && now-last<60) {wake();return;}
+      if (!dustOnly) slowDustFrames=0;
+      else if (last) slowDustFrames=now-last>150 ? slowDustFrames+1 : 0;
+      // A software renderer can take hundreds of milliseconds per frame.
+      // Lighten the next turn before parking; explicit quality still wins.
+      const park=slowDustFrames>=2;
+      if (park && NightQuality.backOff?.()) renderer.setPixelRatio(NightQuality.ratio(width,height));
       draw(now,false,current);
+      if (park) {last=0;NightQuality.reset();return;}
       const s=state();
       if (!context || s.modal || (context.kind === 'atlas' && !place.update && !flight?.arrive)) {last=0;return;}
       if (flight?.arrive || s.motion) wake();
@@ -434,7 +529,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   });
   const observer=new ResizeObserver(()=>{
     if (!context || dead) return;
-    try {if(size()){build(true);if(flight) flight.reframe=true;refreshPins(labels.map(l=>l.node));wake();}} catch(e){fail(e);}
+    try {if(size()){build(true);if(flight) flight.reframe=true;refreshPins(labels.map(l=>l.node));last=0;wake();}} catch(e){fail(e);}
   });
   observer.observe(host);
   function fail(error) {
@@ -443,6 +538,6 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     cancelAnimationFrame(frame); endFlight(); events.abort(); observer.disconnect(); release(); renderer.dispose(); canvas.remove(); onFailure(error);
   }
   listen(canvas,'webglcontextlost',()=>fail(new Error('3D graphics context lost')));
-  return {set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
+  return {prepareHome,set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
 };
 })();

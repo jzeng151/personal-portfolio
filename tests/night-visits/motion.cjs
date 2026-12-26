@@ -125,6 +125,73 @@ test('Escape during a pointer flight retraces rather than snapping or navigating
   await p.keyboard.press('Escape');await free(p);const trace=await p.evaluate(()=>samples.slice(cancelFrame).map(f=>f.z));
   assert(trace.length>=2 && trace[0]!==home && Math.abs(trace.at(-1)-home)<.00001,JSON.stringify(trace));assert.equal(new URL(p.url()).search,'?view=chart');
 });
+for(const quality of ['auto','high']) test(`stalled attic backs off before parking and honors ${quality} graphics`,async t=>{
+  const p=await page(t);
+  await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:8});
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,options){
+      return get.call(this,type,options?.failIfMajorPerformanceCaveat ? {...options,failIfMajorPerformanceCaveat:false} : options);
+    };
+    const raf=requestAnimationFrame;
+    let last,clock=0;
+    window.requestAnimationFrame=cb=>raf(t=>{
+      if(!document.body?.classList.contains('immersive')) return cb(t);
+      if(t!==last){clock=(clock || performance.now())+300;last=t;}
+      cb(clock);
+    });
+  });
+  await p.goto(url+(quality==='auto'?'':'?quality=high'));await live(p);
+  const result=await p.evaluate(async()=>{
+    for(let i=0;i<10;i++) await new Promise(requestAnimationFrame);
+    return {quality:document.body.dataset.quality,draws:samples.length,width:document.querySelector('#world-view').width};
+  });
+  assert.equal(result.quality,quality==='auto'?'low':'high');
+  assert.equal(result.width<960,quality==='auto');
+  assert.ok(result.draws<=3,JSON.stringify(result));
+  await p.keyboard.press('ArrowRight');
+  await p.waitForFunction(n=>samples.length>n,result.draws);
+  await p.getByRole('button',{name:'Projects',exact:true}).press('Enter');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+});
+test('settled attic spends fewer draws on dust than a camera turn, and pauses completely',async t=>{
+  const p=await page(t);
+  // Control the callback clock, not the machine's actual frame rate.
+  await p.addInitScript(()=>{
+    const raf=requestAnimationFrame;
+    window.interval=1000/60;
+    let time,last;
+    window.requestAnimationFrame=cb=>raf(t=>{
+      if(!document.body?.classList.contains('immersive')) return cb(t);
+      if(last!==t){
+        last=t;
+        time=(time??performance.now())+interval;
+      }
+      cb(time);
+    });
+  });
+  await p.goto(url);await live(p);
+  await p.waitForFunction(()=>samples.length>=2);
+  async function draws() {
+    return p.evaluate(async()=>{
+      const start=samples.length;
+      for(let i=0;i<12;i++) await new Promise(requestAnimationFrame);
+      return (samples.length-start)/12;
+    });
+  }
+  const idle=await draws();
+  assert.ok(idle>0 && idle<=.5,`idle draws per tick: ${idle}`);
+  await p.evaluate(()=>{window.interval=300;});
+  await draws();
+  assert.equal(await draws(),0,'a struggling renderer should stop spending frames on dust');
+  await p.evaluate(()=>{window.interval=1000/60;});
+  await p.keyboard.press('ArrowRight');
+  assert.ok(await draws()>.75,'turns still draw at display cadence');
+  await p.click('#motion');
+  const n=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(samples.length))));
+  await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(()=>samples.length),n);
+});
 test('settled workshop draws zero parent frames for one second and restores playback',async t=>{
   const p=await page(t);await p.goto(url+'?controls=classic&view=chart');await live(p);
   await p.click('[data-to=planet]'); await p.waitForFunction(()=>samples.at(-1)?.kind==='garden');

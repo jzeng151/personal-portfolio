@@ -10,6 +10,11 @@ const $ = (id) => document.getElementById(id),
   album = $('album'),
   ctx = art.getContext('2d', { alpha: false }),
   reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const illustrated = new URLSearchParams(location.search).get('quality') === 'illustrated';
+if (illustrated) {
+  body.dataset.quality = 'illustrated';
+  if (window.NightStudio) delete window.NightStudio;
+}
 const imgs = {};
 async function illustrations() {
   await new Promise((resolve, reject) => {
@@ -100,7 +105,8 @@ function pausedState(value) {
   $('motion').title = paused ? 'Resume motion' : 'Pause motion';
   $('motion').setAttribute('aria-label', $('motion').title);
   const target = new URL($('telescope').href);
-  window.NightQuality?.carry(target);
+  if (illustrated) target.searchParams.set('quality', 'illustrated');
+  else window.NightQuality?.carry(target);
   if (new URLSearchParams(location.search).get('controls') === 'classic') target.searchParams.set('controls', 'classic');
   if (paused && !reduce.matches) target.searchParams.set('motion', 'off');
   else target.searchParams.delete('motion');
@@ -430,17 +436,19 @@ for (const el of [book, album]) {
 }
 // Both versions of the town share a camera. Only the scissor boundary moves
 // when comparing histories; neither the route nor the view resets.
-function createCourt(T) {
+function createCourt() {
   const canvas = $('depth'),
     pull = $('pull'),
     cut = $('cut');
-  let space, passage, sheets;
+  let T, space, passage, sheets;
   let gpu,
     turn = 0,
     tilt = 0,
     offset,
     live = false;
   async function init() {
+    if (illustrated) return flat('requested');
+    T = window.THREE;
     if (!T || !window.NightQuality || !window.buildWellspring || !window.createMoss || !window.createPassage) return flat('assets');
     if (window.NightStudio && (!NightStudio.wellspring || !NightStudio.fountain)) return flat('assets');
     try {
@@ -498,7 +506,7 @@ function createCourt(T) {
     gpu?.dispose();
     gpu = null;
     canvas.hidden = true;
-    $('retry-3d').hidden = false;
+    $('retry-3d').hidden = reason==='requested';
     $('loading').hidden = false;
     ready = false;
     body.dataset.renderer = 'loading';
@@ -710,7 +718,7 @@ function createCourt(T) {
     span: () => W - 2 * offset,
   };
 }
-const court = createCourt(window.THREE);
+const court = createCourt();
 function storyRoute() {
   const params = new URLSearchParams(location.search);
   return !!window.NVWellspring && !window.NightStudio && params.get('studio') !== '1' &&
@@ -950,7 +958,11 @@ async function loadPress() {
     pausedState(paused);
   });
 }
-Promise.all([document.fonts.ready, loadPress(), story && loadSquareScript('visits/perch')]).then(async () => {
+// Carry the choice even if the visitor leaves before the pictures arrive.
+pausedState(paused);
+const depthScripts = illustrated ? [] : ['vendor/three.min','roam','scenes/moss','scenes/wellspring'];
+Promise.all([document.fonts.ready, loadPress(), story && loadSquareScript('visits/perch'),
+  ...depthScripts.map(loadSquareScript)]).then(async () => {
   if (story) {
     visitSquare = window.NVWellspring({
       paint, motion: () => !paused, wipe(value) { p = value; paint(); },

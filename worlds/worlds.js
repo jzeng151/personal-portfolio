@@ -8,6 +8,13 @@ const art = el('art'), stage = el('stage'), plate = el('plate'), pins = el('pins
 const panel = el('panel'), dialog = el('workshop');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-aspect-ratio: 1/1)');
+// The URL wins even if the shared graphics helper is missing or predates this mode.
+const requestedQuality = new URLSearchParams(location.search).get('quality');
+const illustrated = requestedQuality === 'illustrated';
+if (illustrated) {
+  document.body.dataset.quality = 'illustrated';
+  if (window.NightStudio) delete window.NightStudio;
+}
 
 const EMAIL = 'jason.zeng@pursuit.org';
 const PROJECT_CUES = {
@@ -102,7 +109,8 @@ function showRoute(v, place, returnTo) {
 function storyPage(page) {
   const url = new URL(page, location.href);
   if (new URL(location.href).searchParams.get('controls')==='classic') url.searchParams.set('controls','classic');
-  window.NightQuality?.carry(url);
+  if (!illustrated && window.NightQuality) NightQuality.carry(url);
+  else if (['illustrated','low','balanced','high'].includes(requestedQuality)) url.searchParams.set('quality',requestedQuality);
   if (!motion && !reduced.matches) url.searchParams.set('motion','off');
   if (['#market','#flood','#ruins'].includes(location.hash)) url.hash=location.hash;
   return url;
@@ -245,7 +253,12 @@ function selectObject(id, point, immediate = false) {
     // Start fetching only the selected world during the approach. A cancelled
     // flight may warm the cache, but only the destination can mount a scene.
     const project=projectFor(id);
-    if (motion && !immediate && project?.art) loadWorld(id,project,true).catch(()=>{});
+    if (motion && !immediate) {
+      if (id==='explore') {
+        loadHome('atlas',true).catch(()=>{});
+        document.fonts?.load('italic 500 18px Newsreader').catch(()=>{});
+      } else if (project?.art) loadWorld(id,project,true).catch(()=>{});
+    }
     viewer.fly(id, arrive, point, immediate);
     return;
   }
@@ -586,6 +599,9 @@ function showIllustration() {
 }
 let surface, observatory, generation=0, prepared;
 function ensureSurface() {
+  surface ||= NightQuality.takeSurface?.();
+  // A failed early probe is authoritative for this attempt, not for Retry.
+  if (surface===null) return false;
   if (surface && !surface.context.isContextLost()) return true;
   if (surface) {
     // A loss event can still be queued when the next scene finishes loading.
@@ -626,9 +642,9 @@ function arrival(loading) {
   const status=el('arrival');
   document.body.classList.toggle('opening',loading);
   if (loading) delete document.body.dataset.graphicsError;
-  status.hidden=false;
+  status.hidden=illustrated;
   status.firstElementChild.textContent=loading?'Opening in 3D…':'Illustrated view';
-  el('retry-3d').hidden=loading;
+  el('retry-3d').hidden=loading || illustrated;
   el('mode-label').textContent=status.firstElementChild.textContent;
 }
 el('retry-3d').onclick=()=>{
@@ -667,17 +683,31 @@ function rendererFailed(error) {
 // Only navigation supersedes an arrival. In particular a canvas pick on pointerup
 // can start the next route *before* the browser dispatches its trailing click.
 // Hold the finished scene while the visitor is reading or touching the preview.
-function presentScene() {
+async function presentScene() {
   if (!prepared || document.hidden || inspection || dialog.open || swipe || window.NVLoft?.reading || window.NVVisits?.reading) return;
-  const {kind,images}=prepared;
+  const {kind,images,warmed}=prepared;
+  const token=generation;
   prepared=null;
   try {
     // Reuse the downloaded scene if the host discarded our inactive canvas.
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
     observatory ||= NightVisits.openObservatory({host:el('main'),state:sceneState,pick:selectObject,onFailure:rendererFailed,surface});
+    if (screen==='home' && !window.NightStudio && !warmed && typeof observatory.prepareHome==='function') {
+      await observatory.prepareHome({kind,images,variant,screen});
+      // Let input and the loading view run between building and drawing. Check
+      // ownership again: a link, modal or context loss can intervene here.
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if (token!==generation) return;
+      prepared={kind,images,warmed:true};
+      return presentScene();
+    }
     if (screen==='home') homeImages.set(kind,images);
     showScene(kind,images);
-  } catch (error) {surface=null;NightQuality.safeMode();fallback(error,'initialization');}
+  } catch (error) {
+    if (token!==generation) return;
+    observatory?.fail(error);
+    surface=null;NightQuality.safeMode();fallback(error,'initialization');
+  }
 }
 document.addEventListener('visibilitychange',presentScene);
 // Keep the second chance a direct visit had after a failed deferred script.
@@ -702,6 +732,26 @@ async function loadTextiles({shelf=false}={}) {
   if (!shelf) return pattern;
   await Promise.all([pattern,loadShelfModel()]);
   return NVPerch.ready;
+}
+const blankHomeScenes=new Set();
+function loadHome(kind,preload=false) {
+  const scene=kind==='atlas' ? 'space' : kind;
+  const builder=kind==='atlas' ? 'buildSpace' : 'buildStudy';
+  const ready=()=>{
+    if (typeof NightVisits[builder]==='function') return true;
+    // Bypass a cached blank 200 on the next flight or explicit Retry 3D.
+    blankHomeScenes.add(scene);
+    return false;
+  };
+  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(images=>{
+    // Start the image decoders while Three downloads. A hidden tab can
+    // postpone decode promises indefinitely, so never gate a draw on them.
+    if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
+    return images;
+  });
+  return Promise.all([art,
+    loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
+    kind==='study' && loadTextiles()]).then(([images])=>images);
 }
 // Both daylight offices look out on the same district. Load it with the room,
 // not the optional Studio furniture (and never on a plain Classic walk).
@@ -763,14 +813,12 @@ async function syncScene() {
   viewer=null;
   document.body.classList.remove('immersive');
   const world=Nightfall.world;
+  if (illustrated) return fallback(null,'requested');
   if (!window.NightQuality) return fallback(null,'assets');
   arrival(true);
   try {
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
-    const content=world ? loadWorld(screen,world) : Promise.all([
-      screen==='home' && (homeImages.get(kind) || Nightfall.load(kind)), loadScript(`scenes/${name}.js`),
-      kind==='study' && loadTextiles()
-    ]).then(([images])=>images);
+    const content=world ? loadWorld(screen,world) : screen==='home' ? loadHome(kind) : loadScript(`scenes/${name}.js`);
     const [images]=await Promise.all([content,loadScript('vendor/three.min.js').then(()=>loadScript('observatory.js')),loadEdition(name)]);
     if (token!==generation) return;
     // A direct project visit may have skipped its controls before the perch recovered.
