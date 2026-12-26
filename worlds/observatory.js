@@ -25,7 +25,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   let width = 0, height = 0, aspectBuilt = 0, frame = 0, last = 0, elapsed = 0;
   let yaw = 0, pitch = 0, hoverX = 0, hoverY = 0, drawnX = 0, drawnY = 0, dead = false;
   const eye = new T.Vector3(), aim = new T.Vector3(), forward = new T.Vector3();
-  let passage;
+  let passage, slowDustFrames=0;
   const turnBar=document.getElementById('turn');
   const turnButtons=[...turnBar.children];
   function leavePath() {
@@ -93,6 +93,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   function set(next) {
     if (dead) return;
     NightQuality.reset();
+    slowDustFrames=0;
     if (!canvas.isConnected) host.prepend(canvas);
     endFlight(); const nextKey = next.kind + '/' + next.variant;
     context = next; const resized = size();
@@ -266,9 +267,21 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       if (!context || dead || document.hidden || current.modal) {last=0;NightQuality.reset();return;}
       // The Studio chart is slow-moving. Limit its idle redraws, not flights.
       if(context.kind==='atlas' && place.update && !flight && current.motion && last && now-last<60){wake();return;}
-      if (flight || !current.motion || context.kind==='atlas') NightQuality.reset();
-      else if (NightQuality.sample(now)) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      const adaptive=!flight && current.motion && context.kind!=='atlas';
+      if (!adaptive) NightQuality.reset();
+      const resized=adaptive && NightQuality.sample(now);
+      if (resized) renderer.setPixelRatio(NightQuality.ratio(width,height));
+      // Only the dust moves in the resting attic. Sample the real callback
+      // cadence above, but leave full-rate drawing to turns and flights.
+      const dustOnly=adaptive && context.kind==='study' && !place.draw &&
+        Math.abs(yaw+hoverX-drawnX)+Math.abs(pitch+hoverY-drawnY)<.00001;
+      if (dustOnly && !resized && last && now-last<60) {wake();return;}
+      if (!current.motion) slowDustFrames=0;
+      else if (dustOnly && last) slowDustFrames=now-last>150 ? slowDustFrames+1 : 0;
       draw(now,false,current);
+      // A software renderer can take hundreds of milliseconds per frame.
+      // Park the room until input wakes it rather than filling the GPU queue.
+      if (dustOnly && slowDustFrames>=3) {last=0;NightQuality.reset();return;}
       const s=state();
       if (!context || s.modal || (context.kind === 'atlas' && !place.update && !flight?.arrive)) {last=0;return;}
       if (flight?.arrive || s.motion) wake();
@@ -434,7 +447,7 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   });
   const observer=new ResizeObserver(()=>{
     if (!context || dead) return;
-    try {if(size()){build(true);if(flight) flight.reframe=true;refreshPins(labels.map(l=>l.node));wake();}} catch(e){fail(e);}
+    try {if(size()){build(true);if(flight) flight.reframe=true;refreshPins(labels.map(l=>l.node));last=0;wake();}} catch(e){fail(e);}
   });
   observer.observe(host);
   function fail(error) {
