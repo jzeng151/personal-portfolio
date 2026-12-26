@@ -16,6 +16,18 @@ async function phone(t, motion='reduce') {
   return page;
 }
 const live='body.immersive:has(.passage) #world-view';
+test('the live attic and chart each transfer less than half their original artwork budget',async t=>{
+  const p=await phone(t);
+  for(const [view,limit] of [['attic',480000],['chart',550000]]) {
+    await p.goto(base+'?view='+view);
+    await p.waitForSelector('body.immersive #world-view');
+    const bytes=await p.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.includes('/assets/night/') && !r.name.endsWith('.woff2'))
+      .reduce((n,r)=>n+r.decodedBodySize,0));
+    assert.ok(bytes>0 && bytes<limit,`${view}: ${bytes} bytes`);
+    assert.equal(await p.locator('#pins button').count(),5);
+  }
+});
 test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{
