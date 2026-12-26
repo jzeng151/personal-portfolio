@@ -10,12 +10,13 @@
   function batch(T, parent, gloss, stepped=false) {
     const position = [], normal = [], color = [], indices = [];
     const pose = new T.Object3D(), n = new T.Matrix3(), point = new T.Vector3();
-    function add(shape, tint, at, size, rotation = [0,0,0]) {
+    function add(shape, tint, at, size, rotation = [0,0,0], placement) {
       const rgb = new T.Color(tint), offset = position.length / 3;
       pose.position.fromArray(at);
       pose.scale.fromArray(size);
       pose.rotation.set(...rotation);
       pose.updateMatrix();
+      if (placement) pose.matrix.premultiply(placement);
       n.getNormalMatrix(pose.matrix);
       const a = shape.attributes;
       for (let i = 0; i < a.position.count; i++) {
@@ -68,35 +69,33 @@
     return {add, build};
   }
 
-  function cover(T, group, id, lettering) {
-    const [cloth,spine,emblem] = perch.covers[id];
-    const paper = document.createElement('canvas');
-    paper.width = 256; paper.height = 352;
-    const c = paper.getContext('2d');
-    c.fillStyle = cloth; c.fillRect(0,0,256,352);
-    c.fillStyle = spine; c.fillRect(0,0,34,352);
-    c.fillStyle = '#130d233d'; c.fillRect(34,0,8,352);
-    for (let i=0; i<352; i+=4) {
-      c.fillStyle = '#17111e20'; c.fillRect(0,i,256,1);
-      c.fillStyle = '#fdf5c815'; c.fillRect(i,0,1,352);
+  function cover(T, group, id, placement) {
+    const paper = perch.jacket(id, true);
+    const map = new T.CanvasTexture(paper);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    paper.ready.then(() => { map.needsUpdate=true; });
+
+    // A continuous strip from the rear hinge around the rounded spine to
+    // the front fore edge. Keep the projected outline and ray split intact.
+    const profile = [
+      [-1.14,-.111,0], [-1.192,-.094,8], [-1.213,-.068,20],
+      [-1.216,0,64], [-1.213,.068,108], [-1.192,.094,120],
+      [-1.14,.121,128], [-1.094,.112,154], [-.597,.112,448]
+    ];
+    const wrap = new T.PlaneGeometry(1,1,profile.length-1,1);
+    for (let row=0; row<2; row++) {
+      profile.forEach(([x,z,u],i) => {
+        const vertex = row*profile.length+i;
+        wrap.attributes.position.setXYZ(vertex,x,row ? -.3975 : .3975,z);
+        wrap.attributes.uv.setX(vertex,u/paper.width);
+      });
     }
-    c.strokeStyle = '#f6d895'; c.lineWidth = 6; c.strokeRect(18,17,222,318);
-    c.lineWidth = 2; c.strokeRect(54,30,173,291);
-    c.fillStyle = '#ffe6a8';
-    for (const y of [46,66,281,301]) c.fillRect(0,y,37,9);
-    c.save();c.translate(-48,-89); c.scale(5.8,5.8);
-    if(!lettering)c.lineCap = c.lineJoin = 'round';
-    c.lineWidth = lettering ? 3.5 : 2.6; c.strokeStyle = spine;
-    const badge = new Path2D(emblem);
-    c.stroke(badge); c.lineWidth = lettering ? 2.15 : 1.55; c.strokeStyle = '#fff2bc'; c.stroke(badge);
-    c.restore();c.textAlign='center';c.font='bold 45px Georgia,serif';
-    c.fillStyle=spine;c.fillRect(45,42,192,63);
-    c.fillStyle='#fff2bc';
-    if(lettering)lettering(c,'BOOK',140,49,7,184);
-    else c.fillText('BOOK',140,89);
-    const map = new T.CanvasTexture(paper); map.colorSpace = T.SRGBColorSpace;
-    const face = new T.Mesh(new T.PlaneGeometry(.565,.795),new T.MeshBasicMaterial({map}));
-    face.rotation.x=-.19; face.position.set(-.88,.414,.12); group.add(face);
+    const face = new T.Mesh(wrap,new T.MeshBasicMaterial({map}));
+    face.name = `${id} · book jacket`;
+    face.rotation.x=-.19; face.position.set(0,.393,.01);
+    face.applyMatrix4(placement);
+    group.add(face);
   }
 
   function shadows(T,group,stepped) {
@@ -118,7 +117,7 @@
     mesh.rotation.x=-Math.PI/2;mesh.position.y=.009;group.add(mesh);
   }
 
-  perch.model = (T,id,lettering) => {
+  perch.model = (T,id) => {
     const group=new T.Group();group.name=`${id} · observatory keepsakes`;
     const pixel=id==='planet';
     const soft=batch(T,group,false), metal=batch(T,group,true,pixel);
@@ -126,12 +125,17 @@
     const brass=0xffbc55, copper=0xa95b2e, ebony=0x291826;
     // The book leans back onto its boards. Reveal the fore edge, the top of the
     // page block, a ribbon and a stamped emblem specific to this project.
-    const spine=perch.covers[id][1];
-    soft.add(box,0xf7cf90,[-.88,.391,.012],[.54,.76,.174],[-.19,0,0]);
-    for (const z of [-.095,.095]) soft.add(box,spine,[-.88,.393+z*.19,.01+z],[.58,.80,.026],[-.19,0,0]);
-    soft.add(tube,spine,[-1.14,.396,.01],[.071,.79,.119],[-.19,0,0]);
-    soft.add(box,0xb43632,[-.71,.071,.209],[.074,.134,.018],[-.27,0,-.08]);
-    cover(T,group,id,lettering);
+    const spine=perch.covers[id].cloth;
+    // Turn only the volume about its base to show the bound edge, leaving
+    // the tripod and its shared batch on their original marks.
+    const book = new T.Matrix4().makeTranslation(-.59,0,.12)
+      .multiply(new T.Matrix4().makeRotationY(.22))
+      .multiply(new T.Matrix4().makeTranslation(.59,0,-.12));
+    soft.add(box,0xf7cf90,[-.88,.391,.012],[.54,.76,.174],[-.19,0,0],book);
+    for (const z of [-.095,.095]) soft.add(box,spine,[-.88,.393+z*.19,.01+z],[.58,.80,.026],[-.19,0,0],book);
+    soft.add(tube,spine,[-1.14,.393,.01],[.069,.79,.108],[-.19,0,0],book);
+    soft.add(box,0xb43632,[-.71,.071,.209],[.074,.134,.018],[-.27,0,-.08],book);
+    cover(T,group,id,book);
 
     // Tripod, cradle, counterweight, drawtube and an angled objective lens.
     for (const [x,z] of [[-.21,.16],[.21,.16],[0,-.19]]) {

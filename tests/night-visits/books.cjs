@@ -69,9 +69,17 @@ test('each illustrated book opens, turns both ways and leads straight to its own
     const cover = button(`${name} ${subject}`);
     assert.ok(await cover.isVisible(), `Cover name must include ${name} and ${subject}`);
     await cover.locator('img').evaluate(image => image.decode());
+    assert.ok((await cover.locator('img').getAttribute('src')).endsWith(`assets/spines/${id}.webp`));
     await cover.press('Enter');
     assert.ok(await book.getByRole('heading', {name, exact: true}).isVisible());
+    const corner = async (label, side) => assert.ok(await button(label).evaluate((el, side) => {
+      const page = el.closest('.nv-binding').getBoundingClientRect();
+      const target = el.getBoundingClientRect();
+      return Math.abs(page[side] - target[side]) < 24 && Math.abs(page.bottom - target.bottom) < 24;
+    }, side));
+    await corner('Next spread', 'right');
     await button('Next spread').press('Enter');
+    await corner('Previous spread', 'left');
     assert.ok(await button('Previous spread').isVisible());
     await button('Previous spread').press('Space');
     const scene = button(/^Visit /);
@@ -84,6 +92,136 @@ test('each illustrated book opens, turns both ways and leads straight to its own
   }
   await button('Close').press('Enter');
   assert.equal(await book.isVisible(), false);
+});
+
+test('curved arrows lift the paper on hover without committing a turn', async t => {
+  const {page, book, button} = await mount(t, 'soilsense', {reducedMotion:'no-preference'});
+  for (const label of ['Next spread', 'Previous spread']) {
+    const arrow = button(label);
+    assert.equal((await arrow.textContent()).trim(), '');
+    assert.equal(await arrow.locator('svg').count(), 1);
+    const paper = book.locator('.nv-spread:not([hidden]) .nv-leaf').nth(label === 'Next spread' ? 1 : 0);
+    const clip = () => paper.evaluate(el => getComputedStyle(el).clipPath);
+    const flat = await clip();
+    const print = arrow.locator('svg');
+    const ink = await print.boundingBox();
+    await arrow.hover();
+    assert.deepEqual(await print.boundingBox(), ink, 'the arrow stays printed as the corner lifts');
+    await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.deepEqual(await print.boundingBox(), ink, 'the lifted corner leaves the ink in place');
+    assert.notEqual(await clip(), flat);
+    const curl = await arrow.evaluate(el => getComputedStyle(el, '::after').width);
+    assert.ok(parseFloat(curl) > 48, 'the curl reaches further into the paper');
+    assert.equal(await book.locator('.nv-turning').count(), 0);
+    await page.mouse.move(5,5);
+    await paper.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    assert.equal(await clip(), flat);
+    assert.deepEqual(await print.boundingBox(), ink);
+    await arrow.click();
+    await book.locator('.nv-turning').waitFor({state:'detached'});
+  }
+});
+
+test('the illustration stays unfiltered and both spreads share one desktop binding', async t => {
+  const {book, button} = await mount(t, undefined, {viewport:{width:1366,height:768}});
+  for (const [name, subject] of Object.values(projects)) {
+    await button(`${name} ${subject}`).click();
+    const image = book.locator('.nv-portal img');
+    await image.evaluate(el => el.decode());
+    await image.hover();
+    assert.equal(await image.evaluate(el => getComputedStyle(el).filter), 'none', name);
+    const binding = book.locator('.nv-binding');
+    const size = await binding.boundingBox();
+    await button('Next spread').click();
+    assert.deepEqual(await binding.boundingBox(), size, name);
+    assert.equal(await image.isVisible(), false);
+    if (name === 'SoilSense') {
+      const paper = await book.locator('.nv-path button').first().evaluate(el => getComputedStyle(el, '::before').backgroundImage);
+      assert.equal(paper, 'none');
+    }
+    await button('Previous spread').click();
+    assert.deepEqual(await binding.boundingBox(), size, name);
+    await button('Back to shelf').click();
+  }
+});
+
+test('a selected spine lifts, opens, folds shut and returns to its own slot', async t => {
+  const {book, button} = await mount(t, undefined, {reducedMotion:'no-preference'});
+  const spine = button('SoilSense Crop planning');
+  await spine.click();
+  await book.locator('.nv-case[inert]').waitFor();
+  const board = await book.locator('.nv-board').elementHandle();
+  const seam = await book.evaluate(root => {
+    const spine = root.querySelector('.nv-cover[data-volume=soilsense]');
+    const cover = root.querySelector('.nv-board');
+    for (const el of [spine, cover]) {
+      const motion = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform);
+      motion.currentTime = motion.effect.getTiming().duration / 2;
+    }
+    const a = spine.getBoundingClientRect(), b = cover.getBoundingClientRect();
+    return a.width > 10 && b.width > 10 && Math.abs(a.right - b.left) < 2;
+  });
+  assert.ok(seam, 'the spine and cover must meet throughout the rotation');
+  await book.locator('.nv-binding[inert]').waitFor();
+  assert.ok(await board.evaluate(el => el.isConnected), 'keep the same board through the hinge');
+  const covers = book.locator('.nv-spread:not([hidden]) .nv-cover-half');
+  const checkHinge = async () => {
+    assert.equal(await covers.count(), 2);
+    const pose = await covers.evaluateAll(([left, right]) => {
+      const leaf = left.parentElement.querySelector('.nv-leaf');
+      const animations = [left, leaf].map(el => el.getAnimations()[0]);
+      return {
+        rotation: animations.map(a => a.effect.getKeyframes().map(f => f.transform)),
+        direction: animations.map(a => a.effect.getTiming().direction),
+        fixed: !right.getAnimations().length,
+        cloth: getComputedStyle(right).backgroundColor
+      };
+    });
+    assert.deepEqual(pose.rotation[0], pose.rotation[1]);
+    assert.equal(pose.direction[0], pose.direction[1]);
+    assert.ok(pose.fixed);
+    assert.notEqual(pose.cloth, 'rgba(0, 0, 0, 0)');
+  };
+  await checkHinge();
+  await button('Next spread').click();
+  await book.locator('.nv-turning').waitFor();
+  assert.equal(await book.locator('.nv-spread:not([hidden])').count(), 2);
+  assert.equal(await book.locator('.nv-leaf.nv-swing').count(), 2);
+  await button('Previous spread').click();
+  await book.locator('.nv-turning').waitFor();
+  assert.equal(await book.locator('.nv-leaf.nv-swing').count(), 2);
+  await button('Back to shelf').click();
+  await book.locator('.nv-board').waitFor({state:'attached'});
+  await checkHinge();
+  await book.locator('.nv-case[inert]').waitFor();
+  await book.locator('.nv-case:not([inert])').waitFor();
+  assert.ok(await spine.evaluate(el => el === document.activeElement));
+});
+
+test('Enter repeat cannot close a turn and one shelf click queues the return', async t => {
+  const {page, book, button} = await mount(t, 'renshuu', {reducedMotion:'no-preference'});
+  await button('Next spread').focus();
+  await page.keyboard.down('Enter');
+  await book.locator('.nv-turning').waitFor();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  assert.ok(await book.isVisible());
+  await button('Back to shelf').click({timeout:600});
+  await book.locator('.nv-case:not([inert])').waitFor();
+  assert.ok(await button('renshuu Japanese conversation').evaluate(el => el === document.activeElement));
+});
+
+test('phone turns lift the current sheet from flat in both directions', async t => {
+  const {book, button} = await mount(t, 'renshuu', {
+    reducedMotion:'no-preference', viewport:{width:390,height:844}, hasTouch:true
+  });
+  for (const [label, side] of [['Next spread','first'], ['Previous spread','last']]) {
+    await button(label).tap();
+    const sheet = book.locator(`.nv-spread.nv-swing:${side}-child`);
+    const angle = await sheet.evaluate(el => el.getAnimations()[0].effect.getKeyframes()[0].transform);
+    assert.match(angle, /rotateY\(0deg\)/);
+    await book.locator('.nv-turning').waitFor({state:'detached'});
+  }
 });
 
 test('direct entry, printed links and on-demand recordings with a keyboard return', async t => {

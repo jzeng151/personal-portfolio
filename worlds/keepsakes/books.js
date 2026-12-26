@@ -440,12 +440,153 @@
   }
 
   const demonstrations = {planet: chicken, soilsense: research, popengine: permits, renshuu: receipts, betwixt: writing};
+  const turnArrow = `<svg aria-hidden="true" viewBox="0 0 36 30" fill="none" stroke="currentColor"
+    stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 23C7 12 17 9 30 12M22 4l9 8-10 7"/>
+  </svg>`;
+
+  const still = root => !root.animate || document.body.matches('.still,.paused') ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Carry the same cloth board through both stages, meeting at one closed pose.
+  async function moveBook(root, id, render, returning = false) {
+    if (root.matches('.nv-moving,.nv-turning')) return;
+    if (still(root)) return render();
+    const dialog = root.closest('dialog');
+    const view = (dialog || root).getBoundingClientRect();
+    const wide = root.clientWidth > 740;
+    const width = Math.min(view.width * (wide ? .39 : .84), view.height * .69);
+    const height = Math.min(view.height * .81, width * 1.52);
+    const board = document.createElement('div');
+    board.className = 'nv-board';
+    board.dataset.volume = id;
+    board.setAttribute('aria-hidden', 'true');
+    board.innerHTML = `${emblem(id)}<strong>${volumes[id].title}</strong>`;
+    board.style.width = `${width}px`;
+    board.style.height = `${height}px`;
+    function placeBoard() {
+      root.append(board);
+      const bounds = root.getBoundingClientRect();
+      board.style.left = `${view.left + (view.width - width) / 2 - bounds.left}px`;
+      board.style.top = `${view.top + (view.height - height) / 2 - bounds.top}px`;
+      return board.getBoundingClientRect();
+    }
+    const play = (node, frames, duration) => node.animate(frames, {
+      duration, direction: returning ? 'reverse' : 'normal', fill: 'both', easing: 'ease-in-out'
+    });
+    async function stage(node, animations) {
+      const back = root.querySelector('.nv-shelf');
+      if (back) back.disabled = true;
+      root.focus({preventScroll: true});
+      node.inert = true;
+      await Promise.allSettled(animations.map(animation => animation.finished));
+      animations.forEach(animation => animation.cancel());
+      node.inert = false;
+      if (back) back.disabled = false;
+    }
+    function lift() {
+      const shelf = root.querySelector('.nv-case');
+      const spine = shelf.querySelector(`[data-volume="${id}"]`);
+      // Freeze any in-flight hover offset before the shelf loses focus.
+      const offset = getComputedStyle(spine).translate;
+      spine.style.transition = 'none';
+      spine.style.translate = offset;
+      const box = spine.getBoundingClientRect();
+      const cover = placeBoard();
+      // Project perpendicular faces about their common edge. On a narrow
+      // shelf the books lie flat, so the board rises from the top edge.
+      const edge = wide ? [box.right, box.top + box.height / 2] : [box.left + box.width / 2, box.top];
+      const joint = wide ? [cover.left, cover.top + height / 2] : [cover.left + width / 2, cover.bottom];
+      const side = [], face = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const angle = Math.max(0, (t - .18) / .82) * Math.PI / 2;
+        const reveal = Math.sin(angle), depth = Math.cos(angle);
+        const rise = Math.sin(Math.PI * t);
+        const x = (joint[0] - edge[0]) * t + (wide ? box.width * rise * .32 : 0);
+        const y = (joint[1] - edge[1]) * t - rise * (wide ? 30 : box.height * .38);
+        const length = wide ? box.height + (height - box.height) * t : box.width + (width - box.width) * t;
+        const spineScale = wide ? [depth, length / box.height] : [length / box.width, depth];
+        const coverScale = wide ? [reveal, length / height] : [length / width, reveal];
+        side.push({transform:`translate(${x}px,${y}px) scale(${spineScale})`});
+        face.push({transform:`translate(${edge[0] + x - joint[0]}px,${edge[1] + y - joint[1]}px) scale(${coverScale})`});
+      }
+      const surroundings = shelf.querySelectorAll(`.nv-timber,.nv-cover:not([data-volume="${id}"])`);
+      spine.style.zIndex = '2';
+      spine.style.transformOrigin = wide ? 'right' : 'top';
+      board.style.transformOrigin = wide ? 'left' : 'bottom';
+      return stage(shelf, [
+        play(spine, side, 960), play(board, face, 960),
+        ...Array.from(surroundings, node => play(node, [{opacity: 1}, {opacity: 1, offset: .25}, {opacity: 0}], 960))
+      ]).finally(() => {
+        for (const name of ['z-index','translate','transition','transform-origin']) spine.style.removeProperty(name);
+      });
+    }
+    async function unfold() {
+      const binding = root.querySelector('.nv-binding');
+      const cover = placeBoard();
+      const box = binding.getBoundingClientRect();
+      const pageWidth = box.width / (wide ? 2 : 1);
+      const x = box.right - pageWidth - cover.left, y = box.top - cover.top;
+      // A stacked spread can be several screens tall. Keep the closed book
+      // sized to the visible paper even when a demo loads during the turn.
+      const paperHeight = wide ? box.height : Math.min(box.height, view.height);
+      const sx = pageWidth / width, sy = paperHeight / height;
+      // Put the title face on the same hinge as the paper while the book scales.
+      binding.append(board);
+      board.style.left = wide ? '50%' : '0';
+      board.style.top = `${(paperHeight - height) / 2}px`;
+      board.style.transformOrigin = 'left center';
+      binding.style.transformOrigin = wide ? 'center top' : 'left top';
+      const spread = binding.querySelector('.nv-spread:not([hidden])');
+      const duration = 1080;
+      const hinge = angle => `perspective(6000px) rotateY(${angle}deg)`;
+      const closed = `translate(${-x}px,${-y}px) scale(${1/sx},${1/sy})`;
+      const flat = 'translate(0px,0px) scale(1,1)';
+      const edge = `inset(-100% -100% calc(100% - ${paperHeight}px) -100%)`;
+      // Don't unroll a long phone spread below the cover before it opens.
+      const layout = wide ? [{transform:closed}, {transform:flat}] : [
+        {transform:closed, clipPath:edge},
+        {transform:flat, clipPath:edge, offset:.5},
+        {transform:flat, clipPath:'inset(-100% -100% -10% -100%)'}
+      ];
+      const animations = [
+        play(binding, layout, duration),
+        play(board, [0, -180].map(angle => ({
+          transform:`${hinge(angle)} scale(${sx},${sy})`
+        })), duration)
+      ];
+      if (wide) {
+        // The rear board stays under the right page while the front lining
+        // and first leaf swing together, including on the way back to the shelf.
+        const opening = [180, 0].map(angle => ({transform:hinge(angle)}));
+        animations.push(play(spread.querySelector('.nv-cover-half'), opening, duration));
+        animations.push(play(spread.querySelector('.nv-leaf'), opening, duration));
+        animations.push(play(spread.querySelector('.nv-corner'),
+          [{opacity:0}, {opacity:0,offset:.8}, {opacity:1}], duration));
+      }
+      await stage(binding, animations);
+      binding.style.removeProperty('transform-origin');
+    }
+    root.classList.add('nv-moving');
+    try {
+      await (returning ? unfold() : lift());
+      if (!root.isConnected || (dialog && !dialog.open)) return;
+      render();
+      await (returning ? lift() : unfold());
+    } finally {
+      board.remove();
+      root.classList.remove('nv-moving');
+      root.querySelector(returning ? `[data-volume="${id}"]` : 'h2')?.focus({preventScroll: true});
+    }
+  }
 
   function open(host, options, initial) {
     // Standalone Wellspring opens its own book. The attic can preselect any spine.
     const {visit, close, outcome, keepsake, currentWorld = initial} = options;
     const root = document.createElement('section');
     root.className = 'nv-books';
+    root.tabIndex = -1;
     host.replaceChildren(root);
     const scroller = scrollBox(host);
     const find = selector => root.querySelector(selector);
@@ -460,28 +601,28 @@
       root.removeAttribute('data-volume');
       show(`<div class="nv-rail">${dismiss}</div>
         <div class="nv-case">
-          <div class="nv-plaque"><h2 tabindex="-1">Project books</h2></div>
           <div class="nv-stack">${ids.map((id, index) => `
             <button type="button" class="nv-cover" data-volume="${id}">
               <span class="nv-number" aria-hidden="true" data-numeral="${numerals[index]}"></span>
-              <span class="nv-medallion"><img alt="" src="${poster(id)}"></span>
+              <span class="nv-medallion"><img alt="" src="${asset(`assets/spines/${id}.webp`)}"></span>
               <span class="nv-name">${volumes[id].title} <small>${volumes[id].subject}</small></span>${emblem(id)}
             </button>`).join('')}
           </div>
           <div class="nv-timber"></div>
-        </div>`, returnTo ? `[data-volume="${returnTo}"]` : 'h2');
+        </div>`, returnTo ? `[data-volume="${returnTo}"]` : '.nv-cover');
       for (const cover of root.querySelectorAll('.nv-cover')) {
-        cover.onclick = () => read(cover.dataset.volume);
+        const id = cover.dataset.volume;
+        cover.onclick = () => moveBook(root, id, () => read(id, true));
       }
       if (returnTo) find(`[data-volume="${returnTo}"]`).scrollIntoView({block: 'nearest'});
     }
-    function read(id) {
+    function read(id, fromShelf = false) {
       const book = volumes[id];
+      const boards = '<span class="nv-cover-half" aria-hidden="true"></span>'.repeat(2);
       root.dataset.volume = id;
       show(`<div class="nv-rail">
           <button type="button" class="nv-shelf" aria-label="Back to shelf"><span aria-hidden="true">←</span><b>Back to</b> shelf</button>
-          <button type="button" class="nv-corner nv-next">Next spread</button>
-          <button type="button" class="nv-corner nv-previous" hidden>Previous spread</button>${dismiss}
+          ${dismiss}
         </div>
         <article class="nv-binding">
           <div class="nv-spread">
@@ -495,6 +636,8 @@
               <h3>${book.origin}</h3><p>${book.story}</p>
               <div class="nv-evidence"></div>
             </div>
+            <button type="button" class="nv-corner nv-next" aria-label="Next spread">${turnArrow}</button>
+            ${boards}
           </div>
           <div class="nv-spread" hidden>
             <div class="nv-leaf"><div class="nv-folio">${emblem(id)} ${book.title}</div>
@@ -502,6 +645,8 @@
               <div class="nv-notes"></div>
             </div>
             <div class="nv-leaf nv-example"></div>
+            <button type="button" class="nv-corner nv-previous" aria-label="Previous spread">${turnArrow}</button>
+            ${boards}
           </div>
         </article>`, 'h2');
       printResources(root, id);
@@ -512,7 +657,18 @@
         find('.nv-portal').before(note);
       }
       demonstrations[id]?.({root, outcome, evidence: find('.nv-evidence'), notes: find('.nv-notes'), example: find('.nv-example')});
-      find('.nv-shelf').onclick = () => shelf(id);
+      const putAway = () => moveBook(root, id, () => shelf(id), true);
+      let returnAfterTurn = false;
+      find('.nv-shelf').onclick = () => {
+        if (root.matches('.nv-turning')) returnAfterTurn = true;
+        else putAway();
+      };
+      // A direct visit has no shelf to return through. Escape always exits
+      // immediately, including while the cover is moving.
+      if (fromShelf) find('.nv-dismiss').onclick = async () => {
+        if (!root.matches('.nv-moving,.nv-turning')) await putAway();
+        if (root.isConnected && root.closest('dialog')?.open) close();
+      };
       // Only the open volume requests a full-size capture. The shelf stays lightweight.
       const photo = find('.nv-portal img');
       photo.onerror = () => { photo.onerror = null; photo.src = poster(id); };
@@ -522,12 +678,58 @@
         NVLanding.depart(root, id, () => visit(id));
       };
       const [front, back] = root.querySelectorAll('.nv-spread');
-      function turn(forward) {
-        front.hidden = forward;
-        back.hidden = !forward;
-        find('.nv-next').hidden = forward;
-        find('.nv-previous').hidden = !forward;
+      async function turn(forward) {
+        if (root.matches('.nv-turning,.nv-moving')) return;
+        const [outgoing, incoming] = forward ? [front, back] : [back, front];
+        if (!still(root)) {
+          const binding = find('.nv-binding');
+          const top = outgoing.getBoundingClientRect().top;
+          root.classList.add('nv-turning');
+          // A held Enter must not activate Close while the pages are inert.
+          root.focus({preventScroll:true});
+          binding.inert = true;
+          incoming.hidden = false;
+          scroller.scrollTop = 0;
+          const shift = top - outgoing.getBoundingClientRect().top;
+          const animations = [];
+          const swing = (node, from, to) => {
+            node.classList.add('nv-swing');
+            const pose = angle => ({transform:`perspective(2400px) rotateY(${angle}deg)`});
+            animations.push(node.animate([
+              {...pose(from), filter:'brightness(1)'},
+              {...pose((from + to) / 2), filter:'brightness(.83)'},
+              {...pose(to), filter:'brightness(1)'}
+            ], {duration:820, easing:'cubic-bezier(.42,0,.58,1)', fill:'both'}));
+          };
+          // Keep both spreads in the same grid cell. The right page of the
+          // first spread and left page of the second are one two-sided sheet.
+          if (getComputedStyle(front).display === 'grid') {
+            for (const leaf of outgoing.querySelectorAll('.nv-leaf')) leaf.style.translate = `0 ${shift}px`;
+            outgoing.children[forward ? 0 : 1].classList.add('nv-under');
+            swing(front.children[1], forward ? 0 : -180, forward ? -180 : 0);
+            swing(back.children[0], forward ? 180 : 0, forward ? 0 : 180);
+          } else {
+            // Lift the flat sheet from the tapped corner in either direction.
+            outgoing.style.translate = `0 ${shift}px`;
+            swing(outgoing, 0, forward ? -90 : 90);
+          }
+          await Promise.allSettled(animations.map(animation => animation.finished));
+          animations.forEach(animation => animation.cancel());
+          for (const el of binding.querySelectorAll('.nv-spread,.nv-leaf')) {
+            el.classList.remove('nv-swing','nv-under');
+            el.style.removeProperty('translate');
+          }
+          if (!root.isConnected) return;
+          binding.inert = false;
+          root.classList.remove('nv-turning');
+        }
+        // Narrow spreads scroll inside the binding. Reset after the swing so
+        // the next turn reveals the heading without moving the outgoing page.
+        outgoing.scrollTop = 0;
+        outgoing.hidden = true;
+        incoming.hidden = false;
         scroller.scrollTop = 0;
+        if (returnAfterTurn) return putAway();
         const heading = forward ? back.querySelector('h3') : find('h2');
         heading.tabIndex = -1;
         heading.focus({preventScroll: true});

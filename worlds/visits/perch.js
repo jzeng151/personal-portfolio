@@ -2,13 +2,86 @@
 window.NVPerch = (() => {
   'use strict';
   const toys = new URL('../assets/night/sprouts.webp', document.currentScript.src).href;
+  // These small props must work even while the reader is still downloading.
+  const portraits = new URL('../assets/spines/', document.currentScript.src);
+  const miniatures = new Map();
   const covers = {
-    planet: ['#62c8a1','#17655b','M23 52v-5h4v-5h6v-6h6v3h4v8h-4v6H28v-1zM31 53v4m5-4v4M40 42h4'],
-    soilsense: ['#6f91ac','#284355','M33 57V43Q25 43 23 35Q33 34 33 43Q33 35 43 36Q42 44 33 45M23 55Q33 46 43 55'],
-    popengine: ['#b9573f','#782927','M21 55h24M23 55V42h6v13m0-15v-4h3v-4h3v4h3v19m0-10h5v10'],
-    renshuu: ['#557c99','#303858','M26 36h14M26 53h14M30 33h6M30 56h6M33 56v4M28 37q-8 8 0 15m10-15q8 8 0 15M24 44h18'],
-    betwixt: ['#847398','#423352','M23 36h20M23 55h20M26 36c0 11 14 10 14 19M40 36c0 11-14 10-14 19M30 52l3-3 3 3']
+    planet: {title:'Doodle-Do', cloth:'#225953', trim:'#f2d090',
+      emblem:'M6 26l7-2L32 5l-4-4-19 19-3 6Zm5-8 5 5M6 30h23M4 6h5v5H4zM23 17h5v5h-5z'},
+    soilsense: {title:'SoilSense', cloth:'#28436a', trim:'#f2dca3',
+      emblem:'M16 30V13C8 13 5 9 4 3c7 0 12 3 12 10Zm0 7Q16 7 29 7q0 12-13 13ZM4 29q12-12 24 0M2 24q3-4 7-5m14 0q4 1 7 5'},
+    popengine: {title:'PopEngine', cloth:'#833d27', trim:'#ffe3b3',
+      emblem:'M1 29h30M4 29V14h7v15m0-19h3V6h6v4h3v19m-6-23V1m-6 9v4m12 2h5v13m-13-15h4m-4 4h4m-4 4h4m-12-3h1m-1 4h1'},
+    renshuu: {title:'renshuu', cloth:'#702c43', trim:'#fed694',
+      emblem:'M16 0v5M9 5h14v3H9zm0 18h14v3H9zM9 8c-8 2-8 13 0 15m14-15c8 2 8 13 0 15M5 12h22M4 16h24M5 20h22M16 26v6m-3-4v3m6-3v3'},
+    betwixt: {title:'Betwixt and Between', cloth:'#443454', trim:'#f6d994',
+      emblem:'M3 6q7-3 13 2 6-5 13-2v20q-7-3-13 2-6-5-13-2ZM16 8v20M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1'}
   };
+
+  // One unfolded jacket for the illustrated button and the modeled book.
+  // The first 128 pixels wrap the spine; the next 320 face the reader.
+  function jacket(id, forTexture=false) {
+    const {cloth, trim, title, emblem} = covers[id];
+    const paper = document.createElement('canvas');
+    paper.width = paper.height = 448;
+    paper.setAttribute('aria-hidden','true');
+    const c = paper.getContext('2d');
+    c.fillStyle = cloth;
+    c.fillRect(0,0,448,448);
+    for (let i=0; i<448; i+=4) {
+      c.fillStyle = '#17111e20'; c.fillRect(0,i,448,1);
+      c.fillStyle = '#fdf5c815'; c.fillRect(i,0,1,448);
+    }
+    const seam = c.createLinearGradient(0,0,156,0);
+    for (const [stop, ink] of [[0,'#130d2388'],[.3,'#fff1cb14'],[.7,'#130d2322'],[.83,'#130d2388'],[1,'#130d2300']]) seam.addColorStop(stop,ink);
+    c.fillStyle=seam; c.fillRect(0,0,156,448);
+    c.fillStyle=c.strokeStyle=trim;
+    c.lineWidth=6; c.strokeRect(148,16,284,416);
+    c.lineWidth=2; c.strokeRect(157,25,266,398);
+    for (const y of [18,29,413,424]) c.fillRect(6,y,116,5);
+    c.save();
+    c.translate(216,81); c.scale(4.6,4.6);
+    c.lineWidth=2.25; c.lineCap=c.lineJoin='round'; c.stroke(new Path2D(emblem));
+    c.restore();
+    c.textAlign='center'; c.textBaseline='middle';
+    c.font='bold 58px Georgia,serif';
+    const lines = title.split(' and ');
+    if (lines.length===2) lines[0]+=' and';
+    lines.forEach((line,i)=>c.fillText(line,290,310+(i-(lines.length-1)/2)*59,252));
+    c.save(); c.translate(64,289); c.rotate(-Math.PI/2);
+    c.font='bold 47px Georgia,serif';
+    lines.forEach((line,i)=>c.fillText(line,0,(i-(lines.length-1)/2)*42,224));
+    c.restore();
+    c.beginPath(); c.roundRect(16,48,96,116,[48,48,4,4]); c.lineWidth=5; c.stroke();
+    // A local file image taints the WebGL canvas. Keep the foil stamp if
+    // the portrait is unavailable or the book is opened directly from disk.
+    c.save(); c.translate(32,74); c.scale(2,2); c.lineWidth=2; c.stroke(new Path2D(emblem)); c.restore();
+    if (forTexture && location.protocol==='file:') {
+      paper.ready=Promise.resolve();
+      return paper;
+    }
+    // The illustrated controls usually mount before the 3D scene. Reuse
+    // their decoded portrait synchronously for the first paused render.
+    let image = miniatures.get(id);
+    if (!image) {
+      image = new Image();
+      image.src = new URL(`${id}.webp`, portraits).href;
+      miniatures.set(id,image);
+    }
+    function paint() {
+      c.save(); c.clip(); c.drawImage(image,16,48,96,116); c.restore();
+      c.stroke(); paper.dataset.image=image.src;
+    }
+    if (image.complete && image.naturalWidth) {
+      paint();
+      paper.ready=Promise.resolve();
+    } else {
+      paper.ready=image.decode().then(paint, () => {
+        if (miniatures.get(id)===image) miniatures.delete(id);
+      });
+    }
+    return paper;
+  }
   // A pencil mark on the chart lasts for this tab, not a permanent profile.
   const explored = new Set();
   function perch(id, name, {book, chart}) {
@@ -16,22 +89,7 @@ window.NVPerch = (() => {
     try { sessionStorage.setItem('nv.seen.'+id,'1'); } catch { /* Storage is optional. */ }
     const group = document.createElement('div');
     group.className = 'nv-perch';
-    const [cloth, binding, emblem] = covers[id];
-    group.innerHTML = `<button type="button" data-book>
-      <svg viewBox="0 0 66 90" aria-hidden="true" focusable="false">
-        <g transform="rotate(-7 33 45)" stroke-linejoin="round">
-          <path fill="#24191c" d="M9 13 53 9l7 5v63l-46 4-6-4Z"/>
-          <path fill="#f1ca8d" d="M13 14 55 11l3 4v60l-44 4Z"/>
-          <path fill="#bf4841" d="m38 74 9-1v13l-5-3-4 4Z"/>
-          <path fill="${cloth}" stroke="#352022" stroke-width="1.7" d="M9 13 55 9v64L9 77Z"/>
-          <path fill="${binding}" d="M9 13l6-.6v64l-6 .6q-4 0-4-4V17q0-4 4-4"/>
-          <path fill="none" stroke="#ffe198" stroke-width="1.4" d="M5 22h9M5 25h9M5 65h9M5 68h9M18 17l33-3v55l-33 3Z"/>
-          <path fill="none" stroke="${binding}" stroke-width="3.7" d="${emblem}"/>
-          <path fill="none" stroke="#ffedb6" stroke-width="2.1" d="${emblem}"/>
-          <path fill="#fff0ba" d="m34 21 1 3 3 1-3 1-1 3-1-3-3-1 3-1zM28 63l11-1v1l-11 1z"/>
-        </g>
-      </svg>
-    </button><button type="button" data-chart aria-label="Return to star chart">
+    group.innerHTML = `<button type="button" data-book></button><button type="button" data-chart aria-label="Return to star chart">
       <svg viewBox="0 0 78 96" aria-hidden="true" focusable="false">
         <g stroke-linecap="round" stroke-linejoin="round" fill="none">
           <path stroke="#231826" stroke-width="8" d="m23 87 19-47 22 46M42 41l1 39"/>
@@ -54,7 +112,7 @@ window.NVPerch = (() => {
       <img alt="" draggable="false" src="${toys}">
     </button>`;
     const cover = group.querySelector('[data-book]');
-    cover.style.setProperty('--cloth',binding);
+    cover.append(jacket(id));
     cover.setAttribute('aria-label', `Read the ${name} book`);
     cover.onclick = book;
     const home = group.querySelector('[data-chart]');
@@ -68,6 +126,7 @@ window.NVPerch = (() => {
     return group;
   }
   perch.covers = covers;
+  perch.jacket = jacket;
   perch.visited = id => {
     if (explored.has(id)) return true;
     try {return sessionStorage.getItem('nv.seen.'+id)==='1';} catch {return false;}
