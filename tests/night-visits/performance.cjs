@@ -201,6 +201,26 @@ test('the attic starts decoding its panorama while the engine is pending, withou
   } finally {gate.resolve();}
   await p.waitForSelector('body.immersive #world-view');
 });
+test('the attic shares shader variants across surfaces and reuses painted textures on return',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.programs=window.strokes=0;
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){++programs;return link.apply(this,arguments);};
+    const ctx=CanvasRenderingContext2D.prototype,fill=ctx.fillRect;
+    ctx.fillRect=function(){if (this.canvas.width===224 && this.canvas.height===224) ++strokes;return fill.apply(this,arguments);};
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive #world-view');
+  const first=await p.evaluate(()=>({programs,strokes}));
+  assert.ok(first.programs>0 && first.programs<=15,JSON.stringify(first));
+  assert.ok(first.strokes>0);
+  await p.tap('[data-to=explore]');
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  await p.tap('#leave-telescope');
+  await p.waitForSelector('body.immersive.attic-home #world-view');
+  assert.equal(await p.evaluate(()=>strokes),first.strokes,'repainted the same plaster');
+});
 test('low graphics limits both the framebuffer and painted skyline, with the same walk',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{

@@ -54,12 +54,15 @@ window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images})
   }
   const painted = (...args) => mapped(paint(...args));
   const grain = mapped(boards);
-  const surface = options => new T.MeshStandardMaterial(options);
+  // An unpainted surface can use the same shader as a painted one: white
+  // multiplies the original tint and emission by one.
+  const white = painted(1,1,c=>{c.fillStyle='#fff';c.fillRect(0,0,1,1);});
+  const surface = options => new T.MeshStandardMaterial({map:white,emissiveMap:white,...options});
   const wood = surface({ map: grain, roughness: .78 });
   const matte = surface({ roughness: .91 });
   const metal = surface({ metalness: .48, roughness: .34 });
   const lampSilk = surface({ emissive: '#f3a458', emissiveIntensity: .76, side: T.DoubleSide });
-  const lit = new T.MeshBasicMaterial();
+  const lit = new T.MeshBasicMaterial({map:white});
   const cube = new T.BoxGeometry(), tube = new T.CylinderGeometry(1, 1, 1, 24);
   const ball = new T.SphereGeometry(1, 20, 12), plane = new T.PlaneGeometry();
   const groups = new Map(), dummy = new T.Object3D(), tints = new Map();
