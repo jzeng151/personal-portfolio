@@ -387,3 +387,26 @@ for (const [width,height] of [[1366,768],[390,844],[320,568]]) {
     assert.ok(await button(page,'Visit the satellite').isVisible());
   });
 }
+
+test('SoilSense: scrolling the paper leaves both corners usable and each turn starts at the heading',async t=>{
+  const page=await enter(t,'soilsense',320,568);
+  await button(page,'Read the SoilSense book').tap();
+  const title=page.getByRole('heading',{name:'SoilSense',exact:true});
+  await title.waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  for (const [turn,last,heading] of [
+    ['Next spread','Inspect the planner screenshot',page.getByRole('heading',{name:'From paper to citation'})],
+    ['Previous spread','Exclude passage',title]
+  ]) {
+    const arrow=button(page,turn);
+    const corner=await arrow.boundingBox();
+    const control=button(page,last);
+    await control.evaluate(el=>el.scrollIntoView({block:'end'}));
+    assert.ok(await reachable(control),last);
+    assert.deepEqual(await arrow.boundingBox(),corner,'the page moved the arrow');
+    assert.ok(await reachable(arrow),turn);
+    await page.touchscreen.tap(corner.x+corner.width/2,corner.y+corner.height/2);
+    await heading.waitFor();
+    assert.ok(await reachable(heading),'the turn restored a stale scroll position');
+  }
+});

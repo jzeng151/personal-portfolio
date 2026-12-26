@@ -723,6 +723,9 @@
           binding.inert = false;
           root.classList.remove('nv-turning');
         }
+        // Narrow spreads scroll inside the binding. Reset after the swing so
+        // the next turn reveals the heading without moving the outgoing page.
+        outgoing.scrollTop = 0;
         outgoing.hidden = true;
         incoming.hidden = false;
         scroller.scrollTop = 0;
