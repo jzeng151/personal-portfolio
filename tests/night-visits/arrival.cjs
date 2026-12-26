@@ -712,6 +712,20 @@ test('the retry action clears the comparison controls on narrow screens',async t
   assert.ok(retry.y>=(await p.locator('header').boundingBox()).height);
   assert.ok(retry.y+retry.height<(await p.locator('#pull').boundingBox()).y);
 });
+for (const [view,scene] of [['attic','study'],['chart','space']]) {
+  test(`Retry 3D replaces an empty ${scene} script in place`,async t=>{
+    const p=await page(t,false);
+    let requests=0;
+    await p.route(`**/scenes/${scene}.js*`,r=>++requests===1 ? r.fulfill({contentType:'text/javascript',body:''}) : r.continue());
+    await p.goto(base+'?view='+view);
+    await p.waitForSelector('#retry-3d');
+    const original=await p.locator('body').elementHandle();
+    await p.click('#retry-3d');
+    await p.waitForSelector('body.immersive #world-view, #retry-3d:visible');
+    assert.equal(requests,2);
+    assert.ok(await original.evaluate(b=>b.matches('.immersive') && b.isConnected));
+  });
+}
 test('a flight starts the destination download before the chart disappears and is still cancellable',async t=>{
   const p=await chart(t);
   await p.click('#motion');

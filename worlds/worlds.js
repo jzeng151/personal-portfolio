@@ -703,6 +703,20 @@ async function loadTextiles({shelf=false}={}) {
   await Promise.all([pattern,loadShelfModel()]);
   return NVPerch.ready;
 }
+const blankHomeScenes=new Set();
+function loadHome(kind,preload=false) {
+  const scene=kind==='atlas' ? 'space' : kind;
+  const builder=kind==='atlas' ? 'buildSpace' : 'buildStudy';
+  const ready=()=>{
+    if (typeof NightVisits[builder]==='function') return true;
+    // Bypass a cached blank 200 on the next flight or explicit Retry 3D.
+    blankHomeScenes.add(scene);
+    return false;
+  };
+  return Promise.all([homeImages.get(kind) || Nightfall.load(kind,undefined,preload),
+    loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
+    kind==='study' && loadTextiles()]).then(([images])=>images);
+}
 // Both daylight offices look out on the same district. Load it with the room,
 // not the optional Studio furniture (and never on a plain Classic walk).
 const blankDistrictScripts=new Set();
@@ -767,10 +781,7 @@ async function syncScene() {
   arrival(true);
   try {
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
-    const content=world ? loadWorld(screen,world) : Promise.all([
-      screen==='home' && (homeImages.get(kind) || Nightfall.load(kind)), loadScript(`scenes/${name}.js`),
-      kind==='study' && loadTextiles()
-    ]).then(([images])=>images);
+    const content=world ? loadWorld(screen,world) : screen==='home' ? loadHome(kind) : loadScript(`scenes/${name}.js`);
     const [images]=await Promise.all([content,loadScript('vendor/three.min.js').then(()=>loadScript('observatory.js')),loadEdition(name)]);
     if (token!==generation) return;
     // A direct project visit may have skipped its controls before the perch recovered.
