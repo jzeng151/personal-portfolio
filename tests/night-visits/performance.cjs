@@ -166,6 +166,33 @@ test('the opening notice does not compete with the attic for the project heading
   await p.waitForSelector('body.immersive #world-view');
   assert.deepEqual(fonts,[]);
 });
+test('leaving during attic construction cancels the remaining GPU work',async t=>{
+  const p=await phone(t);
+  await p.addInitScript(()=>{
+    window.linkedBeforeExit=0;
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(){
+      if (document.body.classList.contains('attic-home')) ++linkedBeforeExit;
+      return link.apply(this,arguments);
+    };
+    // Navigate on the first task after the furniture is built, not after a draw.
+    const ready=()=>{
+      const furnish=NVLoft.furnish;
+      NVLoft.furnish=function(){
+        NVLoft.furnish=furnish;
+        setTimeout(()=>document.querySelector('[data-to=explore]').click(),0);
+        return furnish.apply(this,arguments);
+      };
+    };
+    document.addEventListener('DOMContentLoaded',ready,{once:true});
+  });
+  await p.goto(base);
+  await p.waitForSelector('body.immersive [data-to=planet]');
+  assert.equal(await p.evaluate(()=>linkedBeforeExit),0);
+  await p.tap('#leave-telescope');
+  await p.waitForSelector('body.immersive.attic-home #world-view');
+  assert.ok(await p.evaluate(()=>linkedBeforeExit>0));
+});
 test('the attic batches shader work and yields to the browser before the first draw',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{

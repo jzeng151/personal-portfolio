@@ -683,29 +683,28 @@ function rendererFailed(error) {
 // Only navigation supersedes an arrival. In particular a canvas pick on pointerup
 // can start the next route *before* the browser dispatches its trailing click.
 // Hold the finished scene while the visitor is reading or touching the preview.
-function presentScene() {
+async function presentScene() {
   if (!prepared || document.hidden || inspection || dialog.open || swipe || window.NVLoft?.reading || window.NVVisits?.reading) return;
   const {kind,images,warmed}=prepared;
+  const token=generation;
   prepared=null;
   try {
     // Reuse the downloaded scene if the host discarded our inactive canvas.
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
     observatory ||= NightVisits.openObservatory({host:el('main'),state:sceneState,pick:selectObject,onFailure:rendererFailed,surface});
     if (screen==='home' && !window.NightStudio && !warmed && typeof observatory.prepareHome==='function') {
-      const token=generation;
-      observatory.prepareHome({kind,images,variant,screen});
+      await observatory.prepareHome({kind,images,variant,screen});
       // Let input and the loading view run between building and drawing. Check
       // ownership again: a link, modal or context loss can intervene here.
-      setTimeout(()=>{
-        if (token!==generation) return;
-        prepared={kind,images,warmed:true};
-        presentScene();
-      },0);
-      return;
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if (token!==generation) return;
+      prepared={kind,images,warmed:true};
+      return presentScene();
     }
     if (screen==='home') homeImages.set(kind,images);
     showScene(kind,images);
   } catch (error) {
+    if (token!==generation) return;
     observatory?.fail(error);
     surface=null;NightQuality.safeMode();fallback(error,'initialization');
   }

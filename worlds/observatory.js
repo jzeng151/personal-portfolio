@@ -92,10 +92,14 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   }
   // Queue the room's shaders together rather than blocking on each material
   // at its first draw. Keep the canvas detached and input asleep until set().
-  function prepareHome(next) {
+  async function prepareHome(next) {
     size();
     build(false,next);
     key=next.kind+'/'+next.variant;
+    const room=scene, active=()=>scene===room && !dead && !context;
+    const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+    await pause();
+    if (!active()) return;
     const s=state();
     renderer.shadowMap.enabled=next.kind==='study' && s.windowShadow;
     place.update?.(elapsed,s);
