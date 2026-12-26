@@ -1,36 +1,59 @@
 // The high pass • a circular reading room, high above the lights of a lake.
 // Reuse the site's joinery, flexible book binding and tuning dial.
+(() => {
+// Paint the two busiest surfaces while the engine downloads. Only the source
+// canvases survive a visit; every room owns and disposes its GPU textures.
+function paint(w,h,draw) {
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  draw(canvas.getContext('2d',{willReadFrequently:true}),w,h);
+  return canvas;
+}
+function random(seed) {
+  const next=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  next.state=()=>seed;
+  return next;
+}
+const rand=random(58327);
+const boards=paint(256,96,(c,w,h)=>{
+  c.fillStyle = '#dfd6c8'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 520; i++) {
+    const x = rand() * w - 55, y = rand() * h, l = 5 + rand() ** 2 * 140;
+    c.strokeStyle = rand() < .5 ? 'rgba(59,32,17,.15)' : 'rgba(255,249,224,.37)';
+    c.lineWidth = .3 + rand(); c.beginPath(); c.moveTo(x, y);
+    c.bezierCurveTo(x + l * .4, y - 2, x + l * .6, y + 2, x + l, y); c.stroke();
+  }
+});
+const wall=paint(224,224,c=>{
+  c.fillStyle='#f6f8ff';c.fillRect(0,0,224,224);
+  c.fillStyle='rgb(46,40,56)';
+  for(let i=0;i<9700;i++) {
+    c.globalAlpha=rand()*.19;
+    c.fillRect(rand()*224,rand()*224,1+rand()*2,rand()*1.4);
+  }
+});
+const roomSeed=rand.state();
+
 window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images}) {
   const tall = aspect < 1.02, short = innerHeight < 530;
   const pi = Math.PI, tau = 2 * pi;
   const root = new T.Group();
   root.name = 'Night surveyor’s loft';
-  let seed = 58327;
-  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const rand = random(roomSeed);
   const v = a => new T.Vector3(...a);
   const anchors = {}, targets = {};
   const birch = '#b17a4e', oak = '#885333', walnut = '#513124', beam = '#654631';
   const brass = '#cd9f56', aged = '#957042', iron = '#33393a', teal = '#385b59';
   const vellum = '#e7cfaa', gilt = '#ba9862';
 
-  function painted(w, h, draw) {
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    draw(canvas.getContext('2d'), w, h);
+  function mapped(canvas) {
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
     return map;
   }
-  const grain = painted(256, 96, (c, w, h) => {
-    c.fillStyle = '#dfd6c8'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 520; i++) {
-      const x = rand() * w - 55, y = rand() * h, l = 5 + rand() ** 2 * 140;
-      c.strokeStyle = rand() < .5 ? 'rgba(59,32,17,.15)' : 'rgba(255,249,224,.37)';
-      c.lineWidth = .3 + rand(); c.beginPath(); c.moveTo(x, y);
-      c.bezierCurveTo(x + l * .4, y - 2, x + l * .6, y + 2, x + l, y); c.stroke();
-    }
-  });
+  const painted = (...args) => mapped(paint(...args));
+  const grain = mapped(boards);
   const surface = options => new T.MeshStandardMaterial(options);
   const wood = surface({ map: grain, roughness: .78 });
   const matte = surface({ roughness: .91 });
@@ -39,7 +62,7 @@ window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images})
   const lit = new T.MeshBasicMaterial();
   const cube = new T.BoxGeometry(), tube = new T.CylinderGeometry(1, 1, 1, 24);
   const ball = new T.SphereGeometry(1, 20, 12), plane = new T.PlaneGeometry();
-  const groups = new Map(), dummy = new T.Object3D();
+  const groups = new Map(), dummy = new T.Object3D(), tints = new Map();
   function space(parent, x, y, z, yaw = 0, destination) {
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw;
     if (destination) g.userData.destination = destination;
@@ -55,7 +78,8 @@ window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images})
     const matrix = owner.matrixWorld.clone().invert().multiply(g.matrixWorld).multiply(dummy.matrix);
     const key = `${owner.id}/${geo.id}/${mat.id}`;
     if (!groups.has(key)) groups.set(key, { owner, geo, mat, pieces: [] });
-    groups.get(key).pieces.push([matrix, new T.Color(tint)]);
+    if (!tints.has(tint)) tints.set(tint,new T.Color(tint));
+    groups.get(key).pieces.push([matrix,tints.get(tint)]);
   }
   const box = (g, x, y, z, w, h, d, tint, mat = wood, rot) => part(g, cube, mat, tint, [x, y, z], [w, h, d], rot);
   const cyl = (g, x, y, z, r, h, tint, mat = metal, rot) => part(g, tube, mat, tint, [x, y, z], [r, h, r], rot);
@@ -85,7 +109,7 @@ window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images})
   function bulge(g,x,y,z,profile,col,material=brassware){part(g,new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),32),material,col,[x,y,z],[1,1,1])}
   const tex=name=>{const img=images[name],t=new T.Texture(img);t.needsUpdate=true;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
   const outer=space(root,0,center,back);const shape=new T.Shape();shape.moveTo(-9,-4);shape.lineTo(9,-4);shape.lineTo(9,5.5);shape.lineTo(-9,5.5);shape.closePath();const hole=new T.Path();hole.absarc(0,0,R,0,tau,true);shape.holes.push(hole);
-  const plaster=painted(224,224,c=>{c.fillStyle='#f6f8ff';c.fillRect(0,0,224,224);for(let i=0;i<9700;i++){c.fillStyle=`rgba(46,40,56,${rand()*.19})`;c.fillRect(rand()*224,rand()*224,1+rand()*2,rand()*1.4)}});plaster.wrapS=plaster.wrapT=T.RepeatWrapping;
+  const plaster=mapped(wall);plaster.wrapS=plaster.wrapT=T.RepeatWrapping;
   part(outer,new T.ShapeGeometry(shape,84),surface({map:plaster}),indigo,[0,0,0],[1,1,1]);
   const nightView=new T.MeshBasicMaterial({map:tex('pass')});const hh=tall?7.1:8.3;
   part(root,plane,nightView,'#ffffff',[0,center+.28,-6.39],[hh*2304/1408,hh,1]);
@@ -587,3 +611,4 @@ window.NightVisits.buildStudy = function buildStudy(T,scene,{aspect=1.6,images})
   if(tall) anchors.resume[2]-=.34;
   return {eye:[0,tall?3.53:2.48,zEye],aim:[0,tall?1.72:short?1.98:2.195,-1.20],anchors,targets,update,nightView,cupRim};
 };
+})();
