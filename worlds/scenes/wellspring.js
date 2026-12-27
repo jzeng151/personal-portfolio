@@ -1,5 +1,5 @@
 // Wellspring before and after the siege. One survey in metres, Y up.
-window.buildWellspring = function buildWellspring(T, renderer, storyVisit = false) {
+window.buildWellspring = function buildWellspring(T, renderer, storyVisit = false, prepare = false) {
   const {sin,cos,PI}=Math, tau=PI*2;
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   const box=new T.BoxGeometry(), rock=new T.DodecahedronGeometry(1),
@@ -2815,6 +2815,18 @@ window.buildWellspring = function buildWellspring(T, renderer, storyVisit = fals
       renderer.render(scene,bakeLens);
     }
   }
-  if(press)press.edition();else bake();
-  return {camera:dolly,route,render,landmark,bearLandmark,bear,project,keepsakes,jugCenter};
+  // The shadow bake itself draws both histories. Queue their materials
+  // before that first pass, not after it. Older viewers still bake inline.
+  async function prepareSquare() {
+    const active=()=>!renderer.getContext().isContextLost();
+    renderer.compile(market.scene,dolly);
+    renderer.compile(ruin.scene,dolly);
+    await NightQuality.preparePrograms(renderer,active);
+    if (active()) bake();
+  }
+  const world={camera:dolly,route,render,landmark,bearLandmark,bear,project,keepsakes,jugCenter};
+  if(press)press.edition();
+  else if(prepare && NightQuality.preparePrograms) world.prepare=prepareSquare;
+  else bake();
+  return world;
 };

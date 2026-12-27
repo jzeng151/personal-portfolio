@@ -245,7 +245,7 @@ test('the attic batches shader work and yields to the browser before the first d
   const first=await p.evaluate(()=>startup.first);
   assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
 });
-for (const view of ['soilsense','popengine','renshuu','doodle-do']) {
+for (const view of ['soilsense','popengine','renshuu','doodle-do','betwixt']) {
   test(`${view} queues its shaders together and yields before drawing the world`,async t=>{
     const p=await phone(t);
     await p.addInitScript(()=>{
@@ -263,7 +263,7 @@ for (const view of ['soilsense','popengine','renshuu','doodle-do']) {
       }
     });
     await p.goto(base+'?view='+view,{waitUntil:'commit'});
-    await p.waitForSelector(live);
+    await p.waitForSelector(view==='betwixt'?'body[data-renderer=webgl] #depth':live);
     const work=await p.evaluate(()=>worldWork);
     assert.ok(work.firstCheck.links>=5 && work.firstCheck.yielded,JSON.stringify(work));
     if (view==='renshuu') assert.ok(work.links<40,JSON.stringify(work));
