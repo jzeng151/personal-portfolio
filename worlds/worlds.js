@@ -243,6 +243,7 @@ function selectObject(id, point, immediate = false) {
   el('cancel-flight').focus({preventScroll:true});
   const preview=motion && !immediate && !window.NightStudio && variant==='atlas' && !document.body.dataset.graphicsError &&
     !new URL(location.href).searchParams.has('controls') && window.NVLanding?.prepare(id);
+  if (preview && viewer) main.style.setProperty('--arrival-photo',`url("${NVLanding.source(id)}")`);
   const arrive = () => {
     if (inspection !== current || current.closing) return;
     if (id === 'explore') {switchEntrance('atlas'); return;}
@@ -286,6 +287,7 @@ function dismiss(restoreFocus = true, immediate = false) {
     if (inspection !== current) return;
     inspection = null;
     delete main.dataset.inspection;
+    main.style.removeProperty('--arrival-photo');
     pins.inert = false; el('turn').inert = false;
     main.classList.remove('inspecting');
     // Keep the no-transition rule until the next selection. Removing it in

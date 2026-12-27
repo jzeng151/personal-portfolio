@@ -102,7 +102,8 @@ body.quiet #arrival,body:has(.inspecting) #arrival {visibility:hidden}
 .immersive[data-screen=survey] .pin span {font:600 14px/1.4 'DM Sans',sans-serif;border:none;background:#09121fe0;padding:6px 10px}
 
 .immersive main::after {content:'';position:absolute;inset:0;z-index:3;background:#05080c;pointer-events:none;opacity:0;transition:opacity .24s;}
-.immersive main.in-flight::after {opacity:.93;transition:opacity .44s ease-in .54s;}
+.immersive main.inspecting::after {background:var(--arrival-photo,none) center/cover no-repeat #080f1e;}
+.immersive main.in-flight::after {opacity:1;transition:opacity .21s ease-in-out .15s;}
 .immersive main.in-flight .pin {visibility:hidden;}
 .inspecting #pins,.inspecting #turn {visibility:hidden;}
 body:not(.immersive) #main.fast-transition #plate {transition:none;}

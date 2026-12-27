@@ -5,7 +5,7 @@ const T = window.THREE;
 const clamp = T.MathUtils.clamp;
 const vector = tuple => new T.Vector3(...tuple);
 const smooth = t => t * t * (3 - 2 * t);
-const flightDuration = 980;
+const flightDuration = 360; // Match the approach and dissolve in observatory.css.
 const inspectionDuration = 700, inspectionReturn = 320;
 
 // The scene builders own the places. This viewer owns a single GPU context,

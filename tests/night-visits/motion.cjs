@@ -113,6 +113,24 @@ for (const unsupported of [false,true]) test(`paper note leaves the scene in pla
   const x=p.locator('.sheet').getByRole('button',{name:'Close note'}); assert.equal(await x.innerText(),'×');
   await x.click(); await free(p); assert.equal(await p.evaluate(()=>document.activeElement.dataset.to),'problem');
 });
+test('a short planet flight blends into the destination instead of black and can still reverse',async t=>{
+  const p=await page(t);await p.goto(url+'?view=chart');await live(p);
+  const flight=await p.evaluate(async()=>{
+    // Observe the real transition, not wall-clock speed on the test machine.
+    const main=document.querySelector('#main');
+    document.querySelector('[data-to=popengine]').dispatchEvent(new MouseEvent('click',{detail:1}));
+    const style=getComputedStyle(main,'::after');
+    const duration=parseFloat(style.transitionDuration)+parseFloat(style.transitionDelay);
+    const image=style.backgroundImage;
+    document.querySelector('#cancel-flight').click();
+    return {image,duration};
+  });
+  assert.match(flight.image,/arrivals\/popengine\.webp/);
+  assert.ok(flight.duration>0 && flight.duration<=.49,JSON.stringify(flight));
+  await free(p);
+  assert.equal(await p.locator('#main').evaluate(m=>getComputedStyle(m,'::after').backgroundImage),'none');
+  assert.equal(new URL(p.url()).search,'?view=chart');
+});
 test('interrupted world flight retraces rendered camera poses, never arrives',async t=>{
   const p=await page(t);await p.goto(url+'?view=chart');await live(p);
   const trace=await p.evaluate(()=>new Promise(resolve=>{let arrived=false;const z=samples.at(-1).z;viewer.fly('planet',()=>{arrived=true;});setTimeout(()=>{const i=samples.length;viewer.dismiss(()=>resolve({z,arrived,eye:samples.slice(i).map(f=>f.z)}));},260);}));
