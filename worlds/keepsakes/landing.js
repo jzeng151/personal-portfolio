@@ -71,13 +71,12 @@ window.NVLanding = (() => {
     }
     if (!image.isConnected) return clear();
     clearTimeout(timeout);
-    // Give the renderer a paint before exposing the scene, even on a cache hit.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (image !== cover) return;
-      if (document.body.matches('.still,.paused') || !image.animate) return clear();
-      const fade = image.animate([{opacity:1},{opacity:0}], {duration:220,fill:'forwards'});
-      fade.onfinish = () => { if (image === cover) clear(); };
-    }));
+    // The destination has drawn. Blend on its first frame without holding
+    // input or waiting for another (potentially expensive) render.
+    if (document.body.matches('.still,.paused') || !image.animate) return clear();
+    image.style.pointerEvents='none';
+    const fade = image.animate([{opacity:1},{opacity:0}], {duration:120,fill:'forwards'});
+    fade.onfinish = () => { if (image === cover) clear(); };
   }
 
   function depart(root, id, arrive) {
@@ -148,7 +147,7 @@ window.NVLanding = (() => {
       return exit.click();
     }
     if (!cover) return;
-    if (!cover.isConnected || document.querySelector('dialog[open]')) return cancel();
+    if (cover.style.pointerEvents==='none' || !cover.isConnected || document.querySelector('dialog[open]')) return cancel();
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

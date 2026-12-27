@@ -44,8 +44,10 @@ body.project-land.opening #shell #arrival {top:40%}
 @keyframes glint {to {filter:drop-shadow(0 0 7px #ffda9777);opacity:.75}}
 @media (prefers-reduced-motion:no-preference) {
   body.immersive:not(.still) #horizon,body[data-renderer=webgl]:not(.paused) #horizon {
-    transition:opacity .24s ease-out,visibility 0s .24s;
+    transition:opacity .12s ease-out,visibility 0s .12s;
   }
+  /* Never fade a second layer of dark sky through the destination photo. */
+  body:has(> img.nv-landing):not(.opening) #main #horizon {transition:none}
   body:not(.still).opening #arrival::before,body:not(.paused) #loading::before {animation:glint 1.4s ease-in-out alternate infinite}
 }
 @media (max-height:440px) {
