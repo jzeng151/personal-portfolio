@@ -173,7 +173,7 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     finally{renderer.setRenderTarget(previous);pond.visible=true;}
   };
 
-  const view={stops,doorPoint,
+  const view={stops,doorPoint,mirror,
     dispose(){mirror.dispose();},
     inspect(){return {eye:[1.72,2.23,2.55],aim:[2.82,2.22,.38],fov:48+22*phone};}
   };
@@ -2033,7 +2033,9 @@ window.NightVisits.buildGarden = function buildGarden(T, scene, {aspect, keepsak
     // system. They participate in both the main depth pass and the water lens.
     function inset(frame,x,y,z,w,h,width,height){
       const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-      const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+      // The first update supplies the actual pixels. Don't allocate GPU storage
+      // for the placeholder: the curtain canvas arrives at a larger resolution.
+      const map=new T.Texture(canvas);map.colorSpace=T.SRGBColorSpace;
       map.magFilter=T.NearestFilter;
       const face=add(new T.Mesh(flat,new T.MeshBasicMaterial({map})));
       face.position.set(x,y,z);face.scale.set(w,h,1);face.applyMatrix4(frame);

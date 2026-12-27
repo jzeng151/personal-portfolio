@@ -243,6 +243,7 @@ function selectObject(id, point, immediate = false) {
   el('cancel-flight').focus({preventScroll:true});
   const preview=motion && !immediate && !window.NightStudio && variant==='atlas' && !document.body.dataset.graphicsError &&
     !new URL(location.href).searchParams.has('controls') && window.NVLanding?.prepare(id);
+  if (preview && viewer) main.style.setProperty('--arrival-photo',`url("${NVLanding.source(id)}")`);
   const arrive = () => {
     if (inspection !== current || current.closing) return;
     if (id === 'explore') {switchEntrance('atlas'); return;}
@@ -252,12 +253,11 @@ function selectObject(id, point, immediate = false) {
   if (viewer) {
     // Start fetching only the selected world during the approach. A cancelled
     // flight may warm the cache, but only the destination can mount a scene.
-    const project=projectFor(id);
     if (motion && !immediate) {
       if (id==='explore') {
         loadHome('atlas',true).catch(()=>{});
         document.fonts?.load('italic 500 18px Newsreader').catch(()=>{});
-      } else if (project?.art) loadWorld(id,project,true).catch(()=>{});
+      } else warmWorld(id);
     }
     viewer.fly(id, arrive, point, immediate);
     return;
@@ -286,6 +286,7 @@ function dismiss(restoreFocus = true, immediate = false) {
     if (inspection !== current) return;
     inspection = null;
     delete main.dataset.inspection;
+    main.style.removeProperty('--arrival-photo');
     pins.inert = false; el('turn').inert = false;
     main.classList.remove('inspecting');
     // Keep the no-transition rule until the next selection. Removing it in
@@ -692,8 +693,10 @@ async function presentScene() {
     // Reuse the downloaded scene if the host discarded our inactive canvas.
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
     observatory ||= NightVisits.openObservatory({host:el('main'),state:sceneState,pick:selectObject,onFailure:rendererFailed,surface});
-    if (screen==='home' && !window.NightStudio && !warmed && typeof observatory.prepareHome==='function') {
-      await observatory.prepareHome({kind,images,variant,screen});
+    const world=Nightfall.world;
+    const prepare=screen==='home' ? observatory.prepareHome : world && observatory.prepareWorld;
+    if (!window.NightStudio && !warmed && typeof prepare==='function') {
+      await prepare({kind,images,variant:world?.art || variant,screen,world});
       // Let input and the loading view run between building and drawing. Check
       // ownership again: a link, modal or context loss can intervene here.
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -733,59 +736,63 @@ async function loadTextiles({shelf=false}={}) {
   await Promise.all([pattern,loadShelfModel()]);
   return NVPerch.ready;
 }
-const blankHomeScenes=new Set();
+function decodeImages(images) {
+  // Overlap image decoding with scene downloads. A hidden tab can postpone
+  // decode promises indefinitely, so never gate a draw on them.
+  if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
+  return images;
+}
+// A canceled trip may leave a blank 200 in the browser cache. Only reuse
+// registered scripts and bypass that response on the next visit or Retry 3D.
+const blankParts=new Set();
+function loadPart(src,registered) {
+  return loadScript(src,{
+    refresh:blankParts.has(src),
+    ready(){
+      if (registered()) return true;
+      blankParts.add(src);
+      return false;
+    }
+  });
+}
+function loadScene(scene,builder) {
+  return loadPart(`scenes/${scene}.js`,()=>typeof NightVisits[builder]==='function');
+}
 function loadHome(kind,preload=false) {
   const scene=kind==='atlas' ? 'space' : kind;
   const builder=kind==='atlas' ? 'buildSpace' : 'buildStudy';
-  const ready=()=>{
-    if (typeof NightVisits[builder]==='function') return true;
-    // Bypass a cached blank 200 on the next flight or explicit Retry 3D.
-    blankHomeScenes.add(scene);
-    return false;
-  };
-  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(images=>{
-    // Start the image decoders while Three downloads. A hidden tab can
-    // postpone decode promises indefinitely, so never gate a draw on them.
-    if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
-    return images;
-  });
-  return Promise.all([art,
-    loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
+  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(decodeImages);
+  return Promise.all([art,loadScene(scene,builder),
     kind==='study' && loadTextiles()]).then(([images])=>images);
 }
 // Both daylight offices look out on the same district. Load it with the room,
 // not the optional Studio furniture (and never on a plain Classic walk).
-const blankDistrictScripts=new Set();
 function loadMidtown() {
-  // Chromium can reuse a blank 200 until window.load. Refresh just that
-  // script on the next attempt, without starting a retry here.
-  const part=(src,registered)=>loadScript(src,{
-    refresh:blankDistrictScripts.has(src),
-    ready(){
-      if (registered()) return true;
-      blankDistrictScripts.add(src);
-      return false;
-    }
-  });
   return Promise.all([
-    part('scenes/manhattan.js',()=>Array.isArray(NightVisits.manhattan) && NightVisits.manhattan.length>0),
-    part('scenes/midtown.js',()=>typeof NightVisits.midtown==='function')
+    loadPart('scenes/manhattan.js',()=>Array.isArray(NightVisits.manhattan) && NightVisits.manhattan.length>0),
+    loadScene('midtown','midtown')
   ]);
+}
+function warmWorld(id) {
+  const project=projectFor(id);
+  if (viewer && motion && project?.art) loadWorld(id,project,true).catch(()=>{});
 }
 function loadWorld(id,world,preload=false){
   // Match NVVisits.open even during a flight, before the controls are mounted.
   const shelf=window.NVVisits && window.NVLoft && !window.NightStudio &&
     new URL(location.href).searchParams.get('controls')!=='classic';
-  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office' :
+  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office-detail' :
     shelf && world.art==='garden' ? 'wisteria' : null;
   // The sunset comparison still needs the old painted horizon when toggled.
   const officeLayers=shelf ? ['image'] : ['sky','image'];
-  // Flights warm the script cache, not a second permanent set of decoded images.
-  const content=texture && (homeImages.get(texture) ||
-    Nightfall.load(texture,texture==='office'?officeLayers:undefined,preload));
-  return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScript(`scenes/${projectSceneFile(id)}.js`),
-    texture==='office' && (shelf || window.NightStudio) && loadMidtown(),
-    loadScript('roam.js'),world.model && loadScript(`scenes/${world.model}.js`)]).then(([images])=>images);
+  // Start the large Earth maps in flight. Only warm the script for the
+  // smaller sets: e.g. the garden also validates every pixel on arrival.
+  const content=texture && Nightfall.load(texture,world.art==='office'?officeLayers:undefined,
+    preload && texture!=='terrestrial').then(decodeImages);
+  return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScene(projectSceneFile(id),world.builder),
+    world.art==='office' && (shelf || window.NightStudio) && loadMidtown(),
+    loadPart('roam.js',()=>typeof window.createPassage==='function'),
+    world.model && loadScene(world.model,world.model)]).then(([images])=>images);
 }
 function loadEdition(name) {
   if (!window.NightStudio) return;
@@ -809,7 +816,7 @@ async function syncScene() {
   if (screen==='home' && observatory && homeImages.has(kind) && !surface.context.isContextLost() && !document.hidden) {
     showScene(kind,homeImages.get(kind)); return;
   }
-  observatory?.suspend();
+  const previousScreen=observatory?.suspend();
   viewer=null;
   document.body.classList.remove('immersive');
   const world=Nightfall.world;
@@ -823,7 +830,9 @@ async function syncScene() {
     if (token!==generation) return;
     // A direct project visit may have skipped its controls before the perch recovered.
     if (world && !document.body.classList.contains('with-keepsakes')) window.NVVisits?.open(screen,world);
-    prepared={kind,images};
+    // Keep a live handoff within the same world so its first camera turn
+    // isn't lost to another round of warm-up.
+    prepared={kind,images,warmed:!!world && previousScreen===screen};
     presentScene();
   } catch (error) {
     if (token===generation) fallback(error);

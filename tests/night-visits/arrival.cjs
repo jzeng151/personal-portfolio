@@ -61,6 +61,41 @@ async function holdRequest(p,pattern) {
   await p.route(pattern,async r=>{await held;await r.continue();});
   return release;
 }
+test('the chosen book starts fetching its studio during the dissolve, not on the shelf',async t=>{
+  const p=await page(t,false),routes=[];
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  p.on('request',r=>{if(r.url().endsWith('/scenes/borough.js')) routes.push(p.url());});
+  await p.goto(base);
+  await p.locator('body.immersive [data-to=library]').click();
+  await p.locator('.nv-cover[data-volume=popengine]').click();
+  await p.locator('.nv-portal img').evaluate(i=>i.decode());
+  assert.deepEqual(routes,[]);
+  const attic=p.url();
+  await p.locator('.nv-portal').click();
+  await live(p);
+  assert.deepEqual(routes,[attic]);
+});
+for (const [world,src] of [
+  ['popengine','scenes/borough.js'],['popengine','roam.js'],['soilsense','scenes/satellite.js']
+]) test(`a blank world script during a canceled book trip does not poison the next visit: ${src}`,async t=>{
+  const p=await page(t,false);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.goto(base);
+  await p.locator('body.immersive [data-to=library]').click();
+  await p.locator(`.nv-cover[data-volume=${world}]`).click();
+  const portal=p.locator('.nv-portal');
+  await portal.locator('img').evaluate(i=>i.decode());
+  await p.route(`**/${src}`,r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));
+  const blank=p.waitForResponse(`**/${src}`);
+  await portal.click();
+  await p.keyboard.press('Escape');
+  await blank;
+  await p.waitForFunction(path=>!document.querySelector(`script[src$="/${path}"]`),src);
+  const retry=p.waitForRequest(`**/${src}?retry=*`);
+  await portal.click();
+  await retry;
+  await live(p);
+});
 test('book travel holds a full-size studio capture, not a zoomed illustration, until the live scene arrives',async t=>{
   const p=await chart(t);
   await p.emulateMedia({reducedMotion:'no-preference'});
@@ -76,6 +111,8 @@ test('book travel holds a full-size studio capture, not a zoomed illustration, u
     const still=p.locator('body > img.nv-landing');
     assert.equal(await still.isVisible(),true,'cover the slow scene download with the studio, not the generic sky');
     await still.evaluate(i=>i.decode());
+    assert.equal(await p.locator('.nv-place').evaluate(node=>getComputedStyle(node).visibility),'hidden',
+      'do not paint the illustrated instruments behind the photograph');
     assert.deepEqual(await still.boundingBox(),{x:0,y:0,width:1280,height:720});
     assert.ok(await still.evaluate(i=>i.naturalWidth>=1920 && i.naturalHeight>=1080));
     assert.match(await still.getAttribute('src'),/arrivals\/popengine\.webp$/);
@@ -97,6 +134,7 @@ test('book travel waits for the fallback illustration, not just its failed scene
   const p=await chart(t);
   await p.goto(base);
   const release=await holdRequest(p,'**/assets/popengine.webp');
+  await p.route('**/assets/night/office-detail.js',r=>r.abort());
   await p.route('**/assets/night/office.js',r=>r.abort());
   try {
     await p.locator('body.immersive [data-to=library]').click();
@@ -317,6 +355,28 @@ test('slow arrivals never show the flat artwork or its turn controls before a li
   await live(p);
   assert.equal(await p.locator('#arrival').isVisible(),false);
 });
+test('Earth maps start decoding during flight without waiting for the arrival or a decode promise',async t=>{
+  const p=await chart(t);
+  // Remove the network race with the flight; a script alone contains no Images.
+  await p.evaluate(()=>Nightfall.load('terrestrial',undefined,true));
+  await p.click('#motion');
+  const release=await holdRequest(p,'**/scenes/orbit.js');
+  await p.evaluate(()=>{
+    window.maps=new Set();
+    const decode=Image.prototype.decode;
+    Image.prototype.decode=function(){
+      if (this.naturalWidth!==4096) return decode.call(this);
+      if (document.body.dataset.screen==='home') maps.add(this.src);
+      return new Promise(()=>{});
+    };
+  });
+  try {
+    await p.click('#pins [data-to=soilsense]');
+    await p.waitForURL(/view=soilsense/);
+    assert.equal(await p.evaluate(()=>maps.size),3);
+  } finally {release();}
+  await live(p);
+});
 test('loaded textures work in an embedded pane that defers decode promises until first paint',async t=>{
   const p=await chart(t);
   await p.addInitScript(()=>{HTMLImageElement.prototype.decode=()=>new Promise(()=>{});});
@@ -528,7 +588,7 @@ for (const [view,empty] of [['attic',false],['doodle-do',true]]) {
 }
 test('Retry 3D works in place after an interrupted texture download',async t=>{
   const p=await chart(t);
-  await p.route('**/assets/night/office.js',r=>r.abort(),{times:1});
+  await p.route('**/assets/night/office-detail.js',r=>r.abort(),{times:1});
   await p.click('[data-to=popengine]');
   await p.getByRole('button',{name:/Retry 3D/i}).click();await live(p);
   assert.equal(new URL(p.url()).search,'?view=popengine');

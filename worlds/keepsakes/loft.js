@@ -86,6 +86,7 @@ window.NVLoft = (() => {
       if (!host.isConnected || !library.open) return;
       NVBooks.open(host,{
         currentWorld:screen,
+        prepareVisit:window.warmWorld,
         keepsake:id && id===screen ? window.NVVisits?.active?.keepsake?.() : '',
         close:()=>library.close(),
         visit:key=>{

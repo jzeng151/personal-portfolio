@@ -675,6 +675,7 @@
       photo.src = window.NVLanding?.source(id) || poster(id);
       find('.nv-portal').onclick = () => {
         if (id === currentWorld || !window.NVLanding) return visit(id);
+        options.prepareVisit?.(id);
         NVLanding.depart(root, id, () => visit(id));
       };
       const [front, back] = root.querySelectorAll('.nv-spread');

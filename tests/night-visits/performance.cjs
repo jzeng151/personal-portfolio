@@ -159,6 +159,24 @@ test('the live attic and chart each transfer less than half their original artwo
     assert.equal(await p.locator('#pins button').count(),5);
   }
 });
+for (const [view,limit] of [['soilsense',1155000],['popengine',350000]]) {
+  test(`${view} loads less than half the original texture bundle without fetching the fallback`,async t=>{
+    const p=await phone(t);
+    await p.goto(base+`?view=${view}&quality=high`);
+    await p.waitForSelector(live);
+    const art=await p.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>/\/assets\/night\/[^/]+\.js$/.test(r.name))
+      .map(r=>[r.name.split('/').pop(),r.decodedBodySize]));
+    assert.equal(art.length,1,JSON.stringify(art));
+    assert.ok(art[0][1]>0 && art[0][1]<limit,JSON.stringify(art));
+    if (view==='popengine') {
+      assert.notEqual(art[0][0],'office.js');
+      await p.locator('#world-view').evaluate(c=>(c.getContext('webgl2')||c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext());
+      await p.locator('body[data-graphics-error] #art[src]').evaluate(img=>img.decode());
+      assert.ok(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/night/office.js'))));
+    }
+  });
+}
 test('the opening notice does not compete with the attic for the project heading font',async t=>{
   const p=await phone(t),fonts=[];
   p.on('request',r=>{if (r.url().endsWith('/newsreader.woff2')) fonts.push(r.url());});
@@ -226,6 +244,58 @@ test('the attic batches shader work and yields to the browser before the first d
   await p.waitForSelector('body.immersive #world-view');
   const first=await p.evaluate(()=>startup.first);
   assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
+});
+for (const view of ['soilsense','popengine','renshuu','doodle-do','betwixt']) {
+  test(`${view} queues its shaders together and yields before drawing the world`,async t=>{
+    const p=await phone(t);
+    await p.addInitScript(()=>{
+      const work=window.worldWork={links:0,yielded:false};
+      for (const proto of [WebGLRenderingContext.prototype,WebGL2RenderingContext.prototype]) {
+        const link=proto.linkProgram,check=proto.getProgramInfoLog;
+        proto.linkProgram=function(...args){
+          if (++work.links===1) setTimeout(()=>{work.yielded=true;},0);
+          return link.apply(this,args);
+        };
+        proto.getProgramInfoLog=function(...args){
+          work.firstCheck??={links:work.links,yielded:work.yielded};
+          return check.apply(this,args);
+        };
+      }
+    });
+    await p.goto(base+'?view='+view,{waitUntil:'commit'});
+    await p.waitForSelector(view==='betwixt'?'body[data-renderer=webgl] #depth':live);
+    const work=await p.evaluate(()=>worldWork);
+    assert.ok(work.firstCheck.links>=5 && work.firstCheck.yielded,JSON.stringify(work));
+    // The two histories share a lighting rig. The wet street's painted
+    // surfaces use identical colors in the main and reflected passes.
+    if (view==='betwixt') assert.ok(work.links<70,JSON.stringify(work));
+    if (view==='renshuu') assert.ok(work.links<40,JSON.stringify(work));
+    await p.getByRole('button',{name:'Next viewpoint',exact:true}).tap();
+    await p.getByRole('button',{name:'Previous viewpoint',exact:true,disabled:false}).waitFor();
+  });
+}
+
+test('abandoning a world during shader preparation leaves one working chart and no late path',async t=>{
+  const p=await phone(t);
+  await p.goto(base+'?view=chart');
+  await p.waitForSelector('body.immersive #world-view');
+  await p.evaluate(()=>{
+    const proto=WebGL2RenderingContext.prototype,link=proto.linkProgram;
+    proto.linkProgram=function(...args){
+      proto.linkProgram=link;
+      setTimeout(()=>{
+        window.earlyPath=!!document.querySelector('.passage');
+        document.querySelector('.nv-perch [data-chart]').click();
+      },0);
+      return link.apply(this,args);
+    };
+  });
+  await p.tap('[data-to=popengine]');
+  await p.waitForSelector('body.immersive #pins [data-to=planet]');
+  assert.equal(await p.evaluate(()=>window.earlyPath),false);
+  await p.tap('[data-to=planet]');await p.waitForSelector(live);
+  assert.equal(await p.locator('.bearing span').innerText(),'Wisteria pond');
+  assert.equal(await p.locator('.passage').count(),1);
 });
 test('attic textures reach the GPU in stages before the first visible frame',async t=>{
   const p=await phone(t);

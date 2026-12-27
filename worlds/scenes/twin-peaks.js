@@ -467,7 +467,11 @@ function createCourt() {
       gpu.debug.onShaderError = (gl, program, vs, fs) => {
         throw Error('Shader Error: ' + gl.getShaderInfoLog(fs) + gl.getShaderInfoLog(vs));
       };
-      space = window.buildWellspring(T, gpu, !!visitSquare);
+      space = window.buildWellspring(T, gpu, !!visitSquare, true);
+      if (space.prepare) {
+        await space.prepare();
+        if (gl.isContextLost()) return flat('context-lost');
+      }
       if (visitSquare) {
         if (!space.keepsakes) return flat('assets');
         visitSquare.attach(T, space);

@@ -345,7 +345,7 @@ for (const phone of [false,true]) test(`the book and telescope rest beside the f
   const a = await book.boundingBox(), b = await chart.boundingBox();
   assert.ok(a.x>p.viewportSize().width/2 && a.x<b.x && Math.abs(a.y-b.y)<2);
   assert.ok(a.height>50 && a.width+b.width>=(phone?124:180) && a.width+b.width<=(phone?154:235),'full-size pavement targets, not the offscreen tabs');
-  assert.equal(await book.evaluate(el=>getComputedStyle(el.querySelector('svg')).display),'none','no second illustrated book over the model');
+  assert.equal(await book.locator('canvas').evaluate(el=>getComputedStyle(el).display),'none','no second illustrated book over the model');
   await book.tap();
   await p.getByRole('dialog',{name:'Project books'}).waitFor();
   await p.keyboard.press('Escape');

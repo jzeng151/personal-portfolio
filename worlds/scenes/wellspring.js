@@ -1,5 +1,5 @@
 // Wellspring before and after the siege. One survey in metres, Y up.
-window.buildWellspring = function buildWellspring(T, renderer, storyVisit = false) {
+window.buildWellspring = function buildWellspring(T, renderer, storyVisit = false, prepare = false) {
   const {sin,cos,PI}=Math, tau=PI*2;
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   const box=new T.BoxGeometry(), rock=new T.DodecahedronGeometry(1),
@@ -348,6 +348,9 @@ window.buildWellspring = function buildWellspring(T, renderer, storyVisit = fals
     if(ruined){
       bounce(-2.48,1.94,1.89,0xf8dfbb,4.1,3.8);
       bounce(.84,1.72,2.13,0xffe0c2,1.9,2.25);
+      // The fountain is dark here. Keep its slot at zero intensity so
+      // Three can share the market's lighting programs across histories.
+      if(storyVisit)bounce(.27,1.89,.57,0x7ce3ea,0,1.49);
     }else if(storyVisit){
       bounce(-3.16,1.97,1.93,0xffb55c,2.5,2.93);
       bounce(.18,1.58,2.26,0xffd18b,1.83,2.27);
@@ -2815,6 +2818,18 @@ window.buildWellspring = function buildWellspring(T, renderer, storyVisit = fals
       renderer.render(scene,bakeLens);
     }
   }
-  if(press)press.edition();else bake();
-  return {camera:dolly,route,render,landmark,bearLandmark,bear,project,keepsakes,jugCenter};
+  // The shadow bake itself draws both histories. Queue their materials
+  // before that first pass, not after it. Older viewers still bake inline.
+  async function prepareSquare() {
+    const active=()=>!renderer.getContext().isContextLost();
+    renderer.compile(market.scene,dolly);
+    renderer.compile(ruin.scene,dolly);
+    await NightQuality.preparePrograms(renderer,active);
+    if (active()) bake();
+  }
+  const world={camera:dolly,route,render,landmark,bearLandmark,bear,project,keepsakes,jugCenter};
+  if(press)press.edition();
+  else if(prepare && NightQuality.preparePrograms) world.prepare=prepareSquare;
+  else bake();
+  return world;
 };
