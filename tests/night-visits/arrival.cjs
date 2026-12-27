@@ -61,6 +61,41 @@ async function holdRequest(p,pattern) {
   await p.route(pattern,async r=>{await held;await r.continue();});
   return release;
 }
+test('the chosen book starts fetching its studio during the dissolve, not on the shelf',async t=>{
+  const p=await page(t,false),routes=[];
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  p.on('request',r=>{if(r.url().endsWith('/scenes/borough.js')) routes.push(p.url());});
+  await p.goto(base);
+  await p.locator('body.immersive [data-to=library]').click();
+  await p.locator('.nv-cover[data-volume=popengine]').click();
+  await p.locator('.nv-portal img').evaluate(i=>i.decode());
+  assert.deepEqual(routes,[]);
+  const attic=p.url();
+  await p.locator('.nv-portal').click();
+  await live(p);
+  assert.deepEqual(routes,[attic]);
+});
+for (const [world,src] of [
+  ['popengine','scenes/borough.js'],['popengine','roam.js'],['soilsense','scenes/satellite.js']
+]) test(`a blank world script during a canceled book trip does not poison the next visit: ${src}`,async t=>{
+  const p=await page(t,false);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.goto(base);
+  await p.locator('body.immersive [data-to=library]').click();
+  await p.locator(`.nv-cover[data-volume=${world}]`).click();
+  const portal=p.locator('.nv-portal');
+  await portal.locator('img').evaluate(i=>i.decode());
+  await p.route(`**/${src}`,r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));
+  const blank=p.waitForResponse(`**/${src}`);
+  await portal.click();
+  await p.keyboard.press('Escape');
+  await blank;
+  await p.waitForFunction(path=>!document.querySelector(`script[src$="/${path}"]`),src);
+  const retry=p.waitForRequest(`**/${src}?retry=*`);
+  await portal.click();
+  await retry;
+  await live(p);
+});
 test('book travel holds a full-size studio capture, not a zoomed illustration, until the live scene arrives',async t=>{
   const p=await chart(t);
   await p.emulateMedia({reducedMotion:'no-preference'});

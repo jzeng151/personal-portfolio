@@ -253,12 +253,11 @@ function selectObject(id, point, immediate = false) {
   if (viewer) {
     // Start fetching only the selected world during the approach. A cancelled
     // flight may warm the cache, but only the destination can mount a scene.
-    const project=projectFor(id);
     if (motion && !immediate) {
       if (id==='explore') {
         loadHome('atlas',true).catch(()=>{});
         document.fonts?.load('italic 500 18px Newsreader').catch(()=>{});
-      } else if (project?.art) loadWorld(id,project,true).catch(()=>{});
+      } else warmWorld(id);
     }
     viewer.fly(id, arrive, point, immediate);
     return;
@@ -741,39 +740,40 @@ function decodeImages(images) {
   if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
   return images;
 }
-const blankHomeScenes=new Set();
+// A canceled trip may leave a blank 200 in the browser cache. Only reuse
+// registered scripts and bypass that response on the next visit or Retry 3D.
+const blankParts=new Set();
+function loadPart(src,registered) {
+  return loadScript(src,{
+    refresh:blankParts.has(src),
+    ready(){
+      if (registered()) return true;
+      blankParts.add(src);
+      return false;
+    }
+  });
+}
+function loadScene(scene,builder) {
+  return loadPart(`scenes/${scene}.js`,()=>typeof NightVisits[builder]==='function');
+}
 function loadHome(kind,preload=false) {
   const scene=kind==='atlas' ? 'space' : kind;
   const builder=kind==='atlas' ? 'buildSpace' : 'buildStudy';
-  const ready=()=>{
-    if (typeof NightVisits[builder]==='function') return true;
-    // Bypass a cached blank 200 on the next flight or explicit Retry 3D.
-    blankHomeScenes.add(scene);
-    return false;
-  };
   const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(decodeImages);
-  return Promise.all([art,
-    loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
+  return Promise.all([art,loadScene(scene,builder),
     kind==='study' && loadTextiles()]).then(([images])=>images);
 }
 // Both daylight offices look out on the same district. Load it with the room,
 // not the optional Studio furniture (and never on a plain Classic walk).
-const blankDistrictScripts=new Set();
 function loadMidtown() {
-  // Chromium can reuse a blank 200 until window.load. Refresh just that
-  // script on the next attempt, without starting a retry here.
-  const part=(src,registered)=>loadScript(src,{
-    refresh:blankDistrictScripts.has(src),
-    ready(){
-      if (registered()) return true;
-      blankDistrictScripts.add(src);
-      return false;
-    }
-  });
   return Promise.all([
-    part('scenes/manhattan.js',()=>Array.isArray(NightVisits.manhattan) && NightVisits.manhattan.length>0),
-    part('scenes/midtown.js',()=>typeof NightVisits.midtown==='function')
+    loadPart('scenes/manhattan.js',()=>Array.isArray(NightVisits.manhattan) && NightVisits.manhattan.length>0),
+    loadScene('midtown','midtown')
   ]);
+}
+function warmWorld(id) {
+  const project=projectFor(id);
+  if (viewer && motion && project?.art) loadWorld(id,project,true).catch(()=>{});
 }
 function loadWorld(id,world,preload=false){
   // Match NVVisits.open even during a flight, before the controls are mounted.
@@ -787,9 +787,10 @@ function loadWorld(id,world,preload=false){
   // smaller sets: e.g. the garden also validates every pixel on arrival.
   const content=texture && Nightfall.load(texture,world.art==='office'?officeLayers:undefined,
     preload && texture!=='terrestrial').then(decodeImages);
-  return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScript(`scenes/${projectSceneFile(id)}.js`),
+  return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScene(projectSceneFile(id),world.builder),
     world.art==='office' && (shelf || window.NightStudio) && loadMidtown(),
-    loadScript('roam.js'),world.model && loadScript(`scenes/${world.model}.js`)]).then(([images])=>images);
+    loadPart('roam.js',()=>typeof window.createPassage==='function'),
+    world.model && loadScene(world.model,world.model)]).then(([images])=>images);
 }
 function loadEdition(name) {
   if (!window.NightStudio) return;
