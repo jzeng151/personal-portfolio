@@ -76,6 +76,8 @@ test('book travel holds a full-size studio capture, not a zoomed illustration, u
     const still=p.locator('body > img.nv-landing');
     assert.equal(await still.isVisible(),true,'cover the slow scene download with the studio, not the generic sky');
     await still.evaluate(i=>i.decode());
+    assert.equal(await p.locator('.nv-place').evaluate(node=>getComputedStyle(node).visibility),'hidden',
+      'do not paint the illustrated instruments behind the photograph');
     assert.deepEqual(await still.boundingBox(),{x:0,y:0,width:1280,height:720});
     assert.ok(await still.evaluate(i=>i.naturalWidth>=1920 && i.naturalHeight>=1080));
     assert.match(await still.getAttribute('src'),/arrivals\/popengine\.webp$/);
