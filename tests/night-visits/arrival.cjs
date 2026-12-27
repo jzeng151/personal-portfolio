@@ -99,6 +99,7 @@ test('book travel waits for the fallback illustration, not just its failed scene
   const p=await chart(t);
   await p.goto(base);
   const release=await holdRequest(p,'**/assets/popengine.webp');
+  await p.route('**/assets/night/office-detail.js',r=>r.abort());
   await p.route('**/assets/night/office.js',r=>r.abort());
   try {
     await p.locator('body.immersive [data-to=library]').click();
@@ -552,7 +553,7 @@ for (const [view,empty] of [['attic',false],['doodle-do',true]]) {
 }
 test('Retry 3D works in place after an interrupted texture download',async t=>{
   const p=await chart(t);
-  await p.route('**/assets/night/office.js',r=>r.abort(),{times:1});
+  await p.route('**/assets/night/office-detail.js',r=>r.abort(),{times:1});
   await p.click('[data-to=popengine]');
   await p.getByRole('button',{name:/Retry 3D/i}).click();await live(p);
   assert.equal(new URL(p.url()).search,'?view=popengine');

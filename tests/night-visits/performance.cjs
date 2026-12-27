@@ -159,7 +159,7 @@ test('the live attic and chart each transfer less than half their original artwo
     assert.equal(await p.locator('#pins button').count(),5);
   }
 });
-for (const [view,limit] of [['soilsense',1155000]]) {
+for (const [view,limit] of [['soilsense',1155000],['popengine',350000]]) {
   test(`${view} loads less than half the original texture bundle without fetching the fallback`,async t=>{
     const p=await phone(t);
     await p.goto(base+`?view=${view}&quality=high`);
@@ -169,6 +169,12 @@ for (const [view,limit] of [['soilsense',1155000]]) {
       .map(r=>[r.name.split('/').pop(),r.decodedBodySize]));
     assert.equal(art.length,1,JSON.stringify(art));
     assert.ok(art[0][1]>0 && art[0][1]<limit,JSON.stringify(art));
+    if (view==='popengine') {
+      assert.notEqual(art[0][0],'office.js');
+      await p.locator('#world-view').evaluate(c=>(c.getContext('webgl2')||c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext());
+      await p.locator('body[data-graphics-error] #art[src]').evaluate(img=>img.decode());
+      assert.ok(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/night/office.js'))));
+    }
   });
 }
 test('the opening notice does not compete with the attic for the project heading font',async t=>{

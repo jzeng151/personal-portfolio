@@ -779,7 +779,7 @@ function loadWorld(id,world,preload=false){
   // Match NVVisits.open even during a flight, before the controls are mounted.
   const shelf=window.NVVisits && window.NVLoft && !window.NightStudio &&
     new URL(location.href).searchParams.get('controls')!=='classic';
-  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office' :
+  const texture=world.art==='orbit' ? 'terrestrial' : world.art==='office' ? 'office-detail' :
     shelf && world.art==='garden' ? 'wisteria' : null;
   // The sunset comparison still needs the old painted horizon when toggled.
   const officeLayers=shelf ? ['image'] : ['sky','image'];
@@ -788,7 +788,7 @@ function loadWorld(id,world,preload=false){
   const content=texture && Nightfall.load(texture,world.art==='office'?officeLayers:undefined,
     preload && texture!=='terrestrial').then(decodeImages);
   return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScript(`scenes/${projectSceneFile(id)}.js`),
-    texture==='office' && (shelf || window.NightStudio) && loadMidtown(),
+    world.art==='office' && (shelf || window.NightStudio) && loadMidtown(),
     loadScript('roam.js'),world.model && loadScript(`scenes/${world.model}.js`)]).then(([images])=>images);
 }
 function loadEdition(name) {
