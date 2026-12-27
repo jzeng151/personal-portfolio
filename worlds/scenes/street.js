@@ -1492,7 +1492,7 @@ window.NightVisits.buildStreet = function buildStreet(T, scene, {world, aspect=1
   const counter=new T.Box3(v(side===1?1.931:-3.542,ground(primary)+.119,primary-2.228),v(side===1?3.542:-1.931,ground(primary)+2.687,primary+2.236));
   const hit=new T.Vector3();
   return {
-    stops,limits:[keepsakes?66:49,20],keepsakes:mementos,streetSigns,
+    stops,limits:[keepsakes?66:49,20],keepsakes:mementos,streetSigns,mirror,
     // Return an action so the viewer consumes the touch before the browser
     // can click a reply in the conversation just opened on pointerup.
     controlAt(cast){

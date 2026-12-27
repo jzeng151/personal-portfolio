@@ -693,8 +693,10 @@ async function presentScene() {
     // Reuse the downloaded scene if the host discarded our inactive canvas.
     if (!ensureSurface()) return fallback(null,'webgl-unavailable');
     observatory ||= NightVisits.openObservatory({host:el('main'),state:sceneState,pick:selectObject,onFailure:rendererFailed,surface});
-    if (screen==='home' && !window.NightStudio && !warmed && typeof observatory.prepareHome==='function') {
-      await observatory.prepareHome({kind,images,variant,screen});
+    const world=Nightfall.world;
+    const prepare=screen==='home' ? observatory.prepareHome : world && observatory.prepareWorld;
+    if (!window.NightStudio && !warmed && typeof prepare==='function') {
+      await prepare({kind,images,variant:world?.art || variant,screen,world});
       // Let input and the loading view run between building and drawing. Check
       // ownership again: a link, modal or context loss can intervene here.
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -814,7 +816,7 @@ async function syncScene() {
   if (screen==='home' && observatory && homeImages.has(kind) && !surface.context.isContextLost() && !document.hidden) {
     showScene(kind,homeImages.get(kind)); return;
   }
-  observatory?.suspend();
+  const previousScreen=observatory?.suspend();
   viewer=null;
   document.body.classList.remove('immersive');
   const world=Nightfall.world;
@@ -828,7 +830,9 @@ async function syncScene() {
     if (token!==generation) return;
     // A direct project visit may have skipped its controls before the perch recovered.
     if (world && !document.body.classList.contains('with-keepsakes')) window.NVVisits?.open(screen,world);
-    prepared={kind,images};
+    // Keep a live handoff within the same world so its first camera turn
+    // isn't lost to another round of warm-up.
+    prepared={kind,images,warmed:!!world && previousScreen===screen};
     presentScene();
   } catch (error) {
     if (token===generation) fallback(error);

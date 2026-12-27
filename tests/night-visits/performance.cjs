@@ -245,6 +245,54 @@ test('the attic batches shader work and yields to the browser before the first d
   const first=await p.evaluate(()=>startup.first);
   assert.ok(first.linked>=5 && first.yielded,JSON.stringify(first));
 });
+for (const view of ['soilsense','popengine','renshuu','doodle-do']) {
+  test(`${view} queues its shaders together and yields before drawing the world`,async t=>{
+    const p=await phone(t);
+    await p.addInitScript(()=>{
+      const work=window.worldWork={links:0,yielded:false};
+      for (const proto of [WebGLRenderingContext.prototype,WebGL2RenderingContext.prototype]) {
+        const link=proto.linkProgram,check=proto.getProgramInfoLog;
+        proto.linkProgram=function(...args){
+          if (++work.links===1) setTimeout(()=>{work.yielded=true;},0);
+          return link.apply(this,args);
+        };
+        proto.getProgramInfoLog=function(...args){
+          work.firstCheck??={links:work.links,yielded:work.yielded};
+          return check.apply(this,args);
+        };
+      }
+    });
+    await p.goto(base+'?view='+view,{waitUntil:'commit'});
+    await p.waitForSelector(live);
+    const work=await p.evaluate(()=>worldWork);
+    assert.ok(work.firstCheck.links>=5 && work.firstCheck.yielded,JSON.stringify(work));
+    await p.getByRole('button',{name:'Next viewpoint',exact:true}).tap();
+    await p.getByRole('button',{name:'Previous viewpoint',exact:true,disabled:false}).waitFor();
+  });
+}
+
+test('abandoning a world during shader preparation leaves one working chart and no late path',async t=>{
+  const p=await phone(t);
+  await p.goto(base+'?view=chart');
+  await p.waitForSelector('body.immersive #world-view');
+  await p.evaluate(()=>{
+    const proto=WebGL2RenderingContext.prototype,link=proto.linkProgram;
+    proto.linkProgram=function(...args){
+      proto.linkProgram=link;
+      setTimeout(()=>{
+        window.earlyPath=!!document.querySelector('.passage');
+        document.querySelector('.nv-perch [data-chart]').click();
+      },0);
+      return link.apply(this,args);
+    };
+  });
+  await p.tap('[data-to=popengine]');
+  await p.waitForSelector('body.immersive #pins [data-to=planet]');
+  assert.equal(await p.evaluate(()=>window.earlyPath),false);
+  await p.tap('[data-to=planet]');await p.waitForSelector(live);
+  assert.equal(await p.locator('.bearing span').innerText(),'Wisteria pond');
+  assert.equal(await p.locator('.passage').count(),1);
+});
 test('attic textures reach the GPU in stages before the first visible frame',async t=>{
   const p=await phone(t);
   await p.addInitScript(()=>{

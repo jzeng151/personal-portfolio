@@ -87,8 +87,10 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
       passage ||= window.createPassage(T, {host, wake,
         enabled:()=>!!context && !host.classList.contains('inspecting') && !state().modal,
         resetLook:()=>{yaw=pitch=hoverX=hoverY=0;},turn:dir=>turn(dir*.15)});
-      turnBar.replaceChildren();
-      passage.set(place,!returning);
+      if (context) {
+        turnBar.replaceChildren();
+        passage.set(place,!returning);
+      }
     } else leavePath();
     selection = Object.entries(place.anchors || {}).map(([id,p]) => [id,vector(p)]);
   }
@@ -168,6 +170,29 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
         slice=performance.now();
       }
     }
+  }
+  async function prepareWorld(next) {
+    if (!NightQuality.preparePrograms) return;
+    size();
+    // The orbit builder binds its hover handlers to the actual canvas.
+    // Keep it behind the arrival view, with the path controls still unmounted.
+    host.prepend(canvas);
+    build(false,next);
+    key=next.kind+'/'+next.variant;
+    const room=scene, active=()=>scene===room && !dead && !context;
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if (!active()) return;
+    renderer.shadowMap.enabled=false;
+    // Wet streets and the pond render into a linear target before the screen.
+    // Compile both color spaces, without drawing or advancing either mirror.
+    if (place.mirror) {
+      try {
+        renderer.setRenderTarget(place.mirror);
+        renderer.compile(scene,camera);
+      } finally {renderer.setRenderTarget(null);}
+    }
+    renderer.compile(scene,camera);
+    await NightQuality.preparePrograms(renderer,active,sceneResources());
   }
   function set(next) {
     if (dead) return;
@@ -371,11 +396,13 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
   }
   function wake() {if (context && !dead && !frame && !document.hidden && !state().modal) frame=requestAnimationFrame(tick);}
   function suspend() {
+    const previousScreen=context?.screen;
     leavePath();
     cancelAnimationFrame(frame); frame=last=0; endFlight(); context=pointer=null;
     // Release the previous world before decoding its successor, even if that fetch fails.
     release(); key=null; labels=[]; selection=[];
     canvas.remove(); canvas.classList.remove('dragging');
+    return previousScreen;
   }
   const leftSweep=()=>place?.islandView ? .30 : .43;
   function turn(amount) {if (dead || flight || context?.kind === 'atlas') return; yaw=clamp(yaw+amount,-leftSweep(),.43); hoverX=0; wake();}
@@ -538,6 +565,6 @@ return function openObservatory({host, state, pick, onFailure, surface}) {
     cancelAnimationFrame(frame); endFlight(); events.abort(); observer.disconnect(); release(); renderer.dispose(); canvas.remove(); onFailure(error);
   }
   listen(canvas,'webglcontextlost',()=>fail(new Error('3D graphics context lost')));
-  return {prepareHome,set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
+  return {prepareHome,prepareWorld,set,refreshPins,fly,inspect,dismiss,turn,dragFrom,wake,suspend,fail,controlAt,projectTools};
 };
 })();

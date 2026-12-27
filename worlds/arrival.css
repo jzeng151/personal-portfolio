@@ -19,7 +19,7 @@ body > button.nv-landing-exit:focus-visible {outline:3px solid #ffde8d; outline-
 }
 #horizon {position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
 .opening #horizon,body[data-view=loading] #horizon {opacity:1;visibility:visible}
-.opening #art,.opening #plate canvas,.opening #turn {visibility:hidden}
+.opening #art,.opening #plate canvas,.opening #turn,.opening #world-view {visibility:hidden}
 /* Don't paint the illustrated controls under an opaque arrival photograph.
    A slow or missing photo leaves them usable, as does dismissing it with Tab. */
 body.opening:has(> img.nv-landing) .nv-place:not(:focus-within) {visibility:hidden}

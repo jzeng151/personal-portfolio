@@ -160,5 +160,29 @@ window.NightQuality = (() => {
       return true;
     };
   }
-  return {illustrated,ratio,paint,context,takeSurface,carry,safeMode,backOff,sample,reset,reflection,get low(){return level===0;},get high(){return level===2;}};
+  // Three r160 links on compile(), but normally waits for each program and
+  // looks up its uniforms inside the first draw. Keep those waits off the
+  // draw path. A driver without parallel compilation still gets short batches.
+  async function preparePrograms(renderer,active,resources=[]) {
+    const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+    const programs=renderer.info.programs.slice();
+    const deadline=performance.now()+2000;
+    renderer.getContext().flush();
+    await pause();
+    // Uploading an image or querying a completed program can still force
+    // a driver round trip behind every other queued link. Wait as a group.
+    while (active() && performance.now()<deadline && programs.some(p=>p.isReady && !p.isReady())) await pause();
+    let start=performance.now();
+    for (const item of [...programs,...resources]) {
+      if (!active()) return;
+      if (item.getUniforms) item.getUniforms();
+      else if (item.isTexture && item.version && !item.isRenderTargetTexture) renderer.initTexture(item);
+      else continue;
+      if (performance.now()-start>=10) {
+        await pause();
+        start=performance.now();
+      }
+    }
+  }
+  return {illustrated,ratio,paint,context,takeSurface,carry,safeMode,backOff,sample,reset,reflection,preparePrograms,get low(){return level===0;},get high(){return level===2;}};
 })();
