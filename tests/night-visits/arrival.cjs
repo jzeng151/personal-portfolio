@@ -319,6 +319,28 @@ test('slow arrivals never show the flat artwork or its turn controls before a li
   await live(p);
   assert.equal(await p.locator('#arrival').isVisible(),false);
 });
+test('Earth maps start decoding during flight without waiting for the arrival or a decode promise',async t=>{
+  const p=await chart(t);
+  // Remove the network race with the flight; a script alone contains no Images.
+  await p.evaluate(()=>Nightfall.load('terrestrial',undefined,true));
+  await p.click('#motion');
+  const release=await holdRequest(p,'**/scenes/orbit.js');
+  await p.evaluate(()=>{
+    window.maps=new Set();
+    const decode=Image.prototype.decode;
+    Image.prototype.decode=function(){
+      if (this.naturalWidth!==4096) return decode.call(this);
+      if (document.body.dataset.screen==='home') maps.add(this.src);
+      return new Promise(()=>{});
+    };
+  });
+  try {
+    await p.click('#pins [data-to=soilsense]');
+    await p.waitForURL(/view=soilsense/);
+    assert.equal(await p.evaluate(()=>maps.size),3);
+  } finally {release();}
+  await live(p);
+});
 test('loaded textures work in an embedded pane that defers decode promises until first paint',async t=>{
   const p=await chart(t);
   await p.addInitScript(()=>{HTMLImageElement.prototype.decode=()=>new Promise(()=>{});});

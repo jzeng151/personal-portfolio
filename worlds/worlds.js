@@ -735,6 +735,12 @@ async function loadTextiles({shelf=false}={}) {
   await Promise.all([pattern,loadShelfModel()]);
   return NVPerch.ready;
 }
+function decodeImages(images) {
+  // Overlap image decoding with scene downloads. A hidden tab can postpone
+  // decode promises indefinitely, so never gate a draw on them.
+  if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
+  return images;
+}
 const blankHomeScenes=new Set();
 function loadHome(kind,preload=false) {
   const scene=kind==='atlas' ? 'space' : kind;
@@ -745,12 +751,7 @@ function loadHome(kind,preload=false) {
     blankHomeScenes.add(scene);
     return false;
   };
-  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(images=>{
-    // Start the image decoders while Three downloads. A hidden tab can
-    // postpone decode promises indefinitely, so never gate a draw on them.
-    if (images) for (const image of Object.values(images)) image?.decode?.().catch(()=>{});
-    return images;
-  });
+  const art=homeImages.get(kind) || Nightfall.load(kind,undefined,preload).then(decodeImages);
   return Promise.all([art,
     loadScript(`scenes/${scene}.js`,{ready,refresh:blankHomeScenes.has(scene)}),
     kind==='study' && loadTextiles()]).then(([images])=>images);
@@ -782,9 +783,10 @@ function loadWorld(id,world,preload=false){
     shelf && world.art==='garden' ? 'wisteria' : null;
   // The sunset comparison still needs the old painted horizon when toggled.
   const officeLayers=shelf ? ['image'] : ['sky','image'];
-  // Flights warm the script cache, not a second permanent set of decoded images.
-  const content=texture && (homeImages.get(texture) ||
-    Nightfall.load(texture,texture==='office'?officeLayers:undefined,preload));
+  // Start the large Earth maps in flight. Only warm the script for the
+  // smaller sets: e.g. the garden also validates every pixel on arrival.
+  const content=texture && Nightfall.load(texture,world.art==='office'?officeLayers:undefined,
+    preload && texture!=='terrestrial').then(decodeImages);
   return Promise.all([content,shelf && loadTextiles({shelf:true}),loadScript(`scenes/${projectSceneFile(id)}.js`),
     texture==='office' && (shelf || window.NightStudio) && loadMidtown(),
     loadScript('roam.js'),world.model && loadScript(`scenes/${world.model}.js`)]).then(([images])=>images);
