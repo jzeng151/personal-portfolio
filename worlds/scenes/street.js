@@ -54,8 +54,25 @@ window.NightVisits.buildStreet = function buildStreet(T, scene, {world, aspect=1
   }
   // Warm bounce around each serving window, cool skylight on the eaves, wet edges.
   // Keep painted tones in display space throughout, including in the mirror pass.
+  // These instanced paints already produce final RGB. Declare the inputs
+  // directly so Three doesn't compile a second color-space variant for rain.
+  function painted(options) {
+    // Studio replaces entire shader bodies and expects Three's declarations.
+    if (window.NightStudio) return new T.ShaderMaterial(options);
+    const precision=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif\n`;
+    return new T.RawShaderMaterial({...options,
+      vertexShader:precision+`uniform mat4 modelMatrix,modelViewMatrix,viewMatrix,projectionMatrix;
+        attribute vec3 position,normal,instanceColor;
+        attribute vec2 uv;
+        attribute mat4 instanceMatrix;\n`+options.vertexShader,
+      fragmentShader:precision+'uniform vec3 cameraPosition;\n'+options.fragmentShader});
+  }
   function finish(style='timber',map=null) {
-    return new T.ShaderMaterial({uniforms:{...shared,paint:{value:map}},side:T.DoubleSide,
+    return painted({uniforms:{...shared,paint:{value:map}},side:T.DoubleSide,
       vertexShader:`varying vec3 p,n,col;varying vec2 st;
         void main(){
           p=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
@@ -219,7 +236,7 @@ window.NightVisits.buildStreet = function buildStreet(T, scene, {world, aspect=1
   const shopLight=interior(false),upstairs=interior(true);
   // Soft contact patches use local coordinates on counters and the lane grade
   // outside. This keeps the small props grounded without a live shadow map.
-  const contact=new T.ShaderMaterial({transparent:true,depthWrite:false,
+  const contact=painted({transparent:true,depthWrite:false,
     vertexShader:`varying vec2 uv0;varying float power;
       void main(){uv0=uv;power=instanceColor.r;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 uv0;varying float power;
@@ -232,7 +249,7 @@ window.NightVisits.buildStreet = function buildStreet(T, scene, {world, aspect=1
     }
     piece(base,sheet,contact,x,y,z,w,d,1,new T.Color(power,power,power).convertSRGBToLinear(),-PI/2-(base===W?grade:0));
   }
-  const panes=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+  const panes=painted({transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`varying vec2 uv0;
       void main(){uv0=uv;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 uv0;
@@ -1299,7 +1316,7 @@ window.NightVisits.buildStreet = function buildStreet(T, scene, {world, aspect=1
   // Soft haloes have depth-tested centres but face the lens. The steam billows
   // in the same local coordinates in the main view and in the reflected view.
   function sprites(data,steam,parent=scene){
-    const mat=new T.ShaderMaterial({uniforms:shared,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+    const mat=painted({uniforms:shared,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
       vertexShader:`varying vec2 st; varying vec3 tint;
         void main(){st=uv;tint=instanceColor;
           vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);

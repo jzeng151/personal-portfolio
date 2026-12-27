@@ -266,6 +266,7 @@ for (const view of ['soilsense','popengine','renshuu','doodle-do']) {
     await p.waitForSelector(live);
     const work=await p.evaluate(()=>worldWork);
     assert.ok(work.firstCheck.links>=5 && work.firstCheck.yielded,JSON.stringify(work));
+    if (view==='renshuu') assert.ok(work.links<40,JSON.stringify(work));
     await p.getByRole('button',{name:'Next viewpoint',exact:true}).tap();
     await p.getByRole('button',{name:'Previous viewpoint',exact:true,disabled:false}).waitFor();
   });
