@@ -266,6 +266,9 @@ for (const view of ['soilsense','popengine','renshuu','doodle-do','betwixt']) {
     await p.waitForSelector(view==='betwixt'?'body[data-renderer=webgl] #depth':live);
     const work=await p.evaluate(()=>worldWork);
     assert.ok(work.firstCheck.links>=5 && work.firstCheck.yielded,JSON.stringify(work));
+    // The two histories share a lighting rig. The wet street's painted
+    // surfaces use identical colors in the main and reflected passes.
+    if (view==='betwixt') assert.ok(work.links<70,JSON.stringify(work));
     if (view==='renshuu') assert.ok(work.links<40,JSON.stringify(work));
     await p.getByRole('button',{name:'Next viewpoint',exact:true}).tap();
     await p.getByRole('button',{name:'Previous viewpoint',exact:true,disabled:false}).waitFor();

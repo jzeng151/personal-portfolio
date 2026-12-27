@@ -348,6 +348,9 @@ window.buildWellspring = function buildWellspring(T, renderer, storyVisit = fals
     if(ruined){
       bounce(-2.48,1.94,1.89,0xf8dfbb,4.1,3.8);
       bounce(.84,1.72,2.13,0xffe0c2,1.9,2.25);
+      // The fountain is dark here. Keep its slot at zero intensity so
+      // Three can share the market's lighting programs across histories.
+      if(storyVisit)bounce(.27,1.89,.57,0x7ce3ea,0,1.49);
     }else if(storyVisit){
       bounce(-3.16,1.97,1.93,0xffb55c,2.5,2.93);
       bounce(.18,1.58,2.26,0xffd18b,1.83,2.27);
