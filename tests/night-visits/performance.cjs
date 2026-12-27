@@ -159,6 +159,18 @@ test('the live attic and chart each transfer less than half their original artwo
     assert.equal(await p.locator('#pins button').count(),5);
   }
 });
+for (const [view,limit] of [['soilsense',1155000]]) {
+  test(`${view} loads less than half the original texture bundle without fetching the fallback`,async t=>{
+    const p=await phone(t);
+    await p.goto(base+`?view=${view}&quality=high`);
+    await p.waitForSelector(live);
+    const art=await p.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(r=>/\/assets\/night\/[^/]+\.js$/.test(r.name))
+      .map(r=>[r.name.split('/').pop(),r.decodedBodySize]));
+    assert.equal(art.length,1,JSON.stringify(art));
+    assert.ok(art[0][1]>0 && art[0][1]<limit,JSON.stringify(art));
+  });
+}
 test('the opening notice does not compete with the attic for the project heading font',async t=>{
   const p=await phone(t),fonts=[];
   p.on('request',r=>{if (r.url().endsWith('/newsreader.woff2')) fonts.push(r.url());});
